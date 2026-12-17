@@ -2,119 +2,335 @@
 <%
 const root = (baseUrl || '') + '/toeic-sw';
 const graded = attempt.status === 'graded';
+const inProgress = attempt.status === 'in_progress';
 const isSpeaking = attempt.skill === 'speaking';
+const skillName = isSpeaking ? 'Speaking' : 'Writing';
 const fmt = (value) => value ? new Date(value).toLocaleString('vi-VN') : '';
+const rv = typeof review !== 'undefined' && review && review.available ? review : null;
+const aiInfo = typeof ai !== 'undefined' && ai ? ai : { state: 'off', autoGraded: false, message: '' };
+const autoGraded = graded && aiInfo.autoGraded;
+const aiState = !graded && !inProgress ? aiInfo.state : null;
+const canAutoGrade = aiState === 'failed' || aiState === 'idle';
+const totalCount = attempt.questions.length;
+const answeredCount = attempt.questions.filter((q) => isSpeaking ? q.hasAudio : String(q.answerText || '').trim()).length;
+const keyFor = (no) => {
+    if (!rv) return null;
+    for (const part of rv.parts) {
+        const item = part.items.find((candidate) => candidate.no === no);
+        if (item) return item.key;
+    }
+    return null;
+};
 %>
 
-<div class="sw-page">
-    <section class="sw-hero">
-        <div class="sw-wrap is-narrow">
-            <p class="sw-eyebrow">TOEIC <%= isSpeaking ? 'Speaking' : 'Writing' %> · <%= attempt.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></p>
-            <h1><%= attempt.test_title %></h1>
-            <p class="sw-lead">
-                <% if (canGrade) { %>Học viên: <strong><%= attempt.student_name %></strong> (<%= attempt.student_email %>) · <% } %>
-                Nộp lúc <%= fmt(attempt.submitted_at) %>
-            </p>
-        </div>
-    </section>
+<style>
+    .swr-page{padding:28px 0 56px;color:#0f1d32;font-family:"Be Vietnam Pro","Segoe UI",sans-serif}
+    .swr-wrap{width:min(1320px,calc(100% - 32px));margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+    .swr-panel{border:1px solid rgba(89,106,191,.16);border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(248,251,255,.96) 100%);box-shadow:0 28px 54px rgba(39,62,122,.14)}
+    .swr-page h1,.swr-page h2,.swr-recommend h3{margin:0;font-family:"Lexend","Be Vietnam Pro",sans-serif;letter-spacing:-.04em}
+    .swr-hero{padding:28px}
+    .swr-kicker{display:inline-flex;align-items:center;gap:8px;color:#2f78ed;font-size:.78rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+    .swr-kicker::before{content:"";width:30px;height:1px;background:currentColor;opacity:.72}
+    .swr-hero-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(300px,.92fr);gap:20px;align-items:center}
+    .swr-hero-copy{display:grid;gap:14px;min-width:0}
+    .swr-hero-copy h1{font-size:clamp(1.9rem,3.6vw,3.3rem);line-height:1.08;color:#173f73;overflow-wrap:anywhere}
+    .swr-hero-copy p,.swr-card p,.swr-recommend-copy p{margin:0;color:#5d6e84;line-height:1.75}
+    .swr-score-main{padding:26px;border-radius:28px;background:linear-gradient(145deg,rgba(219,233,255,.82) 0%,rgba(255,235,246,.86) 100%);border:1px solid rgba(89,106,191,.14);display:grid;gap:10px}
+    .swr-score-main span,.swr-card span{display:block;color:#5d6e84;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+    .swr-score-main strong{display:block;font-family:"Lexend","Be Vietnam Pro",sans-serif;font-size:clamp(3rem,6vw,5rem);line-height:.98;color:#102a43}
+    .swr-score-main strong.is-text{font-size:clamp(2rem,3.6vw,3rem);line-height:1.1}
+    .swr-score-main small{display:block;color:#5d6e84;font-size:.95rem;line-height:1.7}
+    .swr-levels{display:flex;flex-wrap:wrap;gap:8px}
+    .swr-levels b{display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;background:#fff;color:#173f73;font-size:.92rem;box-shadow:0 10px 22px rgba(39,62,122,.10)}
+    .swr-spinner{display:inline-block;width:.72em;height:.72em;margin-right:.35em;border-radius:50%;border:4px solid rgba(47,120,237,.2);border-top-color:#2f78ed;vertical-align:baseline;animation:swr-spin .9s linear infinite}
+    @keyframes swr-spin{to{transform:rotate(360deg)}}
+    @media (prefers-reduced-motion:reduce){.swr-spinner{animation-duration:2.4s}}
+    .swr-hint{padding:14px 16px;border-radius:18px;background:#fffbeb;border:1px solid rgba(217,119,6,.28);color:#78350f;line-height:1.7;overflow-wrap:anywhere}
+    .swr-hint a{color:#1d4ed8;font-weight:700}
+    .swr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .swr-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+    .swr-card{padding:24px;display:grid;gap:10px;align-content:start;min-width:0}
+    .swr-card strong{display:block;font-family:"Lexend","Be Vietnam Pro",sans-serif;font-size:clamp(1.7rem,2.8vw,2.3rem);line-height:1.08;color:#173f73}
+    .swr-mini strong{font-size:1.4rem;overflow-wrap:anywhere}
+    .swr-recommend{padding:24px;display:grid;gap:18px}
+    .swr-recommend-copy{display:grid;gap:12px}
+    .swr-recommend-copy strong{color:#102a43}
+    .swr-recommend-box{padding:22px;border-radius:26px;background:linear-gradient(135deg,#173f73 0%,#2f78ed 58%,#e89bbc 100%);border:1px solid rgba(89,106,191,.14)}
+    .swr-recommend-box h3{margin-bottom:10px;font-size:1.35rem;color:#fff}
+    .swr-recommend-box p{margin:0;color:rgba(239,246,255,.94);line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}
+    .swr-action-row{display:flex;flex-wrap:wrap;gap:12px}
+    .swr-btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid transparent;font:inherit;font-size:.9rem;font-weight:800;text-decoration:none;cursor:pointer;transition:transform .2s ease}
+    .swr-btn:hover{transform:translateY(-1px);text-decoration:none}
+    .swr-btn--primary,.swr-btn--primary:hover{background:linear-gradient(135deg,#2f78ed 0%,#e89bbc 100%);color:#fff;box-shadow:0 18px 32px rgba(47,120,237,.22)}
+    .swr-btn--secondary,.swr-btn--secondary:hover{background:linear-gradient(135deg,rgba(194,220,255,.88) 0%,rgba(255,210,231,.9) 100%);border-color:rgba(89,106,191,.14);color:#173f73;box-shadow:0 16px 30px rgba(39,62,122,.10)}
+    .swr-grading{display:grid;gap:18px;scroll-margin-top:90px}
+    .swr-grading h2{font-size:1.5rem;color:#173f73}
+    #sw-result-review{scroll-margin-top:90px}
+    @media (max-width:980px){
+        .swr-hero-grid,.swr-grid{grid-template-columns:minmax(0,1fr)}
+        .swr-hero,.swr-card,.swr-recommend{padding:20px}
+    }
+    @media (max-width:680px){
+        .swr-page{padding-top:16px}
+        .swr-wrap{width:calc(100% - 20px);gap:16px}
+        .swr-panel{border-radius:22px}
+        .swr-btn{width:100%}
+    }
+</style>
 
-    <div class="sw-wrap is-narrow">
-        <section class="sw-section">
-            <% if (graded) { %>
-                <div class="sw-facts">
-                    <div class="sw-fact"><span>Tổng điểm các câu</span><strong><%= summary.raw %> / <%= summary.max %></strong></div>
-                    <% if (summary.estimated !== null) { %>
-                        <div class="sw-fact"><span>Quy đổi ước tính (không phải điểm ETS)</span><strong>≈ <%= summary.estimated %> / 200</strong></div>
-                    <% } %>
-                    <div class="sw-fact"><span>Người chấm</span><strong><%= attempt.grader_name %></strong></div>
-                    <div class="sw-fact"><span>Chấm lúc</span><strong><%= fmt(attempt.graded_at) %></strong></div>
+<div class="swr-page">
+    <div class="swr-wrap">
+        <section class="swr-panel swr-hero">
+            <div class="swr-hero-grid">
+                <div class="swr-hero-copy">
+                    <span class="swr-kicker">Kết quả TOEIC <%= skillName %> · <%= attempt.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></span>
+                    <h1><%= attempt.test_title %></h1>
+                    <p>Xem điểm, bài làm của từng câu và phần review chi tiết kèm đáp án.</p>
+                    <% if (attempt.submitted_at) { %><p>Nộp lúc <%= fmt(attempt.submitted_at) %></p><% } %>
                 </div>
-                <% if (attempt.overall_feedback && !canGrade) { %>
-                    <div class="sw-note" style="margin-top:16px"><strong>Nhận xét chung</strong><p class="sw-prose"><%= attempt.overall_feedback %></p></div>
-                <% } %>
-            <% } else { %>
-                <div class="sw-note">Bài đã nộp và đang chờ giáo viên chấm. Khi có điểm, bạn sẽ nhận được thông báo trong tài khoản.</div>
-            <% } %>
+                <div class="swr-score-main">
+                    <% if (graded && summary.estimated !== null) { %>
+                        <span>Điểm TOEIC <%= skillName %> quy đổi (ước tính)</span>
+                        <strong><%= summary.estimated %></strong>
+                        <div class="swr-levels">
+                            <b><%= skillName %> Level <%= summary.level %> / <%= summary.maxLevel %></b>
+                            <b><%= summary.cefr ? 'Tương đương CEFR ' + summary.cefr : 'Dưới CEFR A1' %></b>
+                        </div>
+                        <small>Điểm thô <%= summary.raw %> / <%= summary.max %> • Max 200 • Đây là ước tính, không phải điểm ETS</small>
+                    <% } else if (graded) { %>
+                        <span>Tổng điểm các câu</span>
+                        <strong><%= summary.raw %> / <%= summary.max %></strong>
+                        <small>Bài này không đủ số câu của một đề thi nên không quy đổi ra thang 200.</small>
+                    <% } else if (aiState === 'running') { %>
+                        <span>Trạng thái</span>
+                        <strong class="is-text"><i class="swr-spinner" aria-hidden="true"></i>Đang chấm bài</strong>
+                        <small>Điểm sẽ tự hiện ở đây khi chấm xong, bạn không cần tải lại trang.</small>
+                    <% } else if (canAutoGrade) { %>
+                        <span>Trạng thái</span>
+                        <strong class="is-text">Chưa có điểm</strong>
+                        <small><%= aiState === 'failed' ? 'Lần chấm vừa rồi chưa thành công.' : 'Bài đã nộp nhưng chưa được chấm.' %></small>
+                    <% } else { %>
+                        <span>Trạng thái</span>
+                        <strong class="is-text"><%= inProgress ? 'Đang làm bài' : 'Chờ chấm' %></strong>
+                        <small><%= inProgress ? 'Học viên chưa nộp bài này.' : 'Điểm và nhận xét sẽ hiện ở đây sau khi giáo viên chấm xong.' %></small>
+                    <% } %>
+                </div>
+            </div>
         </section>
 
-        <% if (canGrade) { %><form method="POST" action="<%= root %>/grading/<%= attempt.id %>"><% } %>
-        <section class="sw-section sw-stack">
-            <% attempt.questions.forEach((q) => { %>
-                <article class="sw-card">
-                    <div class="sw-pills">
-                        <span class="sw-pill <%= isSpeaking ? '' : 'is-writing' %>">Câu <%= q.no %></span>
-                        <span class="sw-pill is-muted"><%= q.group.titleVi %></span>
-                        <% if (q.score !== null) { %><span class="sw-pill is-green"><%= q.score %> / <%= q.task.maxScore %> điểm</span><% } %>
+        <section class="swr-grid">
+            <div class="swr-panel swr-card">
+                <span>Điểm thô</span>
+                <strong><%= graded ? summary.raw : '—' %> / <%= summary.max %></strong>
+                <p><%= autoGraded ? 'Tổng điểm từng câu, chấm theo thang điểm của ETS.' : graded ? 'Tổng điểm giáo viên chấm cho từng câu.' : 'Tổng điểm của từng câu sau khi chấm.' %></p>
+            </div>
+            <div class="swr-panel swr-card">
+                <span>Số câu đã làm</span>
+                <strong><%= answeredCount %> / <%= totalCount %></strong>
+                <p>Bỏ trống: <%= totalCount - answeredCount %></p>
+            </div>
+        </section>
+
+        <section class="swr-split">
+            <% if (rv) { rv.parts.forEach((part) => { %>
+                <div class="swr-panel swr-card swr-mini">
+                    <span>Phần <%= part.number %> · <%= part.title %></span>
+                    <strong><%= graded ? part.score + ' / ' + part.max + ' điểm' : part.answered + ' / ' + part.items.length + ' câu' %></strong>
+                    <p><%= graded ? 'Đã làm ' + part.answered + ' / ' + part.items.length + ' câu' : 'Tối đa ' + part.max + ' điểm' %></p>
+                </div>
+            <% }) } %>
+            <div class="swr-panel swr-card swr-mini">
+                <span>Thí sinh</span>
+                <strong><%= attempt.student_name || 'Học viên' %></strong>
+                <p><%= attempt.student_email || '' %></p>
+            </div>
+        </section>
+
+        <section class="swr-panel swr-recommend">
+            <% if (graded) { %>
+                <div class="swr-recommend-copy">
+                    <span class="swr-kicker">Kết quả chấm</span>
+                    <p>Người chấm: <strong><%= attempt.grader_name %></strong> · Chấm lúc <%= fmt(attempt.graded_at) %></p>
+                    <% if (autoGraded) { %><p>AI chấm theo thang điểm và tiêu chí của ETS nên điểm có thể lệch so với giám khảo thật. Giáo viên vẫn xem và chấm lại được bài này.</p><% } %>
+                </div>
+                <% if (attempt.overall_feedback) { %>
+                    <div class="swr-recommend-box">
+                        <h3><%= autoGraded ? 'Nhận xét chung' : 'Nhận xét chung của giáo viên' %></h3>
+                        <p><%= attempt.overall_feedback %></p>
                     </div>
-
-                    <% if (q.image) { %><img class="sw-img" src="<%= (baseUrl || '') + q.image %>" alt="Ảnh của câu <%= q.no %>"><% } %>
-                    <% if (q.words) { %><p>Từ cho sẵn: <strong><%= q.words %></strong></p><% } %>
-                    <% if (q.text) { %><p class="sw-prose"><%= q.text %></p><% } %>
-                    <% if (q.info) { %><div class="sw-answer"><p class="sw-prose"><%= q.info %></p></div><% } %>
-                    <% if (q.prompt) { %><p class="sw-prose"><%= q.prompt %></p><% } %>
-                    <% if (q.audio) { %>
-                        <div class="sw-source">Audio câu hỏi</div>
-                        <audio controls preload="none" src="<%= (baseUrl || '') + q.audio %>"></audio>
-                    <% } %>
-                    <% if (q.source) { %>
-                        <div class="sw-source">Nguồn: <% if (q.source.url) { %><a href="<%= q.source.url %>" target="_blank" rel="noopener noreferrer"><%= q.source.name %></a><% } else { %><%= q.source.name %><% } %></div>
-                    <% } %>
-
-                    <div class="sw-answer">
-                        <% if (isSpeaking) { %>
-                            <% if (q.hasAudio) { %>
-                                <audio controls preload="none" src="<%= root %>/attempts/<%= attempt.id %>/audio/<%= q.no %>"></audio>
-                            <% } else { %><em>Chưa trả lời câu này.</em><% } %>
-                        <% } else if (q.answerText.trim()) { %>
-                            <p class="sw-prose"><%= q.answerText %></p>
-                            <div class="sw-source" style="margin-top:8px"><%= q.answerText.trim().split(/\s+/).length %> từ</div>
-                        <% } else { %><em>Chưa trả lời câu này.</em><% } %>
-                    </div>
-
-                    <details>
-                        <summary>Tiêu chí chấm câu này (thang 0–<%= q.task.maxScore %>)</summary>
-                        <p style="margin-top:10px"><a href="<%= root %>/lessons/<%= q.group.slug %>" target="_blank">Xem tiêu chí dạng “<%= q.group.titleVi %>”</a></p>
-                    </details>
-
-                    <% if (canGrade) { %>
-                        <div class="sw-field">
-                            <label for="score_<%= q.no %>">Điểm (0–<%= q.task.maxScore %>)</label>
-                            <select class="sw-select" id="score_<%= q.no %>" name="score_<%= q.no %>" required>
-                                <option value="">Chọn điểm</option>
-                                <% for (let s = 0; s <= q.task.maxScore; s += 1) { %>
-                                    <option value="<%= s %>" <%= q.score === s ? 'selected' : '' %>><%= s %></option>
-                                <% } %>
-                            </select>
-                        </div>
-                        <div class="sw-field">
-                            <label for="feedback_<%= q.no %>">Nhận xét câu <%= q.no %></label>
-                            <textarea class="sw-textarea" id="feedback_<%= q.no %>" name="feedback_<%= q.no %>"><%= q.feedback %></textarea>
-                        </div>
-                    <% } else if (q.feedback) { %>
-                        <div class="sw-note"><strong>Nhận xét của giáo viên</strong><p class="sw-prose"><%= q.feedback %></p></div>
-                    <% } %>
-                </article>
-            <% }) %>
-
-            <% if (canGrade) { %>
-                <article class="sw-card">
-                    <div class="sw-field">
-                        <label for="overall_feedback">Nhận xét chung</label>
-                        <textarea class="sw-textarea" id="overall_feedback" name="overall_feedback"><%= attempt.overall_feedback || '' %></textarea>
-                    </div>
-                </article>
+                <% } %>
+            <% } else if (aiState === 'running') { %>
+                <div class="swr-recommend-box">
+                    <h3>Bài đã nộp, đang chấm điểm</h3>
+                    <p>Chấm xong, trang này tự hiện điểm từng câu, nhận xét và đáp án. Bạn rời trang cũng được: bài vẫn được chấm và nằm trong mục “Bài đã làm”.</p>
+                </div>
+            <% } else if (canAutoGrade) { %>
+                <div class="swr-recommend-box">
+                    <h3><%= aiState === 'failed' ? 'Chưa chấm được bài này' : 'Bài đã nộp, chưa chấm' %></h3>
+                    <p><%= aiState === 'failed' ? aiInfo.message : 'Bấm “Chấm điểm ngay” để xem điểm, nhận xét và đáp án.' %></p>
+                </div>
+            <% } else if (!inProgress) { %>
+                <div class="swr-recommend-box">
+                    <h3>Bài đã nộp và đang chờ giáo viên chấm</h3>
+                    <p>Khi có điểm sẽ có thông báo trong tài khoản học viên.<% if (rv) { %> Trong lúc chờ, bài làm đã xem lại được ở phần review.<% } %></p>
+                </div>
+                <% if (typeof isAdminViewer !== 'undefined' && isAdminViewer) { %>
+                    <div class="swr-hint"><strong>Chấm điểm tự động đang tắt vì web chưa có GEMINI_API_KEY.</strong> Lấy key tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>, dán vào dòng GEMINI_API_KEY trong file .env rồi khởi động lại web. Chỉ quản trị viên nhìn thấy dòng này.</div>
+                <% } %>
             <% } %>
 
-            <div class="sw-actions">
+            <div class="swr-action-row">
+                <% if (canAutoGrade) { %>
+                    <button type="button" class="swr-btn swr-btn--primary" data-swr-autograde><%= aiState === 'failed' ? 'Chấm lại' : 'Chấm điểm ngay' %></button>
+                <% } %>
+                <% if (rv) { %>
+                    <button type="button" class="swr-btn swr-btn--<%= canAutoGrade ? 'secondary' : 'primary' %>" data-swrr-toggle aria-expanded="false" aria-controls="sw-result-review">Xem đáp án &amp; review từng câu</button>
+                <% } %>
                 <% if (canGrade) { %>
-                    <button type="submit" class="sw-btn sw-btn-primary"><%= graded ? 'Cập nhật điểm' : 'Lưu điểm và báo cho học viên' %></button>
-                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/grading">← Danh sách bài chấm</a>
+                    <a class="swr-btn swr-btn--secondary" href="#cham-bai"><%= graded ? 'Sửa điểm' : 'Chấm bài' %></a>
+                    <a class="swr-btn swr-btn--secondary" href="<%= root %>/grading">Danh sách bài chấm</a>
                 <% } else { %>
-                    <a class="sw-btn sw-btn-primary" href="<%= root %>#kho-de">Làm đề khác</a>
-                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/history">Bài đã làm</a>
+                    <a class="swr-btn swr-btn--secondary" href="<%= root %>/tests/<%= encodeURIComponent(attempt.test_id) %>">Làm lại đề này</a>
+                    <a class="swr-btn swr-btn--secondary" href="<%= root %>/history">Bài đã làm</a>
+                    <a class="swr-btn swr-btn--secondary" href="<%= root %>#kho-de">Làm đề khác</a>
                 <% } %>
             </div>
         </section>
-        <% if (canGrade) { %></form><% } %>
+
+        <% if (rv) { %>
+            <%- include('partials/sw-result-review', { review: rv, canGrade }) %>
+        <% } %>
+
+        <% if (canGrade || !rv) { %>
+            <% if (canGrade) { %><form class="swr-grading" id="cham-bai" method="POST" action="<%= root %>/grading/<%= attempt.id %>"><h2><%= graded ? 'Sửa điểm và nhận xét' : 'Chấm bài' %></h2><% } else { %><div class="swr-grading"><% } %>
+                <% attempt.questions.forEach((q) => { const key = keyFor(q.no); %>
+                    <article class="sw-card">
+                        <div class="sw-pills">
+                            <span class="sw-pill <%= isSpeaking ? '' : 'is-writing' %>">Câu <%= q.no %></span>
+                            <span class="sw-pill is-muted"><%= q.group.titleVi %></span>
+                            <% if (q.score !== null) { %><span class="sw-pill is-green"><%= q.score %> / <%= q.task.maxScore %> điểm</span><% } %>
+                        </div>
+
+                        <% if (q.image) { %><img class="sw-img" src="<%= (baseUrl || '') + q.image %>" alt="Ảnh của câu <%= q.no %>"><% } %>
+                        <% if (q.words) { %><p>Từ cho sẵn: <strong><%= q.words %></strong></p><% } %>
+                        <% if (q.text) { %><p class="sw-prose"><%= q.text %></p><% } %>
+                        <% if (q.info) { %><div class="sw-answer"><p class="sw-prose"><%= q.info %></p></div><% } %>
+                        <% if (q.prompt) { %><p class="sw-prose"><%= q.prompt %></p><% } %>
+                        <% if (q.audio) { %>
+                            <div class="sw-source">Audio câu hỏi</div>
+                            <audio controls preload="none" src="<%= (baseUrl || '') + q.audio %>"></audio>
+                        <% } %>
+                        <% if (q.source) { %>
+                            <div class="sw-source">Nguồn: <% if (q.source.url) { %><a href="<%= q.source.url %>" target="_blank" rel="noopener noreferrer"><%= q.source.name %></a><% } else { %><%= q.source.name %><% } %></div>
+                        <% } %>
+
+                        <div class="sw-answer">
+                            <% if (isSpeaking) { %>
+                                <% if (q.hasAudio) { %>
+                                    <audio controls preload="none" src="<%= root %>/attempts/<%= attempt.id %>/audio/<%= q.no %>"></audio>
+                                <% } else { %><em>Chưa trả lời câu này.</em><% } %>
+                            <% } else if (q.answerText.trim()) { %>
+                                <p class="sw-prose"><%= q.answerText %></p>
+                                <div class="sw-source" style="margin-top:8px"><%= q.answerText.trim().split(/\s+/).length %> từ</div>
+                            <% } else { %><em>Chưa trả lời câu này.</em><% } %>
+                        </div>
+
+                        <% if (key) { %>
+                            <details>
+                                <summary>Đáp án câu này</summary>
+                                <div class="sw-note" style="margin-top:10px">
+                                    <p class="sw-prose"><%= key.answer %></p>
+                                    <p class="sw-prose" style="margin-top:8px"><strong>Giải thích:</strong> <%= key.explanation %></p>
+                                    <% if (key.note) { %><p class="sw-prose" style="margin-top:8px"><strong>Lưu ý:</strong> <%= key.note %></p><% } %>
+                                </div>
+                            </details>
+                        <% } %>
+
+                        <details>
+                            <summary>Tiêu chí chấm câu này (thang 0–<%= q.task.maxScore %>)</summary>
+                            <p style="margin-top:10px"><a href="<%= root %>/lessons/<%= q.group.slug %>" target="_blank">Xem tiêu chí dạng “<%= q.group.titleVi %>”</a></p>
+                        </details>
+
+                        <% if (canGrade) { %>
+                            <div class="sw-field">
+                                <label for="score_<%= q.no %>">Điểm (0–<%= q.task.maxScore %>)</label>
+                                <select class="sw-select" id="score_<%= q.no %>" name="score_<%= q.no %>" required>
+                                    <option value="">Chọn điểm</option>
+                                    <% for (let s = 0; s <= q.task.maxScore; s += 1) { %>
+                                        <option value="<%= s %>" <%= q.score === s ? 'selected' : '' %>><%= s %></option>
+                                    <% } %>
+                                </select>
+                            </div>
+                            <div class="sw-field">
+                                <label for="feedback_<%= q.no %>">Nhận xét câu <%= q.no %></label>
+                                <textarea class="sw-textarea" id="feedback_<%= q.no %>" name="feedback_<%= q.no %>"><%= q.feedback %></textarea>
+                            </div>
+                        <% } else if (q.feedback) { %>
+                            <div class="sw-note"><strong><%= autoGraded ? 'Nhận xét' : 'Nhận xét của giáo viên' %></strong><p class="sw-prose"><%= q.feedback %></p></div>
+                        <% } %>
+                    </article>
+                <% }) %>
+
+                <% if (canGrade) { %>
+                    <article class="sw-card">
+                        <div class="sw-field">
+                            <label for="overall_feedback">Nhận xét chung</label>
+                            <textarea class="sw-textarea" id="overall_feedback" name="overall_feedback"><%= attempt.overall_feedback || '' %></textarea>
+                        </div>
+                    </article>
+                    <div class="sw-actions">
+                        <button type="submit" class="sw-btn sw-btn-primary"><%= graded ? 'Cập nhật điểm' : 'Lưu điểm và báo cho học viên' %></button>
+                        <a class="sw-btn sw-btn-secondary" href="<%= root %>/grading">← Danh sách bài chấm</a>
+                    </div>
+                <% } %>
+            <% if (canGrade) { %></form><% } else { %></div><% } %>
+        <% } %>
     </div>
 </div>
+
+<% if (aiState === 'running' || canAutoGrade) { %>
+    <div id="swr-autograde" hidden data-api="<%= root %>/attempts/<%= attempt.id %>" data-state="<%= aiState %>"></div>
+    <script>
+    (() => {
+        const host = document.getElementById('swr-autograde');
+        const api = host.dataset.api;
+        const button = document.querySelector('[data-swr-autograde]');
+
+        if (button) button.addEventListener('click', async () => {
+            const label = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Đang gửi bài đi chấm...';
+            try {
+                const res = await fetch(api + '/autograde', { method: 'POST' });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.message || 'Không kết nối được máy chủ.');
+                location.reload();
+            } catch (error) {
+                alert(error.message);
+                button.disabled = false;
+                button.textContent = label;
+            }
+        });
+
+        if (host.dataset.state !== 'running') return;
+
+        // Giáo viên đang gõ điểm dở thì không tự tải lại trang.
+        let typing = false;
+        document.addEventListener('input', (event) => {
+            if (event.target.closest && event.target.closest('#cham-bai')) typing = true;
+        });
+        const poll = async () => {
+            try {
+                const res = await fetch(api + '/grading-status', { cache: 'no-store' });
+                const data = await res.json();
+                if (res.ok && data.ok && (data.status !== 'submitted' || data.state !== 'running') && !typing) {
+                    location.reload();
+                    return;
+                }
+            } catch (error) { /* mất mạng tạm thời: lần sau hỏi lại */ }
+            setTimeout(poll, 3000);
+        };
+        setTimeout(poll, 2500);
+    })();
+    </script>
+<% } %>

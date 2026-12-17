@@ -1,0 +1,396 @@
+<%
+// Review từng phần của bài Speaking & Writing, trình bày giống partials/result-review của LR.
+const ownerLabel = canGrade ? 'Bài làm của học viên' : 'Bài làm của bạn';
+const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét của giáo viên';
+%>
+
+<style>
+  .swrr-shell { display: grid; gap: 18px; }
+  .swrr-legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+    padding: 0 6px; color: #5f6b7a; font-size: 0.86rem; font-weight: 600;
+  }
+  .swrr-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .swrr-legend small { font-size: 0.82rem; font-weight: 500; }
+  .swrr-dot { width: 14px; height: 14px; border-radius: 5px; display: inline-block; }
+
+  .swrr-part {
+    padding: 24px; border-radius: 28px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.08);
+  }
+  .swrr-part-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; margin-bottom: 18px;
+  }
+  .swrr-part-head h3, .swrr-modal-title {
+    margin: 0; font-family: "Sora", "Manrope", "Be Vietnam Pro", sans-serif;
+    letter-spacing: -0.04em; color: #132238;
+  }
+  .swrr-part-head h3 { font-size: 1.35rem; }
+  .swrr-part-stats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swrr-stat {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+  }
+  .swrr-stat--full { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+  .swrr-stat--partial { background: rgba(245, 158, 11, 0.16); color: #92400e; }
+  .swrr-stat--zero { background: rgba(239, 68, 68, 0.12); color: #b91c1c; }
+  .swrr-stat--pending { background: rgba(37, 99, 235, 0.10); color: #1d4ed8; }
+  .swrr-stat--skipped { background: rgba(100, 116, 139, 0.12); color: #475569; }
+
+  .swrr-grid { display: grid; gap: 12px; }
+  .swrr-row, .swrr-head {
+    display: grid;
+    grid-template-columns: minmax(190px, 1.1fr) 80px 80px 80px minmax(200px, 1fr);
+    gap: 14px; align-items: center; padding: 14px 0;
+  }
+  .swrr-head {
+    padding-top: 0; color: #5f6b7a; font-size: 0.78rem; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .swrr-row { border-top: 1px solid rgba(15, 23, 42, 0.08); color: #24364f; line-height: 1.6; }
+  .swrr-label { font-weight: 700; }
+  .swrr-count { font-weight: 800; }
+  .swrr-cell-label { display: none; }
+  .swrr-chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swrr-chip {
+    min-width: 42px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 12px;
+    color: #ffffff; font: inherit; font-weight: 800; cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .swrr-chip:hover { transform: translateY(-2px); }
+  .swrr-chip--full { background: #16a34a; }
+  .swrr-chip--partial { background: #d97706; }
+  .swrr-chip--zero { background: #ef4444; }
+  .swrr-chip--pending { background: #2f78ed; }
+  .swrr-chip--skipped { background: #94a3b8; }
+
+  .swrr-modal {
+    position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+    padding: 18px; background: rgba(8, 16, 28, 0.62); backdrop-filter: blur(3px);
+  }
+  .swrr-modal-card {
+    width: min(100%, 1280px); height: auto; max-height: min(92vh, 960px);
+    max-height: min(92dvh, 960px);
+    border-radius: 28px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 30px 70px rgba(8, 16, 28, 0.28); overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .swrr-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 22px; border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .swrr-modal-title { font-size: 1.3rem; }
+  .swrr-modal-nav { display: flex; gap: 8px; }
+  .swrr-modal-nav button {
+    width: 44px; height: 44px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, 0.12);
+    background: #ffffff; color: #132238; cursor: pointer; font-size: 1.3rem; line-height: 1;
+  }
+  .swrr-modal-nav button:disabled { opacity: 0.35; cursor: default; }
+  .swrr-modal-body {
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.9fr);
+    gap: 18px; min-height: 0; flex: 1 1 auto; padding: 20px; overflow: auto;
+    align-content: start;
+  }
+  .swrr-media-col, .swrr-detail-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .swrr-card {
+    display: grid; gap: 10px; padding: 16px; border-radius: 20px;
+    border: 1px solid rgba(15, 23, 42, 0.08); background: #f8fafc;
+    color: #24364f; line-height: 1.75;
+  }
+  .swrr-card audio { width: 100%; }
+  .swrr-card--answer { background: #eff6ff; border-color: rgba(37, 99, 235, 0.16); }
+  .swrr-card--feedback { background: #fdf2f8; border-color: rgba(190, 24, 93, 0.14); }
+  .swrr-section-title {
+    font-family: "Sora", "Manrope", "Be Vietnam Pro", sans-serif;
+    letter-spacing: -0.03em; color: #132238;
+  }
+  .swrr-text { white-space: pre-line; overflow-wrap: anywhere; }
+  .swrr-muted { color: #5d6e84; font-size: 0.92rem; }
+  .swrr-key {
+    padding: 12px 14px; border-radius: 16px; color: #14532d; font-weight: 600;
+    border: 1px solid rgba(22, 163, 74, 0.3); background: rgba(22, 163, 74, 0.08);
+  }
+  .swrr-req, .swrr-note { padding: 12px 14px; border-radius: 16px; }
+  .swrr-req { background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); display: grid; gap: 6px; }
+  .swrr-note { background: #fffbeb; border: 1px solid rgba(217, 119, 6, 0.28); color: #78350f; }
+  .swrr-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+  .swrr-tag {
+    display: inline-flex; align-items: center; width: fit-content; padding: 8px 12px; border-radius: 999px;
+    background: rgba(37, 99, 235, 0.08); color: #1d4ed8; font-weight: 700; font-size: 0.9rem;
+  }
+  details.swrr-card { display: block; }
+  details.swrr-card summary { cursor: pointer; font-weight: 700; color: #132238; }
+  details.swrr-card ul, details.swrr-card ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+  details.swrr-card a { display: inline-block; margin-top: 10px; color: #1d4ed8; font-weight: 700; }
+  .swrr-image {
+    display: block; border-radius: 18px; border: 1px solid rgba(15, 23, 42, 0.08);
+    background: #ffffff; overflow: hidden;
+  }
+  .swrr-image img { display: block; width: 100%; max-height: 620px; object-fit: contain; }
+  .swrr-source { font-size: 0.8rem; color: #7b8da5; overflow-wrap: anywhere; }
+  .swrr-source a { color: #1d4ed8; }
+
+  @media (max-width: 980px) {
+    .swrr-head { display: none; }
+    .swrr-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 16px;
+      border: 1px solid rgba(15, 23, 42, 0.08); border-radius: 20px; background: #fbfdff;
+    }
+    .swrr-label, .swrr-chip-wrap { grid-column: 1 / -1; }
+    .swrr-cell-label {
+      display: block; color: #5f6b7a; font-size: 0.72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .swrr-modal-body { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .swrr-part { padding: 16px; border-radius: 22px; }
+    .swrr-modal { padding: 8px; }
+    .swrr-modal-head { padding: 12px 14px; }
+    .swrr-modal-body { padding: 12px; }
+    .swrr-modal-nav button { width: 38px; height: 38px; }
+  }
+</style>
+
+<section class="swrr-shell" id="sw-result-review" hidden>
+  <div class="swrr-legend">
+    <% review.legend.forEach((entry) => { %>
+      <span><i class="swrr-dot swrr-chip--<%= entry.status %>"></i><%= entry.label %></span>
+    <% }) %>
+    <small>Bấm vào số câu để xem đề, bài làm và đáp án.</small>
+  </div>
+
+  <% review.parts.forEach((part) => { %>
+    <section class="swrr-part">
+      <div class="swrr-part-head">
+        <h3>Phần <%= part.number %> - <%= part.title %></h3>
+        <div class="swrr-part-stats">
+          <% part.stats.forEach((stat) => { %>
+            <span class="swrr-stat swrr-stat--<%= stat.status %>"><%= stat.label %>: <%= stat.count %></span>
+          <% }) %>
+        </div>
+      </div>
+      <div class="swrr-grid">
+        <div class="swrr-head">
+          <div>Phân loại câu hỏi</div>
+          <div>Điểm</div>
+          <div>Đã làm</div>
+          <div>Bỏ qua</div>
+          <div>Danh sách câu hỏi</div>
+        </div>
+        <% part.rows.forEach((row) => { %>
+          <div class="swrr-row">
+            <div class="swrr-label"><%= row.label %></div>
+            <div class="swrr-count"><span class="swrr-cell-label">Điểm</span><%= review.graded ? row.score + ' / ' + row.max : '—' %></div>
+            <div class="swrr-count"><span class="swrr-cell-label">Đã làm</span><%= row.answered %></div>
+            <div class="swrr-count"><span class="swrr-cell-label">Bỏ qua</span><%= row.skipped %></div>
+            <div class="swrr-chip-wrap">
+              <% row.items.forEach((item) => { %>
+                <button type="button" class="swrr-chip swrr-chip--<%= item.status %>" data-swrr-question="<%= item.no %>" title="<%= item.statusLabel %>" aria-label="Câu <%= item.no %>: <%= item.statusLabel %>"><%= item.no %></button>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  <% }) %>
+
+  <% review.parts.forEach((part) => { part.items.forEach((item) => { %>
+    <template data-swrr-template="<%= item.no %>">
+      <div class="swrr-media-col">
+        <% if (item.audioUrl) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title">Âm thanh câu hỏi</strong>
+            <audio controls preload="none" src="<%= item.audioUrl %>"></audio>
+          </div>
+        <% } %>
+        <% if (item.context) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title"><%= item.contextTitle %></strong>
+            <div class="swrr-text"><%= item.context %></div>
+          </div>
+        <% } %>
+        <% if (item.imageUrl) { %>
+          <a class="swrr-image" href="<%= item.imageUrl %>" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="<%= item.imageUrl %>" alt="Hình của câu <%= item.no %>"></a>
+        <% } %>
+        <div class="swrr-card swrr-card--answer">
+          <strong class="swrr-section-title"><%= ownerLabel %></strong>
+          <% if (item.recordingUrl) { %>
+            <audio controls preload="none" src="<%= item.recordingUrl %>"></audio>
+            <% if (item.transcript) { %>
+              <div class="swrr-muted"><strong>AI nghe được:</strong> <span class="swrr-text"><%= item.transcript %></span></div>
+            <% } %>
+          <% } else if (item.answerText.trim()) { %>
+            <div class="swrr-text"><%= item.answerText %></div>
+            <div class="swrr-muted"><%= item.wordCount %> từ<% if (item.minWords) { %> · nên viết từ <%= item.minWords %> từ trở lên<% } %></div>
+          <% } else { %>
+            <em>Chưa trả lời câu này.</em>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="swrr-detail-col">
+        <div class="swrr-tags">
+          <span class="swrr-tag"><%= item.tag %></span>
+          <span class="swrr-stat swrr-stat--<%= item.status %>"><%= item.score !== null ? item.score + ' / ' + item.maxScore + ' điểm' : item.statusLabel %></span>
+        </div>
+
+        <% if (item.prompt || item.words) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title">Câu hỏi</strong>
+            <% if (item.words) { %><div>Từ cho sẵn: <strong><%= item.words %></strong></div><% } %>
+            <% if (item.prompt) { %><div class="swrr-text"><%= item.prompt %></div><% } %>
+            <% if (item.key) { %><div class="swrr-muted"><strong>Bản dịch:</strong> <%= item.key.questionVi %></div><% } %>
+          </div>
+        <% } %>
+
+        <% if (item.feedback) { %>
+          <div class="swrr-card swrr-card--feedback">
+            <strong class="swrr-section-title"><%= feedbackLabel %></strong>
+            <div class="swrr-text"><%= item.feedback %></div>
+          </div>
+        <% } %>
+        <% if (item.improved) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title"><%= ownerLabel %> sau khi sửa lỗi</strong>
+            <div class="swrr-text"><%= item.improved %></div>
+          </div>
+        <% } %>
+
+        <div class="swrr-card">
+          <strong class="swrr-section-title">Đáp án</strong>
+          <% if (item.key) { %>
+            <div class="swrr-key"><%= item.key.answer %></div>
+            <div class="swrr-muted"><strong>Bản dịch:</strong> <%= item.key.answerVi %></div>
+          <% } else if (item.sample) { %>
+            <div class="swrr-key swrr-text"><%= item.sample %></div>
+            <% if (item.sampleVi) { %><div class="swrr-muted"><strong>Bản dịch:</strong> <span class="swrr-text"><%= item.sampleVi %></span></div><% } %>
+            <div class="swrr-muted">Bài mẫu do AI soạn để tham khảo. <%= /^info_/.test(item.type) ? 'Hãy đối chiếu số liệu với bảng thông tin của đề.' : 'Câu này có nhiều cách trả lời đúng.' %></div>
+          <% } else if (/^info_/.test(item.type)) { %>
+            <div>Câu này chưa có đáp án soạn sẵn. Đối chiếu câu trả lời với bảng thông tin của đề.</div>
+          <% } else if (item.type === 'read_aloud') { %>
+            <div>Đáp án của dạng này là chính đoạn văn cần đọc: đọc đủ từng từ, đúng phát âm, trọng âm và ngữ điệu.</div>
+          <% } else { %>
+            <div>Đây là câu mở nên không có một đáp án đúng duy nhất. Bài được chấm theo các tiêu chí bên dưới.</div>
+          <% } %>
+          <% if (item.requirement) { %>
+            <div class="swrr-req"><strong>Yêu cầu của đề</strong><div class="swrr-text"><%= item.requirement %></div></div>
+          <% } %>
+        </div>
+
+        <% if (item.key) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title">Giải thích đáp án</strong>
+            <div><%= item.key.explanation %></div>
+            <% if (item.key.note) { %><div class="swrr-note"><strong>Lưu ý:</strong> <%= item.key.note %></div><% } %>
+            <div class="swrr-muted">Không cần nói giống hệt câu mẫu, chỉ cần đúng và đủ thông tin trong bảng.</div>
+          </div>
+        <% } %>
+
+        <% if (item.criteria.length) { %>
+          <details class="swrr-card" <%= item.key || item.sample || item.feedback || item.type === 'read_aloud' ? '' : 'open' %>>
+            <summary>Tiêu chí chấm (thang 0–<%= item.maxScore %>)</summary>
+            <ul><% item.criteria.forEach((line) => { %><li><%= line %></li><% }) %></ul>
+          </details>
+        <% } %>
+        <% if (item.steps.length) { %>
+          <details class="swrr-card">
+            <summary>Cách làm dạng câu này</summary>
+            <ol><% item.steps.forEach((line) => { %><li><%= line %></li><% }) %></ol>
+            <a href="<%= item.lessonUrl %>" target="_blank" rel="noopener">Xem bài học đầy đủ →</a>
+          </details>
+        <% } %>
+        <% if (item.source) { %>
+          <div class="swrr-source">Nguồn: <% if (item.source.url) { %><a href="<%= item.source.url %>" target="_blank" rel="noopener noreferrer"><%= item.source.name %></a><% } else { %><%= item.source.name %><% } %></div>
+        <% } %>
+      </div>
+    </template>
+  <% }) }) %>
+
+  <div class="swrr-modal" hidden data-swrr-modal>
+    <div class="swrr-modal-card" role="dialog" aria-modal="true" aria-labelledby="sw-result-review-title">
+      <div class="swrr-modal-head">
+        <h3 class="swrr-modal-title" id="sw-result-review-title" data-swrr-title></h3>
+        <div class="swrr-modal-nav">
+          <button type="button" data-swrr-prev aria-label="Câu trước">&#8249;</button>
+          <button type="button" data-swrr-next aria-label="Câu sau">&#8250;</button>
+          <button type="button" data-swrr-close aria-label="Đóng">&times;</button>
+        </div>
+      </div>
+      <div class="swrr-modal-body" data-swrr-body></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const root = document.getElementById('sw-result-review');
+    if (!root || root.dataset.ready === '1') return;
+    root.dataset.ready = '1';
+
+    const modal = root.querySelector('[data-swrr-modal]');
+    const body = modal.querySelector('[data-swrr-body]');
+    const title = modal.querySelector('[data-swrr-title]');
+    const prev = modal.querySelector('[data-swrr-prev]');
+    const next = modal.querySelector('[data-swrr-next]');
+    const templates = Array.from(root.querySelectorAll('[data-swrr-template]'));
+    const numbers = templates.map((template) => template.dataset.swrrTemplate);
+    const toggles = Array.from(document.querySelectorAll('[data-swrr-toggle]'));
+    let current = -1;
+    let opener = null;
+
+    // Modal nằm trực tiếp trong body để header và khung của layout không cắt hay đè lên.
+    document.body.appendChild(modal);
+
+    const show = (index) => {
+      if (index < 0 || index >= templates.length) return;
+      current = index;
+      body.replaceChildren(templates[index].content.cloneNode(true));
+      body.scrollTop = 0;
+      title.textContent = `Review câu ${numbers[index]}`;
+      prev.disabled = index === 0;
+      next.disabled = index === templates.length - 1;
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+
+    const close = () => {
+      modal.hidden = true;
+      body.replaceChildren();
+      document.body.style.overflow = '';
+      if (opener) opener.focus();
+    };
+
+    toggles.forEach((button) => {
+      button.addEventListener('click', () => {
+        root.hidden = !root.hidden;
+        toggles.forEach((item) => {
+          item.textContent = root.hidden ? 'Xem đáp án & review từng câu' : 'Ẩn đáp án & review';
+          item.setAttribute('aria-expanded', String(!root.hidden));
+        });
+        if (!root.hidden) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    root.querySelectorAll('[data-swrr-question]').forEach((button) => {
+      button.addEventListener('click', () => {
+        opener = button;
+        show(numbers.indexOf(button.dataset.swrrQuestion));
+        modal.querySelector('[data-swrr-close]').focus();
+      });
+    });
+
+    prev.addEventListener('click', () => show(current - 1));
+    next.addEventListener('click', () => show(current + 1));
+    modal.querySelector('[data-swrr-close]').addEventListener('click', close);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modal.hidden) close();
+    });
+  })();
+</script>

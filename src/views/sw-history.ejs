@@ -15,7 +15,7 @@ const statuses = {
         <div class="sw-wrap">
             <p class="sw-eyebrow">TOEIC Speaking &amp; Writing</p>
             <h1><%= grading ? 'Chấm bài học viên' : 'Bài đã làm' %></h1>
-            <p class="sw-lead"><%= grading ? 'Bài chờ chấm nằm trên cùng. Nghe bản thu hoặc đọc bài viết, cho điểm từng câu và gửi nhận xét.' : 'Theo dõi bài đang làm dở, bài chờ chấm và điểm giáo viên đã trả.' %></p>
+            <p class="sw-lead"><%= grading ? 'Bài chờ chấm nằm trên cùng. Nghe bản thu hoặc đọc bài viết, cho điểm từng câu và gửi nhận xét.' : 'Theo dõi bài đang làm dở, xem lại điểm, nhận xét và đáp án của những bài đã nộp.' %></p>
         </div>
     </section>
 
@@ -40,7 +40,7 @@ const statuses = {
                                     <% if (grading) { %><td><strong><%= item.student_name %></strong><div class="sw-source"><%= item.student_email %></div></td><% } %>
                                     <td><%= item.test_title %><div class="sw-source"><%= item.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></div></td>
                                     <td><span class="sw-pill <%= item.skill === 'writing' ? 'is-writing' : '' %>"><%= item.skill === 'speaking' ? 'Speaking' : 'Writing' %></span></td>
-                                    <td><span class="sw-pill <%= st.cls %>"><%= st.label %></span></td>
+                                    <td><span class="sw-pill <%= st.cls %>"><%= st.label %><%= item.autoGraded ? ' (AI)' : '' %></span></td>
                                     <td><%= fmt(grading ? item.submitted_at : item.started_at) %></td>
                                     <td>
                                         <div class="sw-actions">
@@ -49,7 +49,7 @@ const statuses = {
                                             <% } else { %>
                                                 <a class="sw-btn <%= grading && item.status === 'submitted' ? 'sw-btn-primary' : 'sw-btn-secondary' %>" href="<%= root %>/attempts/<%= item.id %>"><%= grading && item.status === 'submitted' ? 'Chấm' : 'Xem' %></a>
                                             <% } %>
-                                            <% if (!grading && item.status !== 'graded') { %>
+                                            <% if (!grading && item.deletable) { %>
                                                 <form method="POST" action="<%= root %>/attempts/<%= item.id %>/delete" onsubmit="return confirm('Xoá bài làm này? Bản thu và bài viết sẽ mất hẳn.')">
                                                     <button type="submit" class="sw-btn sw-btn-danger">Xoá</button>
                                                 </form>

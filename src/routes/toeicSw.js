@@ -4,13 +4,31 @@ const ensureSchemaReady = require("../middleware/ensureSchemaReady");
 const renderWithLayout = require("../utils/renderHelper");
 const { isLoggedIn, isAdmin, refreshSessionUser, redirectToRoleLogin } = require("./auth");
 const sw = require("../services/toeicSwService");
+const { buildReview } = require("../services/toeicSwReviewService");
+const autoGrade = require("../services/toeicSwAutoGradeService");
 const { ETS_PDF, GROUPS, TASKS } = require("../data/sw/catalog");
 const lessons = require("../data/sw/lessons");
 
 const router = express.Router();
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
+const withGradingFlags = (attempts) => attempts.map((attempt) => {
+  const autoGraded = autoGrade.isAutoGraded(attempt);
+  return { ...attempt, autoGraded, deletable: attempt.status !== "graded" || autoGraded };
+});
 const url = (res, suffix = "") => `${res.locals.baseUrl || ""}/toeic-sw${suffix}`;
 const isStaff = (user) => Boolean(user && (user.role === "admin" || user.role === "teacher"));
+
+// Mô tả thời gian của từng phần, hiện ở trang chọn cách làm bài.
+const PART_TIMING = {
+  "read-aloud": "Chuẩn bị 45 giây · Đọc 45 giây mỗi câu",
+  "describe-picture": "Chuẩn bị 45 giây · Nói 30 giây mỗi câu",
+  "respond-questions": "Chuẩn bị 3 giây · Nói 15 giây, câu 7 nói 30 giây",
+  "respond-information": "Đọc bảng 45 giây · Nói 15 giây, câu 10 nói 30 giây",
+  "express-opinion": "Chuẩn bị 45 giây · Nói 60 giây",
+  "write-sentence": "8 phút cho cả phần",
+  "respond-request": "10 phút mỗi email",
+  "opinion-essay": "30 phút · Nên viết từ 300 từ",
+};
 
 // Trả file lấy từ MySQL, có hỗ trợ Range để trình duyệt tua được (Safari bắt buộc có).
 function sendStored(req, res, file) {
@@ -104,14 +122,26 @@ router.get("/tests/:testId", wrap(async (req, res) => {
   if (!test) return res.status(404).send("Không tìm thấy đề.");
 
   const groups = sw.groupsForTest(test);
+  const siblings = (await sw.listTests()).filter(
+    (item) => item.skill === test.skill && (item.kind === "practice") === (test.kind === "practice")
+  );
+  const at = siblings.findIndex((item) => item.id === test.id);
+
   return renderWithLayout(res, "sw-test-start", {
     title: test.title,
     test,
+    minutes: sw.estimateMinutes(test.questions),
+    related: at < 0 ? [] : [...siblings.slice(at + 1), ...siblings.slice(0, at)].slice(0, 4),
     selectedGroup: groups.find((group) => group.slug === req.query.group)?.slug || null,
-    testGroups: groups.map((group) => ({
-      ...group,
-      count: test.questions.filter((question) => TASKS[question.type]?.group === group.slug).length,
-    })),
+    testGroups: groups.map((group) => {
+      const questions = test.questions.filter((question) => TASKS[question.type]?.group === group.slug);
+      return {
+        ...group,
+        count: questions.length,
+        minutes: sw.estimateMinutes(questions),
+        timing: PART_TIMING[group.slug] || "",
+      };
+    }),
   });
 }));
 
@@ -124,8 +154,13 @@ router.post("/tests/:testId/start", isLoggedIn, wrap(async (req, res) => {
   const test = await sw.findTest(req.params.testId);
   if (!test) return res.status(404).send("Không tìm thấy đề.");
 
-  const selected = [].concat(req.body.groups || []).map(String);
-  const attemptId = await sw.createAttempt(req.session.user.id, test, req.body.mode, selected);
+  // Thi đủ đề luôn lấy mọi phần; chỉ luyện theo phần mới chọn phần và tự đặt giờ.
+  const practice = req.body.mode === "practice";
+  const selected = practice ? [].concat(req.body.groups || []).map(String) : [];
+  let timeLimit = practice ? Number.parseInt(req.body.time_limit, 10) : NaN;
+  if (!(timeLimit >= 1 && timeLimit <= 240)) timeLimit = null;
+
+  const attemptId = await sw.createAttempt(req.session.user.id, test, practice ? "practice" : "exam", selected, timeLimit);
   return res.redirect(url(res, `/attempts/${attemptId}/take`));
 }));
 
@@ -142,6 +177,9 @@ router.get("/attempts/:id/take", isLoggedIn, loadAttempt(), (req, res) => {
       title: attempt.test_title,
       skill: attempt.skill,
       mode: attempt.mode,
+      timeLimit: attempt.time_limit_min || null,
+      elapsed: Math.max(0, Number(attempt.elapsed_sec) || 0),
+      wav: autoGrade.isEnabled(),
       api: url(res, `/attempts/${attempt.id}`),
       exitUrl: url(res),
       questions: attempt.questions.map((q) => ({
@@ -191,11 +229,27 @@ router.post("/attempts/:id/answers/:no/audio", loadAttempt({ inProgress: true, j
 
 router.post("/attempts/:id/submit", loadAttempt({ inProgress: true, json: true }), wrap(async (req, res) => {
   await sw.submitAttempt(req.attempt.id);
+  // Bài đã nộp xong rồi: chấm tự động có trục trặc thì trang kết quả sẽ cho bấm chấm lại.
+  await autoGrade.start(req.attempt).catch((error) => console.error("[sw-autograde] không xếp được bài vào hàng chấm:", error));
   return res.json({ ok: true, redirect: url(res, `/attempts/${req.attempt.id}`) });
 }));
 
+router.post("/attempts/:id/autograde", loadAttempt({ allowStaff: true, json: true }), wrap(async (req, res) => {
+  if (req.attempt.status !== "submitted") {
+    return res.status(409).json({ ok: false, message: req.attempt.status === "graded" ? "Bài này đã có điểm." : "Bài này chưa nộp." });
+  }
+  const result = await autoGrade.start(req.attempt, { staff: isStaff(req.session.user) });
+  return res.status(result.ok ? 200 : 409).json(result);
+}));
+
+router.get("/attempts/:id/grading-status", loadAttempt({ allowStaff: true, json: true }), wrap(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const { state } = await autoGrade.describe(req.attempt);
+  return res.json({ ok: true, status: req.attempt.status, state });
+}));
+
 router.post("/attempts/:id/delete", isLoggedIn, loadAttempt(), wrap(async (req, res) => {
-  if (req.attempt.status === "graded") return res.status(409).send("Bài đã chấm không thể xoá.");
+  if (req.attempt.status === "graded" && !autoGrade.isAutoGraded(req.attempt)) return res.status(409).send("Bài giáo viên đã chấm không thể xoá.");
   await sw.deleteAttempt(req.attempt);
   return res.redirect(url(res, "/history"));
 }));
@@ -218,23 +272,27 @@ router.get("/media/:fileId", wrap(async (req, res) => {
   return sendStored(req, res, file);
 }));
 
-router.get("/attempts/:id", isLoggedIn, loadAttempt({ allowStaff: true }), (req, res) => {
+router.get("/attempts/:id", isLoggedIn, loadAttempt({ allowStaff: true }), wrap(async (req, res) => {
   const { attempt } = req;
   if (attempt.status === "in_progress" && req.isAttemptOwner) return res.redirect(url(res, `/attempts/${attempt.id}/take`));
 
+  const ai = await autoGrade.describe(attempt);
   return renderWithLayout(res, "sw-result", {
     title: `Bài làm: ${attempt.test_title}`,
     attempt,
     summary: sw.summarizeAttempt(attempt),
+    ai,
+    review: attempt.status === "in_progress" ? null : buildReview(attempt, { assetBase: res.locals.baseUrl || "", root: url(res), ai }),
     canGrade: isStaff(req.session.user) && attempt.status !== "in_progress",
+    isAdminViewer: req.session.user.role === "admin",
   });
-});
+}));
 
 router.get("/history", isLoggedIn, wrap(async (req, res) => {
   renderWithLayout(res, "sw-history", {
     title: "Bài Speaking & Writing của tôi",
     mode: "history",
-    attempts: await sw.listUserAttempts(req.session.user.id),
+    attempts: withGradingFlags(await sw.listUserAttempts(req.session.user.id)),
   });
 }));
 
@@ -242,7 +300,7 @@ router.get("/grading", requireStaff, wrap(async (req, res) => {
   renderWithLayout(res, "sw-history", {
     title: "Chấm Speaking & Writing",
     mode: "grading",
-    attempts: await sw.listAttemptsForGrading(),
+    attempts: withGradingFlags(await sw.listAttemptsForGrading()),
   });
 }));
 

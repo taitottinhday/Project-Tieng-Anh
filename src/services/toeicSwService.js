@@ -69,6 +69,16 @@ function ensureSchema() {
             ON DELETE CASCADE ON UPDATE CASCADE
         ) DEFAULT CHARSET=utf8mb4
       `);
+      // Thời gian học viên tự đặt khi luyện theo phần (phút); NULL là không giới hạn.
+      const [limitColumn] = await db.query(
+        `SELECT 1 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sw_attempts' AND COLUMN_NAME = 'time_limit_min'`
+      );
+      if (!limitColumn.length) {
+        await db.query("ALTER TABLE sw_attempts ADD COLUMN time_limit_min SMALLINT UNSIGNED NULL").catch((error) => {
+          if (error.code !== "ER_DUP_FIELDNAME") throw error;
+        });
+      }
       // attempt_id có giá trị: bản thu của học viên (riêng tư). NULL: ảnh và audio của đề do admin tải lên.
       await db.query(`
         CREATE TABLE IF NOT EXISTS sw_files (
@@ -146,7 +156,38 @@ async function findTest(testId) {
 }
 
 async function listTests() {
-  return [...(await listCustomTests()), ...builtInTests];
+  const custom = await listCustomTests();
+  custom.sort((a, b) => a.title.localeCompare(b.title, "vi", { numeric: true }));
+  return [...custom, ...builtInTests];
+}
+
+// Thời lượng hiển thị cho học viên. Đề đủ câu dùng con số ETS công bố, còn lại cộng từ thời gian từng câu.
+function estimateMinutes(questions) {
+  if (!questions.length) return 0;
+  const { skill } = TASKS[questions[0].type];
+  if (questions.length === STANDARD[skill].length) return skill === "speaking" ? 20 : 60;
+
+  if (skill === "writing") {
+    const shared = new Set();
+    return questions.reduce((sum, question) => {
+      const task = TASKS[question.type];
+      if (task.sharedTimer && shared.has(task.group)) return sum;
+      shared.add(task.group);
+      return sum + task.minutes;
+    }, 0);
+  }
+
+  const read = new Set();
+  const seconds = questions.reduce((sum, question) => {
+    const task = TASKS[question.type];
+    let extra = task.speak ? 15 : 5;
+    if (task.read && !read.has(task.group)) {
+      read.add(task.group);
+      extra += task.read;
+    }
+    return sum + task.prep + task.answer + extra;
+  }, 0);
+  return Math.ceil(seconds / 60);
 }
 
 function groupsForTest(test) {
@@ -154,16 +195,16 @@ function groupsForTest(test) {
   return GROUPS.filter((group) => slugs.has(group.slug));
 }
 
-async function createAttempt(userId, test, mode, selectedGroups) {
+async function createAttempt(userId, test, mode, selectedGroups, timeLimitMin = null) {
   const available = groupsForTest(test).map((group) => group.slug);
   let chosen = available.filter((slug) => selectedGroups.includes(slug));
   if (!chosen.length) chosen = available;
 
   const questions = test.questions.filter((question) => chosen.includes(TASKS[question.type]?.group));
   const [result] = await db.query(
-    `INSERT INTO sw_attempts (user_id, test_id, test_title, skill, mode, questions_json)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    [userId, test.id, test.title, test.skill, mode === "practice" ? "practice" : "exam", JSON.stringify(questions)]
+    `INSERT INTO sw_attempts (user_id, test_id, test_title, skill, mode, time_limit_min, questions_json)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [userId, test.id, test.title, test.skill, mode === "practice" ? "practice" : "exam", timeLimitMin, JSON.stringify(questions)]
   );
   return result.insertId;
 }
@@ -173,7 +214,8 @@ async function getAttempt(attemptId) {
   if (!Number.isInteger(id) || id <= 0) return null;
 
   const [rows] = await db.query(
-    `SELECT a.*, u.username AS student_name, u.email AS student_email
+    `SELECT a.*, TIMESTAMPDIFF(SECOND, a.started_at, NOW()) AS elapsed_sec,
+            u.username AS student_name, u.email AS student_email
      FROM sw_attempts a JOIN users u ON u.id = a.user_id
      WHERE a.id = ? LIMIT 1`,
     [id]
@@ -203,17 +245,35 @@ async function getAttempt(attemptId) {
   return { ...rows[0], questions };
 }
 
+// Bậc năng lực theo ETS "TOEIC Speaking & Writing Score User Guide": [điểm thấp nhất, bậc].
+const PROFICIENCY_LEVELS = {
+  speaking: [[190, 8], [160, 7], [130, 6], [110, 5], [80, 4], [60, 3], [40, 2], [0, 1]],
+  writing: [[200, 9], [170, 8], [140, 7], [110, 6], [90, 5], [70, 4], [50, 3], [40, 2], [0, 1]],
+};
+// Điểm tối thiểu cho từng bậc CEFR, cũng theo tài liệu trên.
+const CEFR_MINIMUMS = {
+  speaking: [[180, "C1"], [160, "B2"], [120, "B1"], [90, "A2"], [50, "A1"]],
+  writing: [[180, "C1"], [150, "B2"], [120, "B1"], [70, "A2"], [30, "A1"]],
+};
+
 function summarizeAttempt(attempt) {
   const max = attempt.questions.reduce((sum, q) => sum + q.task.maxScore, 0);
   const raw = attempt.questions.reduce((sum, q) => sum + (q.score || 0), 0);
   const isFullTest = attempt.questions.length === STANDARD[attempt.skill].length;
 
+  // ETS không công bố bảng quy đổi, nên đây chỉ là ước tính tuyến tính ra thang 200.
+  const estimated = attempt.status === "graded" && isFullTest && max ? Math.round((raw / max) * 20) * 10 : null;
+  const bandOf = (table) => (estimated === null ? null : table.find(([min]) => estimated >= min)?.[1] ?? null);
+  const levels = PROFICIENCY_LEVELS[attempt.skill];
+
   return {
     raw,
     max,
     isFullTest,
-    // ETS không công bố bảng quy đổi, nên đây chỉ là ước tính tuyến tính ra thang 200.
-    estimated: attempt.status === "graded" && isFullTest && max ? Math.round((raw / max) * 20) * 10 : null,
+    estimated,
+    level: bandOf(levels),
+    maxLevel: levels[0][1],
+    cefr: bandOf(CEFR_MINIMUMS[attempt.skill]),
   };
 }
 
@@ -314,7 +374,7 @@ async function deleteAttempt(attempt) {
 
 async function listUserAttempts(userId) {
   const [rows] = await db.query(
-    `SELECT id, test_title, skill, mode, status, started_at, submitted_at, graded_at
+    `SELECT id, test_title, skill, mode, status, grader_id, grader_name, started_at, submitted_at, graded_at
      FROM sw_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 200`,
     [userId]
   );
@@ -323,7 +383,7 @@ async function listUserAttempts(userId) {
 
 async function listAttemptsForGrading() {
   const [rows] = await db.query(
-    `SELECT a.id, a.test_title, a.skill, a.mode, a.status, a.submitted_at, a.graded_at, a.grader_name,
+    `SELECT a.id, a.test_title, a.skill, a.mode, a.status, a.submitted_at, a.graded_at, a.grader_id, a.grader_name,
             u.username AS student_name, u.email AS student_email
      FROM sw_attempts a JOIN users u ON u.id = a.user_id
      WHERE a.status <> 'in_progress'
@@ -405,6 +465,7 @@ module.exports = {
   deleteAttempt,
   deleteCustomTest,
   ensureSchema,
+  estimateMinutes,
   findTest,
   getAttempt,
   getCustomTest,

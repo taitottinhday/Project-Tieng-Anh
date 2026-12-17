@@ -2,67 +2,237 @@
 <%
 const root = (baseUrl || '') + '/toeic-sw';
 const isSpeaking = test.skill === 'speaking';
+const preselected = selectedGroup ? [selectedGroup] : (testGroups.length === 1 ? [testGroups[0].slug] : []);
+const limits = isSpeaking ? [10, 15, 20, 30] : [15, 30, 45, 60];
+const partLabel = (group) => group.range;
 %>
+<style>
+    .td{padding:26px 0 30px}
+    .td-crumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.88rem;color:#5d6e84}
+    .td-crumb a{color:#2563eb;text-decoration:none;font-weight:600}
+    .td-crumb a:hover{text-decoration:underline}
+    .td-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 32px;margin-top:14px}
+    .td-title{margin:10px 0 0;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:clamp(1.6rem,3.2vw,2.55rem);line-height:1.18;letter-spacing:-.03em;color:#102845}
+    .td-skill{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:.76rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .td-skill.is-writing{background:#fce7f3;color:#be185d}
+    .td-stats{display:flex;gap:12px}
+    .td-stat{min-width:96px;padding:12px 16px;border-radius:18px;background:rgba(255,255,255,.82);border:1px solid rgba(47,120,237,.12)}
+    .td-stat b{display:block;font-size:1.5rem;line-height:1.1;color:#163f73}
+    .td-stat span{display:block;margin-top:4px;font-size:.78rem;color:#5d6e84}
+    .td-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;margin-top:24px;align-items:start}
+    .td-card{background:#fff;border:1px solid rgba(47,120,237,.12);border-radius:24px;padding:26px 28px 28px;box-shadow:0 18px 40px rgba(15,29,50,.06)}
+    .td-card h2{margin:0;font-size:1.28rem;color:#102845;letter-spacing:-.01em}
+    .td-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:18px;padding:6px;border-radius:18px;background:#edf2fd}
+    .td-seg label{position:relative;display:block;margin:0;padding:13px 12px;border-radius:14px;text-align:center;cursor:pointer;transition:background .18s,box-shadow .18s}
+    .td-seg label:hover{background:rgba(255,255,255,.6)}
+    .td-seg input{position:absolute;opacity:0;pointer-events:none}
+    .td-seg b{display:block;color:#102845;font-weight:700}
+    .td-seg small{display:block;margin-top:3px;color:#5d6e84;font-size:.8rem}
+    .td-seg label:has(input:checked){background:#fff;box-shadow:0 8px 20px rgba(47,120,237,.16)}
+    .td-seg label:has(input:checked) b{color:#2563eb}
+    .td-seg label:has(input:focus-visible){outline:2px solid #2563eb;outline-offset:2px}
+    .td-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:26px 0 12px}
+    .td-row h3{margin:0;font-size:1rem;color:#102845}
+    .td-link{border:0;background:none;padding:6px 4px;color:#2563eb;font:inherit;font-weight:700;cursor:pointer}
+    .td-parts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .td-part{display:flex;gap:13px;align-items:center;margin:0;padding:14px 16px;border-radius:16px;border:1.5px solid #e4ebf7;background:#fff;cursor:pointer;transition:border-color .18s,background .18s}
+    .td-part:hover{border-color:#b9cff7}
+    .td-part:has(input:checked){border-color:#2f78ed;background:#f2f7ff}
+    .td-part input{width:20px;height:20px;accent-color:#2f78ed;flex:none;margin:0;cursor:pointer}
+    .td-part b{display:block;color:#102845;font-size:.96rem}
+    .td-part small{display:block;color:#5d6e84;font-size:.8rem;margin-top:2px;font-weight:400}
+    .td-chips{display:flex;flex-wrap:wrap;gap:10px}
+    .td-chips label{position:relative;margin:0}
+    .td-chips input{position:absolute;opacity:0}
+    .td-chips span{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid #e4ebf7;background:#fff;color:#344054;font-weight:600;font-size:.88rem;cursor:pointer;transition:.18s}
+    .td-chips span:hover{border-color:#b9cff7}
+    .td-chips input:checked + span{border-color:#2f78ed;background:#2f78ed;color:#fff}
+    .td-chips input:focus-visible + span{outline:2px solid #2563eb;outline-offset:2px}
+    .td-exam{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px}
+    .td-exam li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 16px;border-radius:16px;background:#f7faff;border:1px solid #e4ebf7}
+    .td-exam .r{justify-self:start;padding:6px 10px;border-radius:10px;background:#dbeafe;color:#1d4ed8;font-size:.8rem;font-weight:800;white-space:nowrap}
+    .td-exam b{display:block;color:#102845;font-size:.94rem}
+    .td-exam small{display:block;color:#5d6e84;font-size:.8rem;margin-top:2px}
+    .td-exam .c{font-size:.82rem;color:#5d6e84;white-space:nowrap}
+    .td-note{display:flex;gap:12px;align-items:flex-start;margin-top:20px;padding:14px 16px;border-radius:16px;background:#fdf2f8;border:1px solid #fbcfe8;color:#83294f;font-size:.88rem;line-height:1.6}
+    .td-note svg{flex:none;margin-top:2px}
+    .td-side{position:sticky;top:104px;display:grid;gap:18px}
+    .td-sum{border-radius:24px;padding:24px;color:#fff;background:radial-gradient(120% 110% at 100% 0%,rgba(244,143,190,.62) 0%,rgba(244,143,190,0) 58%),linear-gradient(150deg,#3b82f6 0%,#2563eb 45%,#163f73 100%);box-shadow:0 22px 44px rgba(37,99,235,.28)}
+    .td-sum .k{font-size:.72rem;letter-spacing:.14em;font-weight:800;opacity:.88;text-transform:uppercase}
+    .td-sum .nums{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+    .td-sum .nums b{display:block;font-size:2.3rem;line-height:1;font-variant-numeric:tabular-nums}
+    .td-sum .nums span{display:block;margin-top:7px;font-size:.8rem;opacity:.9}
+    .td-sum p{margin:20px 0 0;min-height:2.9em;font-size:.88rem;line-height:1.6;opacity:.94}
+    .td-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:15px;background:#fff;color:#1d4ed8;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;transition:transform .18s,background .18s}
+    .td-go:hover{transform:translateY(-1px);color:#1d4ed8}
+    .td-go:disabled{background:rgba(255,255,255,.24);color:rgba(255,255,255,.72);cursor:not-allowed;transform:none}
+    .td-rel{background:#fff;border:1px solid rgba(47,120,237,.12);border-radius:24px;padding:18px 22px 10px;box-shadow:0 18px 40px rgba(15,29,50,.05)}
+    .td-rel h3{margin:0 0 6px;font-size:1rem;color:#102845}
+    .td-rel a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid #edf2fa;color:#344054;text-decoration:none;font-size:.9rem;font-weight:600}
+    .td-rel a:hover{color:#2563eb}
+    .td-rel a i{font-style:normal;color:#9db0cc;transition:transform .18s}
+    .td-rel a:hover i{transform:translateX(3px);color:#2563eb}
+    @media (max-width:1060px){.td-grid{grid-template-columns:1fr}.td-side{position:static}}
+    @media (max-width:640px){
+        .td-parts,.td-seg{grid-template-columns:1fr}
+        .td-card{padding:20px 18px}
+        .td-stats{width:100%}
+        .td-stat{flex:1;min-width:0;padding:10px}
+        .td-exam li{grid-template-columns:1fr;gap:8px}
+    }
+</style>
 
 <div class="sw-page">
-    <section class="sw-hero">
-        <div class="sw-wrap is-narrow">
-            <p class="sw-eyebrow">TOEIC <%= isSpeaking ? 'Speaking' : 'Writing' %> · <%= test.questions.length %> câu</p>
-            <h1><%= test.title %></h1>
-            <p class="sw-lead"><%= test.description %></p>
+    <div class="sw-wrap td">
+        <nav class="td-crumb" aria-label="Đường dẫn">
+            <a href="<%= root %>">Speaking &amp; Writing</a><span>›</span>
+            <a href="<%= root %>#kho-de">Kho đề</a><span>›</span>
+            <span><%= test.title %></span>
+        </nav>
+
+        <div class="td-head">
+            <div>
+                <span class="td-skill <%= isSpeaking ? '' : 'is-writing' %>">TOEIC <%= isSpeaking ? 'Speaking' : 'Writing' %></span>
+                <h1 class="td-title"><%= test.title %></h1>
+            </div>
+            <div class="td-stats">
+                <div class="td-stat"><b><%= minutes %></b><span>phút</span></div>
+                <div class="td-stat"><b><%= testGroups.length %></b><span>phần thi</span></div>
+                <div class="td-stat"><b><%= test.questions.length %></b><span>câu hỏi</span></div>
+            </div>
         </div>
-    </section>
 
-    <div class="sw-wrap is-narrow">
-        <form class="sw-section sw-stack" method="POST" action="<%= root %>/tests/<%= test.id %>/start">
-            <div class="sw-field">
-                <label>1. Chọn chế độ</label>
-                <label class="sw-choice">
-                    <input type="radio" name="mode" value="exam" checked>
-                    <span><b>Thi thật</b>
-                        <small><%= isSpeaking ? 'Đồng hồ tự chạy, mỗi câu chỉ thu âm một lần.' : 'Đồng hồ theo từng phần, hết giờ thì khoá bài phần đó.' %></small>
-                    </span>
-                </label>
-                <label class="sw-choice">
-                    <input type="radio" name="mode" value="practice">
-                    <span><b>Luyện tập</b>
-                        <small><%= isSpeaking ? 'Bỏ qua được thời gian chuẩn bị, nghe lại và thu lại trước khi lưu.' : 'Đồng hồ chỉ để tham khảo, qua lại giữa các phần thoải mái.' %></small>
-                    </span>
-                </label>
-            </div>
-
-            <div class="sw-field">
-                <label>2. Chọn phần muốn làm</label>
-                <% testGroups.forEach((group) => { %>
-                    <label class="sw-choice">
-                        <input type="checkbox" name="groups" value="<%= group.slug %>" <%= !selectedGroup || selectedGroup === group.slug ? 'checked' : '' %>>
-                        <span><b><%= group.range %> — <%= group.titleVi %></b><small><%= group.title %> · <%= group.count %> câu</small></span>
+        <form class="td-grid" method="POST" action="<%= root %>/tests/<%= test.id %>/start" id="tdForm">
+            <section class="td-card">
+                <h2>Chọn cách làm bài</h2>
+                <div class="td-seg" role="radiogroup" aria-label="Cách làm bài">
+                    <label>
+                        <input type="radio" name="mode" value="practice" checked>
+                        <b>Luyện theo phần</b>
+                        <small>Chọn phần, tự đặt thời gian</small>
                     </label>
-                <% }) %>
-            </div>
+                    <label>
+                        <input type="radio" name="mode" value="exam">
+                        <b>Thi đủ đề</b>
+                        <small><%= test.questions.length %> câu · <%= minutes %> phút như thi thật</small>
+                    </label>
+                </div>
 
-            <% if (isSpeaking) { %>
-                <div class="sw-note">Cần có micro. Trình duyệt sẽ hỏi quyền dùng micro ở bước tiếp theo, hãy bấm <strong>Cho phép (Allow)</strong>. Nên dùng Chrome hoặc Edge.</div>
-            <% } %>
+                <div data-pane="practice">
+                    <div class="td-row">
+                        <h3>Chọn phần thi</h3>
+                        <% if (testGroups.length > 1) { %><button type="button" class="td-link" id="tdAll">Chọn tất cả</button><% } %>
+                    </div>
+                    <div class="td-parts">
+                        <% testGroups.forEach((group) => { %>
+                            <label class="td-part">
+                                <input type="checkbox" name="groups" value="<%= group.slug %>" data-count="<%= group.count %>" <%= preselected.includes(group.slug) ? 'checked' : '' %>>
+                                <span>
+                                    <b><%= partLabel(group) %></b>
+                                    <small><%= group.titleVi %> · <%= group.count %> câu</small>
+                                </span>
+                            </label>
+                        <% }) %>
+                    </div>
 
-            <div class="sw-actions">
-                <% if (user) { %>
-                    <button type="submit" class="sw-btn sw-btn-primary" id="swStart">Bắt đầu làm bài</button>
-                <% } else { %>
-                    <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>/login<%= selectedGroup ? '?group=' + selectedGroup : '' %>">Đăng nhập để làm bài</a>
+                    <div class="td-row"><h3>Giới hạn thời gian</h3></div>
+                    <div class="td-chips">
+                        <label><input type="radio" name="time_limit" value="" checked><span>Không giới hạn</span></label>
+                        <% limits.forEach((value) => { %>
+                            <label><input type="radio" name="time_limit" value="<%= value %>"><span><%= value %> phút</span></label>
+                        <% }) %>
+                    </div>
+                </div>
+
+                <div data-pane="exam" hidden>
+                    <ul class="td-exam">
+                        <% testGroups.forEach((group) => { %>
+                            <li>
+                                <span class="r"><%= partLabel(group) %></span>
+                                <span><b><%= group.titleVi %></b><small><%= group.timing %></small></span>
+                                <span class="c"><%= group.count %> câu</span>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </div>
+
+                <% if (isSpeaking) { %>
+                    <div class="td-note">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+                        <span>Phần Speaking cần micro. Khi trình duyệt hỏi quyền dùng micro, bấm <strong>Cho phép (Allow)</strong>. Nên dùng Chrome hoặc Edge.</span>
+                    </div>
                 <% } %>
-                <a class="sw-btn sw-btn-secondary" href="<%= root %>#kho-de">Chọn đề khác</a>
-            </div>
+            </section>
+
+            <aside class="td-side">
+                <div class="td-sum">
+                    <div class="k" id="tdKind">Bài luyện của bạn</div>
+                    <div class="nums">
+                        <div><b id="tdCount">0</b><span>câu hỏi</span></div>
+                        <div><b id="tdTime">∞</b><span id="tdTimeLabel">không giới hạn</span></div>
+                    </div>
+                    <p id="tdHint" aria-live="polite"></p>
+                    <% if (user) { %>
+                        <button type="submit" class="td-go" id="swStart">Bắt đầu luyện tập</button>
+                    <% } else { %>
+                        <a class="td-go" href="<%= root %>/tests/<%= test.id %>/login<%= selectedGroup ? '?group=' + selectedGroup : '' %>">Đăng nhập để làm bài</a>
+                    <% } %>
+                </div>
+
+                <% if (related.length) { %>
+                    <div class="td-rel">
+                        <h3>Đề liên quan</h3>
+                        <% related.forEach((item) => { %>
+                            <a href="<%= root %>/tests/<%= item.id %>"><span><%= item.title %></span><i aria-hidden="true">→</i></a>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </aside>
         </form>
     </div>
 </div>
 
 <script>
 (() => {
-    const button = document.getElementById('swStart');
-    if (!button) return;
-    const boxes = [...document.querySelectorAll('input[name="groups"]')];
-    const sync = () => { button.disabled = !boxes.some((box) => box.checked); button.style.opacity = button.disabled ? .5 : 1; };
-    boxes.forEach((box) => box.addEventListener('change', sync));
+    const form = document.getElementById('tdForm');
+    const boxes = [...form.querySelectorAll('input[name="groups"]')];
+    const all = document.getElementById('tdAll');
+    const start = document.getElementById('swStart');
+    const $ = (id) => document.getElementById(id);
+    const total = <%= test.questions.length %>;
+    const examMinutes = <%= minutes %>;
+
+    function sync() {
+        const exam = form.elements.mode.value === 'exam';
+        form.querySelectorAll('[data-pane]').forEach((pane) => { pane.hidden = pane.dataset.pane !== (exam ? 'exam' : 'practice'); });
+
+        const chosen = boxes.filter((box) => box.checked);
+        const count = exam ? total : chosen.reduce((sum, box) => sum + Number(box.dataset.count), 0);
+        const limit = form.elements.time_limit.value;
+
+        $('tdKind').textContent = exam ? 'Bài thi của bạn' : 'Bài luyện của bạn';
+        $('tdCount').textContent = count;
+        $('tdTime').textContent = exam ? examMinutes : (limit || '∞');
+        $('tdTimeLabel').textContent = exam || limit ? 'phút' : 'không giới hạn';
+        $('tdHint').textContent = exam
+            ? <%- JSON.stringify(isSpeaking ? 'Đồng hồ tự chạy, mỗi câu chỉ thu âm một lần, giống phòng thi thật.' : 'Đồng hồ chạy theo từng phần, hết giờ thì khoá bài phần đó.') %>
+            : chosen.length
+                ? <%- JSON.stringify(isSpeaking ? 'Làm câu nào trước cũng được, nghe lại và thu lại thoải mái.' : 'Làm câu nào trước cũng được, bài viết tự lưu khi bạn gõ.') %>
+                : 'Chọn ít nhất một phần để bắt đầu.';
+        if (all) all.textContent = chosen.length === boxes.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+        if (start) {
+            start.disabled = !exam && !chosen.length;
+            start.textContent = exam ? 'Bắt đầu thi' : 'Bắt đầu luyện tập';
+        }
+    }
+
+    if (all) all.addEventListener('click', () => {
+        const check = boxes.some((box) => !box.checked);
+        boxes.forEach((box) => { box.checked = check; });
+        sync();
+    });
+    form.addEventListener('change', sync);
+    window.addEventListener('pageshow', sync);
+    sync();
 })();
 </script>

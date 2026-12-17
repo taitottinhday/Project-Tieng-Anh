@@ -1,0 +1,488 @@
+{
+  "c5054b44bf1563950172cd546a5f8550285d7ccc": {
+    "test": "TOEIC SW Speaking Test 45",
+    "questions": [
+      {
+        "questionVi": "Chào bạn, James Scott đây. Tôi đến hơi trễ và không mang theo lịch hôm nay, nên tôi có vài câu hỏi. Tôi biết sáng nay có buổi đón thực tập sinh mới. Buổi đó bắt đầu lúc mấy giờ và ở đâu?",
+        "answer": "The welcome reception for the new interns will start at 9:00 A.M. in the boardroom.",
+        "answerVi": "Buổi đón thực tập sinh mới bắt đầu lúc 9 giờ sáng tại phòng họp ban lãnh đạo (boardroom).",
+        "explanation": "Dòng 9:00–10:00 A.M. “Welcome reception for new interns (boardroom)”."
+      },
+      {
+        "questionVi": "Hôm nay tôi ăn trưa với giám đốc Ellen Lee. Chúng tôi ăn ở Barry's Café, đúng không?",
+        "answer": "No, your lunch with Ellen Lee will be at The Ocean Restaurant, from noon to 1:00 P.M.",
+        "answerVi": "Không, bữa trưa với Ellen Lee là ở nhà hàng The Ocean Restaurant, từ 12 giờ trưa đến 1 giờ chiều.",
+        "explanation": "Dòng Noon–1:00: “Lunch with Ellen Lee, Director (The Ocean Restaurant)”."
+      },
+      {
+        "questionVi": "Tôi biết hôm nay có vài cuộc họp qua điện thoại. Bạn cho tôi biết chi tiết các cuộc đó được không?",
+        "answer": "You have two phone conferences today. The first one is from 11:00 A.M. to noon, with Pam Hudson from Meyers Incorporated. The second one is from 2:00 to 3:00 P.M., with Greg Lexington from Mills Company.",
+        "answerVi": "Hôm nay bạn có hai cuộc họp qua điện thoại. Cuộc đầu từ 11 giờ đến 12 giờ trưa với Pam Hudson của Meyers Incorporated. Cuộc thứ hai từ 2 đến 3 giờ chiều với Greg Lexington của Mills Company.",
+        "explanation": "Tìm hai dòng “Phone conference”: 11:00–noon và 2:00–3:00. Dòng 10:00 đã bị gạch và ghi Canceled, hơn nữa đó là Team meeting chứ không phải họp qua điện thoại."
+      }
+    ]
+  },
+  "2ec5a5da596155956b8662b45642075735973cd1": {
+    "test": "TOEIC SW Speaking Test 43",
+    "questions": [
+      {
+        "questionVi": "Chào, Tony đây. Tôi không mang theo lịch ngày mai, mong bạn cho tôi vài thông tin. Việc đầu tiên trong lịch của tôi là gì và bắt đầu lúc mấy giờ?",
+        "answer": "The first thing on your schedule is processing the photos from the Fulton High School graduation. You'll start that at 9:00 A.M.",
+        "answerVi": "Việc đầu tiên trong lịch là xử lý ảnh lễ tốt nghiệp trường Fulton High School, bắt đầu lúc 9 giờ sáng.",
+        "explanation": "Dòng đầu: 9:00–10:00 A.M. “Process Photos of Fulton High School Graduation”."
+      },
+      {
+        "questionVi": "Tôi nhớ ngày mai có cuộc gặp quan trọng với kế toán. Tôi gặp kế toán ngay trước bữa trưa, đúng không?",
+        "answer": "No, you're meeting with your accountant right after lunch, from 1:00 to 2:00 P.M. Right before lunch, you'll be creating a promotional brochure.",
+        "answerVi": "Không, bạn gặp kế toán ngay sau bữa trưa, từ 1 đến 2 giờ chiều. Ngay trước bữa trưa bạn làm tờ giới thiệu quảng bá.",
+        "explanation": "Lunch là Noon–1:00, “Meet with Accountant” là 1:00–2:00. Mục ngay trước Lunch là 11:00–noon “Create Promotional Brochure”."
+      },
+      {
+        "questionVi": "Tôi biết ngày mai phải ra ngoài chụp vài buổi. Bạn cho tôi biết chi tiết tất cả các buổi chụp ảnh trong lịch được không?",
+        "answer": "You have two photo shoots tomorrow. From 10:00 to 11:00 A.M., you'll take baby pictures at the Hayashi family home. Then from 3:00 to 4:30 P.M., you'll take photos of the grand opening celebration at Jones Supermarket.",
+        "answerVi": "Ngày mai bạn có hai buổi chụp. Từ 10 đến 11 giờ sáng, bạn chụp ảnh em bé tại nhà gia đình Hayashi. Sau đó từ 3 giờ đến 4 giờ 30 chiều, bạn chụp lễ khai trương tại siêu thị Jones.",
+        "explanation": "Chỉ lấy các dòng bắt đầu bằng “Photo Shoot”: 10:00–11:00 và 3:00–4:30. Dòng 9:00 là xử lý ảnh, hai dòng Client Meeting là gặp khách, không tính."
+      }
+    ]
+  },
+  "48d70c22150292d6aa834e02c2d8233f6e4774ea": {
+    "test": "TOEIC SW Speaking Test 42",
+    "questions": [
+      {
+        "questionVi": "Chào bạn, tôi dự Hội nghị chủ doanh nghiệp nhỏ nhưng làm mất lịch trình. Mong bạn trả lời giúp vài câu. Ai phát biểu chính và tên bài phát biểu là gì?",
+        "answer": "Nigel Smith is giving the keynote speech, and the title is Small Businesses Today. It's from 10:00 to 11:00 A.M.",
+        "answerVi": "Nigel Smith là người phát biểu chính, bài phát biểu có tên Small Businesses Today (Doanh nghiệp nhỏ ngày nay), từ 10 đến 11 giờ sáng.",
+        "explanation": "Dòng 10–11 A.M.: “Keynote Speech: Small Businesses Today”, cột Presenter ghi Nigel Smith."
+      },
+      {
+        "questionVi": "Buổi tối tôi có việc khác nên chắc phải rời hội nghị lúc 5 giờ chiều. Nếu về lúc 5 giờ thì tôi lỡ gì?",
+        "answer": "You won't miss anything. The conference ends at 4:30 P.M., after the closing remarks by Pao Vang.",
+        "answerVi": "Bạn không lỡ gì cả. Hội nghị kết thúc lúc 4 giờ 30 chiều, sau phần phát biểu bế mạc của Pao Vang.",
+        "explanation": "Mục cuối cùng là 4–4:30 P.M. Closing Remarks. 5 giờ là sau khi hội nghị đã kết thúc. Câu này gài để bạn cố tìm một mục bị lỡ."
+      },
+      {
+        "questionVi": "Tôi nghe nói Sonia Pinto sẽ phụ trách vài phiên. Bạn cho tôi biết chi tiết tất cả các phiên bà Pinto trình bày được không?",
+        "answer": "Ms. Pinto is presenting two sessions. The first is a lecture called Small Business Advertising Tips, from 11:00 A.M. to noon. The second is a demonstration called Online Promotional Techniques, from 3:00 to 4:00 P.M. Both are in Room 223.",
+        "answerVi": "Bà Pinto trình bày hai phiên. Phiên đầu là bài giảng “Mẹo quảng cáo cho doanh nghiệp nhỏ”, từ 11 giờ đến 12 giờ trưa. Phiên thứ hai là buổi trình diễn “Kỹ thuật quảng bá trực tuyến”, từ 3 đến 4 giờ chiều. Cả hai đều ở phòng 223.",
+        "explanation": "Dò cột Presenter tìm Sonia Pinto: có hai dòng, 11–noon và 3–4 P.M. Phòng 223 lấy từ dòng tiêu đề."
+      }
+    ]
+  },
+  "80a5ed98959321280368de5fc24afc302acfd8e5": {
+    "test": "TOEIC SW Speaking Test 41",
+    "questions": [
+      {
+        "questionVi": "Xin chào, tôi gọi về hội nghị ngày 27/5 mà tôi thấy quảng cáo trên báo, chủ đề là khởi nghiệp. Mong bạn cho tôi vài thông tin. Hội nghị bắt đầu lúc mấy giờ và kéo dài bao lâu?",
+        "answer": "The conference starts at 9:00 A.M. on May 27th. The last activity, a general discussion, begins at 4:00 P.M., so it'll last at least seven hours. The schedule doesn't list an exact finishing time.",
+        "answerVi": "Hội nghị bắt đầu lúc 9 giờ sáng ngày 27/5. Hoạt động cuối là thảo luận chung bắt đầu lúc 4 giờ chiều, nên hội nghị kéo dài ít nhất 7 tiếng. Lịch không ghi giờ kết thúc chính xác.",
+        "explanation": "Mục đầu tiên là 9:00 A.M., mục cuối cùng là 4:00 P.M. General Discussion.",
+        "note": "Bảng gốc không in giờ kết thúc, nên vế “kéo dài bao lâu” chỉ trả lời chắc được là ít nhất 7 tiếng (từ 9:00 đến lúc mục cuối bắt đầu)."
+      },
+      {
+        "questionVi": "Tham dự hội nghị hết bao nhiêu tiền?",
+        "answer": "The registration fee is 95 dollars for individuals and 75 dollars for members of the Business Information Center. Lunch isn't included in the fee.",
+        "answerVi": "Phí đăng ký là 95 đô cho cá nhân và 75 đô cho thành viên của Business Information Center. Phí chưa gồm bữa trưa.",
+        "explanation": "Dòng Registration Fee có hai mức giá, cần nêu cả hai. Dấu * ở Lunch dẫn tới chú thích “Not included in registration fee”."
+      },
+      {
+        "questionVi": "Có thể tôi không dự được cả ngày. Bạn cho tôi biết các hoạt động buổi sáng, trước giờ ăn trưa được không?",
+        "answer": "At 9:00, there's a seminar called Financing Your Business, by Martha Ross, a certified public accountant, in Room 210. Then at 11:00, you can choose between How to Promote Your Own Business, with Howard Brown of Brown Publishers in Room 312, or Planning for Profit, with John Phillips of Phillips Associates in Room 318.",
+        "answerVi": "Lúc 9 giờ có hội thảo “Tài chính cho doanh nghiệp của bạn” do Martha Ross, kế toán viên công chứng, trình bày ở phòng 210. Sau đó lúc 11 giờ, bạn chọn giữa “Cách quảng bá doanh nghiệp của bạn” với Howard Brown của Brown Publishers ở phòng 312, hoặc “Lập kế hoạch để có lợi nhuận” với John Phillips của Phillips Associates ở phòng 318.",
+        "explanation": "Trước Lunch (1:00) có hai khung: 9:00 một buổi, 11:00 hai buổi nối nhau bằng chữ OR, nghĩa là chọn một trong hai."
+      }
+    ]
+  },
+  "7e7e8cfdf8aff0ec818023f1073fc865c3aed643": {
+    "test": "TOEIC SW Speaking Test 39",
+    "questions": [
+      {
+        "questionVi": "Tôi vừa mở một nhà hàng và rất muốn có gian trưng bày ở hội chợ của bạn. Tôi muốn biết cần làm gì. Tôi lấy đơn đăng ký ở đâu và phải nộp khi nào?",
+        "answer": "You can find the exhibit application online or at the Civic Center. You need to send it in by February 10th.",
+        "answerVi": "Bạn có thể lấy đơn đăng ký gian trưng bày trên mạng hoặc tại Civic Center. Hạn nộp là ngày 10/2.",
+        "explanation": "Dòng February 10: “Exhibit application (available online or at Civic Center)”. Câu hỏi có hai vế: ở đâu và khi nào."
+      },
+      {
+        "questionVi": "Tôi có cần nộp tiền kèm với đơn đăng ký không?",
+        "answer": "No, you don't need to include your payment with the application. The payment isn't due until March 30th.",
+        "answerVi": "Không, bạn không cần nộp tiền kèm đơn. Hạn thanh toán là ngày 30/3.",
+        "explanation": "Đơn đăng ký hạn February 10, còn “Payment deadline” là một dòng riêng: March 30."
+      },
+      {
+        "questionVi": "Tôi muốn trong cuốn chương trình có thật nhiều thông tin về nhà hàng của tôi. Tôi có thể làm gì?",
+        "answer": "First, send a description of your business for the program guide by March 20th. You can also submit an advertisement for the program guide by March 25th and flyer inserts by April 10th. Those last two are optional.",
+        "answerVi": "Trước hết, gửi phần mô tả doanh nghiệp cho cuốn chương trình trước hạn 20/3. Bạn cũng có thể gửi thêm quảng cáo cho cuốn chương trình (hạn 25/3) và tờ rơi kẹp kèm (hạn 10/4). Hai mục sau là tuỳ chọn.",
+        "explanation": "Có ba dòng ghi “for program guide”: March 20 (mô tả doanh nghiệp), March 25 (quảng cáo, optional), April 10 (tờ rơi, optional)."
+      }
+    ]
+  },
+  "b6f2eee269e46dd1c2d7f40ceecd1f2e20ad74a0": {
+    "test": "TOEIC SW Speaking Test 38",
+    "questions": [
+      {
+        "questionVi": "Chào bạn. Ngày mai tôi dự buổi đào tạo chăm sóc khách hàng nhưng tôi không tìm thấy chương trình. Tôi có vài câu hỏi mong bạn trả lời giúp. Ai là người đào tạo và tôi nên đến lúc mấy giờ?",
+        "answer": "John Friedland, the head of human resources, is giving the training. You should get there at 8:00 A.M. on Monday, August 14th, for sign-in.",
+        "answerVi": "John Friedland, trưởng phòng nhân sự, là người đào tạo. Bạn nên đến lúc 8 giờ sáng thứ Hai ngày 14/8 để ký tên tham dự.",
+        "explanation": "Người dạy nằm ở chú thích cuối bảng: “All sessions taught by John Friedland, head of human resources”. Giờ đến là mục đầu tiên: 8:00 A.M. Sign-in."
+      },
+      {
+        "questionVi": "Bình thường chúng tôi đào tạo ở phòng 508. Bạn kiểm tra xem buổi này có ở phòng đó không?",
+        "answer": "No, this training won't be in Room 508. It's going to be in Room 573.",
+        "answerVi": "Không, buổi này không ở phòng 508 mà ở phòng 573.",
+        "explanation": "Dòng tiêu đề: “CUSTOMER SERVICE TRAINING, Room 573”."
+      },
+      {
+        "questionVi": "Tôi định về lúc 9 giờ 30. Nếu vậy tôi sẽ lỡ những phiên nào?",
+        "answer": "If you leave at 9:30, you'll miss three sessions: Session III, Handling Customer Complaints, at 9:30; Session IV, Maintaining Professionalism, at 11:00; and Session V, the question-and-answer session, at 11:30.",
+        "answerVi": "Nếu về lúc 9 giờ 30 bạn sẽ lỡ ba phiên: Phiên III – Xử lý khiếu nại của khách hàng lúc 9 giờ 30, Phiên IV – Giữ tác phong chuyên nghiệp lúc 11 giờ, và Phiên V – Hỏi đáp lúc 11 giờ 30.",
+        "explanation": "Session III bắt đầu đúng 9:30 nên cũng bị lỡ. Mục 10:30 là giờ nghỉ (Break), không phải một phiên học."
+      }
+    ]
+  },
+  "9136b5b54ec633190458236882dfe0ce899dbbe0": {
+    "test": "TOEIC SW Speaking Test 16",
+    "questions": [
+      {
+        "questionVi": "Sự kiện đầu tiên là ngày nào và đó là loại sự kiện gì?",
+        "answer": "The first event is on July 3rd. It's a soccer team party from 5:00 to 7:00 P.M., and we need to provide vegetarian options.",
+        "answerVi": "Sự kiện đầu tiên vào ngày 3/7. Đó là tiệc của đội bóng đá, từ 5 đến 7 giờ tối, và mình cần chuẩn bị món chay.",
+        "explanation": "Dòng đầu tiên của bảng: July 3, 5–7 P.M, Soccer team party. Cột Notes ghi “Provide vegetarian options”."
+      },
+      {
+        "questionVi": "Tôi nhớ là có tiệc tốt nghiệp trung học ngày 19/7. Tiệc bắt đầu lúc 5 giờ chiều, phải không?",
+        "answer": "No, the high school graduation party on July 19th starts at 7:00 P.M. It'll go until 9:00.",
+        "answerVi": "Không, tiệc tốt nghiệp trung học ngày 19/7 bắt đầu lúc 7 giờ tối và kéo dài đến 9 giờ.",
+        "explanation": "Dòng July 19: 7–9 P.M, High school graduation party."
+      },
+      {
+        "questionVi": "Tôi cần bảo đảm đủ nhân viên vào những ngày có sự kiện buổi chiều. Bạn cho tôi biết chi tiết tất cả các sự kiện bắt đầu trước 5 giờ được không?",
+        "answer": "There are two events that begin before 5:00. On July 7th, there's a retirement party from 3:00 to 5:00 P.M., and a chocolate cake has been requested. And on July 22nd, there's a birthday party from 2:00 to 5:00 P.M.",
+        "answerVi": "Có hai sự kiện bắt đầu trước 5 giờ. Ngày 7/7 có tiệc nghỉ hưu từ 3 đến 5 giờ chiều, khách có yêu cầu bánh sô-cô-la. Và ngày 22/7 có tiệc sinh nhật từ 2 đến 5 giờ chiều.",
+        "explanation": "Chỉ hai dòng có giờ bắt đầu trước 5:00: July 7 (3–5) và July 22 (2–5). Bẫy: July 3 và July 29 bắt đầu đúng 5:00, nên không phải “trước 5:00”."
+      }
+    ]
+  },
+  "e68beaf472e5dc425a44d4ada01a3043fb86ae6f": {
+    "test": "TOEIC SW Speaking Test 13",
+    "questions": [
+      {
+        "questionVi": "Xin chào. Tôi là Wendy Gates, tôi muốn dự hội thảo về bảo hiểm y tế. Trước khi quyết định, tôi muốn hỏi vài câu nếu được. Hội thảo tổ chức ở đâu và bắt đầu lúc mấy giờ?",
+        "answer": "The seminar is being held on the Lincoln Community College campus on Saturday, May 5th. It starts at 10:00 A.M. with registration and orientation.",
+        "answerVi": "Hội thảo tổ chức tại khuôn viên Lincoln Community College vào thứ Bảy ngày 5/5, bắt đầu lúc 10 giờ sáng với phần đăng ký và giới thiệu chung.",
+        "explanation": "Dòng Location: “Lincoln Community College campus”. Mục đầu tiên: 10:00 Registration and orientation."
+      },
+      {
+        "questionVi": "Tôi nghe nói sẽ có bốn chương trình hội thảo. Tôi tham gia cả bốn được không?",
+        "answer": "I'm afraid you can't take part in all four. The two workshops are both at 1:00, and the two talks are both at 2:00, so you'll need to choose one workshop and one talk.",
+        "answerVi": "Rất tiếc bạn không tham gia được cả bốn. Hai workshop cùng diễn ra lúc 1 giờ, hai bài nói chuyện cùng diễn ra lúc 2 giờ, nên bạn cần chọn một workshop và một bài nói chuyện.",
+        "explanation": "Bẫy trùng giờ: Workshop 1 và 2 cùng lúc 1:00 (phòng 101 và 201), Talk 1 và 2 cùng lúc 2:00 (phòng 102 và 103)."
+      },
+      {
+        "questionVi": "Tôi muốn biết chi tiết hơn về phần buổi chiều. Sau bữa trưa sẽ có gì?",
+        "answer": "At 1:00, you can choose between Types of Health Insurance with Sam Woods in Room 101, or Saving on Insurance with Devon Kim in Room 201. At 2:00, you can choose between Health Care Today by Dr. Robert Evans in Room 102, or The Future of Health Care by Dr. John Wilson in Room 103. Then at 3:30, Leslie del Alamo will give the closing speech.",
+        "answerVi": "Lúc 1 giờ, bạn chọn giữa “Các loại bảo hiểm y tế” với Sam Woods ở phòng 101 hoặc “Tiết kiệm phí bảo hiểm” với Devon Kim ở phòng 201. Lúc 2 giờ, bạn chọn giữa “Chăm sóc sức khoẻ ngày nay” của Dr. Robert Evans ở phòng 102 hoặc “Tương lai của chăm sóc sức khoẻ” của Dr. John Wilson ở phòng 103. Sau đó lúc 3 giờ 30, Leslie del Alamo phát biểu bế mạc.",
+        "explanation": "Lấy các mục từ 1:00 đến 3:30. Nói rõ hai workshop trùng giờ với nhau và hai bài nói chuyện trùng giờ với nhau."
+      }
+    ]
+  },
+  "96072c892b868bdd4af537f1f19b665e8d8ce17f": {
+    "test": "TOEIC SW Speaking Test 12",
+    "questions": [
+      {
+        "questionVi": "Xin chào. Tôi muốn đặt vé đi tour sông Wright thứ Bảy này. Nhưng trước đó tôi muốn hỏi vài câu về lịch tour. Mua vé cho tôi và bốn đứa con thì hết bao nhiêu?",
+        "answer": "Tickets are 10 dollars, so it'll cost 50 dollars for you and your four children. We have special rates, but they're only for groups of eight or more.",
+        "answerVi": "Vé giá 10 đô, nên cho bạn và bốn cháu là 50 đô. Chúng tôi có giá ưu đãi nhưng chỉ áp dụng cho nhóm từ 8 người trở lên.",
+        "explanation": "Chú thích cuối bảng: “Tickets for the tour are $10, with special rates available for groups of 8 or more.” Có 5 người (4 con và người hỏi), chưa đủ 8, và bảng không có giá riêng cho trẻ em: 5 × $10 = $50. Bẫy: quên tính người hỏi sẽ ra $40."
+      },
+      {
+        "questionVi": "Năm ngoái hành khách phải tự mang bữa trưa. Năm nay cũng vậy à?",
+        "answer": "No, you don't have to bring your own lunch this year. Lunch will be for sale on the boat when we anchor at Holly Point at 12:30.",
+        "answerVi": "Không, năm nay bạn không cần tự mang bữa trưa. Trên thuyền sẽ có bán bữa trưa khi thuyền neo tại Holly Point lúc 12 giờ 30.",
+        "explanation": "Dòng 12:30: “Anchor at Holly Point, lunch for sale on boat”."
+      },
+      {
+        "questionVi": "Tôi tò mò về lịch hoạt động sau bữa trưa. Lúc mình quay về xuôi dòng thì sẽ có những gì?",
+        "answer": "We'll start back downstream at 1:15. At 1:30, the captain will talk about the history of boating on the Wright River. At 2:00, you'll see a short video about the fish that live in the river, and at 2:30, you can get your photo taken with the captain. Then we'll get off at the dock at 3:00.",
+        "answerVi": "Thuyền bắt đầu xuôi dòng về lúc 1 giờ 15. Lúc 1 giờ 30, thuyền trưởng kể về lịch sử đi thuyền trên sông Wright. Lúc 2 giờ bạn xem một video ngắn về các loài cá sống trong sông, 2 giờ 30 có thể chụp ảnh với thuyền trưởng. Sau đó 3 giờ mình xuống thuyền tại bến.",
+        "explanation": "Lấy các dòng từ 1:15 (Cast off, return downstream) đến 3:00 (Disembark at the dock)."
+      }
+    ]
+  },
+  "569e4016b20864f87c929fe1bdbe2d20b1f43bf3": {
+    "test": "TOEIC SW Speaking Test 11",
+    "questions": [
+      {
+        "questionVi": "Xin lỗi, tôi là Jenny Robson, giảng viên trường Swanback Community College. Tôi muốn dẫn lớp năm nhất đi xem lễ hội nghệ thuật và văn hoá, và có vài câu hỏi về sự kiện. Năm nay sự kiện tổ chức khi nào và bắt đầu lúc mấy giờ?",
+        "answer": "The festival is being held on Friday, August 17th, at the Haines Event Center. It starts at 9:00 A.M. with an opening address from Mayor Tim Lowe.",
+        "answerVi": "Lễ hội diễn ra thứ Sáu ngày 17/8 tại Haines Event Center, bắt đầu lúc 9 giờ sáng với bài phát biểu khai mạc của Thị trưởng Tim Lowe.",
+        "explanation": "Dòng dưới tiêu đề: “Haines Event Center, Friday, August 17”. Mục đầu tiên: 9:00 A.M."
+      },
+      {
+        "questionVi": "Tôi nghe nói năm nay Ruth Miller là người phát biểu khai mạc. Có đúng không?",
+        "answer": "No, the opening speech will be given by Mayor Tim Lowe at 9:00 A.M. Ruth Miller, the Arts Council chairperson, will give the closing comments at 5:00 P.M.",
+        "answerVi": "Không, người phát biểu khai mạc là Thị trưởng Tim Lowe lúc 9 giờ sáng. Ruth Miller, chủ tịch Hội đồng Nghệ thuật, sẽ phát biểu bế mạc lúc 5 giờ chiều.",
+        "explanation": "Opening address (9:00) là của Mayor Tim Lowe. Ruth Miller ở dòng cuối, với Closing comments (5:00)."
+      },
+      {
+        "questionVi": "Sinh viên của tôi phải rời lễ hội sau bữa trưa để học một lớp khác. Các em có thể sẽ lỡ những phần nào của chương trình buổi chiều?",
+        "answer": "If they leave after lunch, they'll miss three things: a performance from the Royal Sainsbury Orchestra at 1:00, a book signing with the international novelist Gregor Wilson at 3:00, and the closing comments from Ruth Miller at 5:00.",
+        "answerVi": "Nếu rời đi sau bữa trưa, các em sẽ lỡ ba phần: buổi biểu diễn của dàn nhạc Royal Sainsbury lúc 1 giờ, buổi ký tặng sách với tiểu thuyết gia quốc tế Gregor Wilson lúc 3 giờ, và phần phát biểu bế mạc của Ruth Miller lúc 5 giờ.",
+        "explanation": "Lunch break bắt đầu 12:00, mọi mục từ 1:00 trở đi là phần bị lỡ. Có đúng ba mục."
+      }
+    ]
+  },
+  "0a48300464075179aeb947f4d6a10501840a845a": {
+    "test": "TOEIC SW Speaking Test 10",
+    "questions": [
+      {
+        "questionVi": "Xin chào, tôi là Bob Harris, tôi muốn đăng ký hội thảo với Todd Willis. Nhưng trước khi đăng ký tôi có vài câu hỏi. Hội thảo diễn ra ngày nào và bắt đầu lúc mấy giờ?",
+        "answer": "The seminar is on Tuesday, December 11th, and it starts at 9:00 A.M. with introductions.",
+        "answerVi": "Hội thảo diễn ra thứ Ba ngày 11/12, bắt đầu lúc 9 giờ sáng với phần giới thiệu.",
+        "explanation": "Dòng Date: Tuesday, December 11. Mục đầu tiên: 9:00–9:20 Introductions."
+      },
+      {
+        "questionVi": "Hình như tôi thấy phần viết CV được xếp ngay sau giờ ăn trưa. Đúng vậy phải không?",
+        "answer": "No, the session on building a résumé is in the morning, from 9:20 to 11:00. Right after lunch, at 1:30, there's a session on writing cover letters.",
+        "answerVi": "Không, phần viết CV diễn ra buổi sáng, từ 9 giờ 20 đến 11 giờ. Ngay sau bữa trưa, lúc 1 giờ 30, là phần viết thư xin việc.",
+        "explanation": "Dòng 9:20–11:00 là “Building a résumé”. Lunch kết thúc 1:30, mục ngay sau đó là “Writing cover letters: Getting yourself noticed”."
+      },
+      {
+        "questionVi": "Sáng hôm đó tôi có một cuộc hẹn quan trọng nên chắc chỉ dự được buổi chiều. Tôi sẽ tham gia được phần nào?",
+        "answer": "You can attend three sessions in the afternoon. From 1:30 to 2:30, there's Writing Cover Letters: Getting Yourself Noticed. From 2:30 to 4:00, there's Interview Skills: How to Make a Positive Impression. And from 4:00 to 5:00, there's an open discussion.",
+        "answerVi": "Buổi chiều bạn dự được ba phần. Từ 1 giờ 30 đến 2 giờ 30: Viết thư xin việc sao cho được chú ý. Từ 2 giờ 30 đến 4 giờ: Kỹ năng phỏng vấn, cách tạo ấn tượng tốt. Từ 4 giờ đến 5 giờ: thảo luận mở.",
+        "explanation": "Lấy tất cả các mục sau Lunch (12:30–1:30) và trước End of seminar (5:00)."
+      }
+    ]
+  },
+  "2e68e4706e42c2f8fef5eebc9becb05afd968fdc": {
+    "test": "TOEIC SW Speaking Test 9",
+    "questions": [
+      {
+        "questionVi": "Tôi là Cynthia Woodbridge, tôi nghe nói sẽ có hai tác giả nổi tiếng đến cửa hàng của bạn. Bạn trả lời giúp tôi vài câu về sự kiện này được không? Buổi nói chuyện của ông Toudle bắt đầu khi nào và kéo dài bao lâu?",
+        "answer": "Mr. Toudle's talk will begin at 7:00 P.M. on Sunday, August 11th, at our downtown store. It'll last 45 minutes, until the question-and-answer session starts at 7:45.",
+        "answerVi": "Buổi nói chuyện của ông Toudle bắt đầu lúc 7 giờ tối Chủ nhật 11/8 tại cửa hàng ở trung tâm, kéo dài 45 phút, đến khi phần hỏi đáp bắt đầu lúc 7 giờ 45.",
+        "explanation": "Bảng không ghi sẵn thời lượng, phải tính: buổi nói chuyện bắt đầu 7:00, mục kế tiếp (hỏi đáp) bắt đầu 7:45, vậy là 45 phút."
+      },
+      {
+        "questionVi": "Có người nói với tôi là hai tác giả sẽ cùng xuất hiện ở cửa hàng trung tâm. Có đúng không?",
+        "answer": "No, that's not true. Mr. Toudle will be at our downtown store, and Ms. Waits will be at our Elmwood Heights store. Both events start at 7:00 on the same night.",
+        "answerVi": "Không đúng. Ông Toudle ở cửa hàng trung tâm, còn bà Waits ở cửa hàng Elmwood Heights. Cả hai sự kiện đều bắt đầu lúc 7 giờ cùng tối hôm đó.",
+        "explanation": "Bảng chia hai khối: Downtown Store (Mr. Toudle) và Elmwood Heights Store (Ms. Waits). Tiêu đề ghi tên hai người cạnh nhau nên dễ tưởng họ ở cùng chỗ."
+      },
+      {
+        "questionVi": "Sau khi ông Toudle và bà Waits nói chuyện xong thì sẽ có gì?",
+        "answer": "After their talks, each author will hold a question-and-answer session at 7:45. Then at 8:15, you can buy a copy of their book and have it autographed: Walking by the River with Mr. Toudle downtown, or 41 Poems with Ms. Waits at Elmwood Heights.",
+        "answerVi": "Sau phần nói chuyện, mỗi tác giả có buổi hỏi đáp lúc 7 giờ 45. Sau đó lúc 8 giờ 15, bạn có thể mua sách và xin chữ ký: cuốn Walking by the River với ông Toudle ở trung tâm, hoặc cuốn 41 Poems với bà Waits ở Elmwood Heights.",
+        "explanation": "Hai khối có cùng khung giờ: 7:45 hỏi đáp, 8:15 mua sách và xin chữ ký. Nêu đủ hai hoạt động và tên sách tương ứng."
+      }
+    ]
+  },
+  "e618222f672d2da2048f1e4ea3b90dc5c924fd85": {
+    "test": "TOEIC SW Speaking Test 8",
+    "questions": [
+      {
+        "questionVi": "Xin chào. Tôi là William Ryder, tôi đặt vé máy bay qua đại lý của bạn. Bạn đã gửi lịch trình cho tôi nhưng tôi để lạc mất, nên tôi cần hỏi vài câu về chuyến đi. Bạn cho tôi biết tôi sẽ đến London lúc mấy giờ và chuyến bay kéo dài bao lâu?",
+        "answer": "You'll arrive in London at 9:15 A.M. on October 22nd, and the flight will take 12 hours.",
+        "answerVi": "Bạn sẽ đến London lúc 9 giờ 15 sáng ngày 22/10, và chuyến bay kéo dài 12 tiếng.",
+        "explanation": "Dòng NY113: cột Arriving là London 09:15, Oct. 22; cột Duration là 12 hours. Chú ý ngày đến là 22, còn 21 là ngày khởi hành.",
+        "note": "Cột Duration trong bảng gốc ghi 12 hours, trong khi giờ đi, giờ đến và chênh lệch múi giờ Los Angeles – London cho ra khoảng 13 tiếng. Khi thi, trả lời theo tài liệu được cho: 12 tiếng."
+      },
+      {
+        "questionVi": "Tôi có thể phải đổi kế hoạch vào phút chót. Tôi vẫn huỷ vé và được hoàn tiền, đúng không?",
+        "answer": "No, I'm afraid you can't get a refund. All of these flights are discounted tickets, so they're non-refundable.",
+        "answerVi": "Không, rất tiếc là bạn không được hoàn tiền. Tất cả các chuyến này đều là vé giảm giá nên không hoàn lại.",
+        "explanation": "Câu cuối phần Note dưới bảng: “All the flights listed above are discounted tickets, so please be reminded that the tickets are non-refundable.”"
+      },
+      {
+        "questionVi": "Vài chuyến có lẽ khá dài nên tôi lo sẽ không thoải mái. Mỗi chặng tôi bay hạng gì?",
+        "answer": "You'll fly business class from Los Angeles to London on October 21st, economy class from London to Paris on October 29th, and first class from Paris back to Los Angeles on November 3rd.",
+        "answerVi": "Bạn bay hạng thương gia từ Los Angeles đến London ngày 21/10, hạng phổ thông từ London đến Paris ngày 29/10, và hạng nhất từ Paris về Los Angeles ngày 3/11.",
+        "explanation": "Đọc cột Class theo từng dòng: Business (NY113), Economy (IN870), First (NY223). Nêu kèm chặng bay để người nghe biết hạng nào đi với chuyến nào."
+      }
+    ]
+  },
+  "e024956dd805fab4463265bc28aebccf239fe0b8": {
+    "test": "TOEIC SW Speaking Test 7",
+    "questions": [
+      {
+        "questionVi": "Chào buổi sáng. Tôi là Sandra Monaco bên phòng nhân sự, tôi chưa nhận được lịch lễ trao giải nhân viên. Bạn cho tôi biết được không? Sự kiện tổ chức ở đâu và tôi nên đến lúc mấy giờ?",
+        "answer": "The ceremony is being held at Rankin Auditorium on February 2nd. You should get there by 6:30 P.M., because that's when it starts with a welcoming speech.",
+        "answerVi": "Lễ được tổ chức tại Rankin Auditorium ngày 2/2. Bạn nên đến trước 6 giờ 30 tối, vì đó là lúc lễ bắt đầu với bài phát biểu chào mừng.",
+        "explanation": "Địa điểm ở tiêu đề (“at Rankin Auditorium”), ngày ở dòng Date, giờ bắt đầu là dòng đầu tiên: 6:30 P.M. Welcoming speech."
+      },
+      {
+        "questionVi": "Theo tôi biết thì CEO là người phát biểu đầu tiên, phải không?",
+        "answer": "No, the first speaker is Tara Andrews, the Vice President of Sales, at 6:30. The CEO, Garvin Davies, will present the Employee of the Year award at 8:45 and give the final remarks at 9:00.",
+        "answerVi": "Không, người phát biểu đầu tiên là Tara Andrews, Phó chủ tịch phụ trách kinh doanh, lúc 6 giờ 30. CEO Garvin Davies sẽ trao giải Nhân viên của năm lúc 8 giờ 45 và phát biểu kết thúc lúc 9 giờ.",
+        "explanation": "Dòng 6:30 là Tara Andrews (Vice President of Sales). Tên Garvin Davies (CEO) chỉ xuất hiện ở hai dòng cuối: 8:45 và 9:00."
+      },
+      {
+        "questionVi": "Tôi nghe nói sẽ có hai loại giải thưởng cho nhân viên. Bạn nói cụ thể về từng giải được không?",
+        "answer": "First, the Most Valuable Employee awards will be presented by the department heads from 7:45 to 8:30. Then, from 8:45 to 9:00, the CEO, Garvin Davies, will present the Employee of the Year award.",
+        "answerVi": "Trước hết, các giải Nhân viên giá trị nhất do các trưởng bộ phận trao, từ 7 giờ 45 đến 8 giờ 30. Sau đó, từ 8 giờ 45 đến 9 giờ, CEO Garvin Davies trao giải Nhân viên của năm.",
+        "explanation": "Tìm hai dòng có chữ award: 7:45–8:30 “Most Valuable Employee” (Department Heads) và 8:45–9:00 “Employee of the Year” (Garvin Davies). Bài phát biểu 8:30 của CFO không phải phần trao giải."
+      }
+    ]
+  },
+  "652bd3f4a213be472b19d6f4ad67c9d1aeaf810c": {
+    "test": "TOEIC SW Speaking Test 6",
+    "questions": [
+      {
+        "questionVi": "Chào bạn. Tôi quan tâm đến mấy tour tham quan thành phố mà công ty bạn mở trong tháng 5. Tôi đã xem quảng cáo nhưng muốn hỏi thêm chút thông tin. Tour đi tới các công viên của thành phố là khi nào, và tên tour là gì?",
+        "answer": "The tour that goes to the city parks is called Nature in the City, and it's on May 19th.",
+        "answerVi": "Tour đi các công viên thành phố tên là Nature in the City, diễn ra ngày 19/5.",
+        "explanation": "“City Parks” nằm trong dòng May 19 — “Nature in the City” (City Zoo, Howard Gardens, City Parks). Câu hỏi có hai vế: ngày và tên tour, cần trả lời đủ cả hai."
+      },
+      {
+        "questionVi": "Tôi nghĩ có 4 tour và tour nào cũng giá 15 đô. Đúng không?",
+        "answer": "There are four tours, but they don't all cost 15 dollars. Downtown High-Rise and Extreme Shopping are 15 dollars each, but City Science is 35 dollars and Nature in the City is 20 dollars, including entry fees.",
+        "answerVi": "Đúng là có bốn tour, nhưng không phải tour nào cũng 15 đô. Downtown High-Rise và Extreme Shopping giá 15 đô, còn City Science giá 35 đô và Nature in the City giá 20 đô, hai giá này đã gồm phí vào cổng.",
+        "explanation": "Câu hỏi có một vế đúng (4 tour) và một vế sai (tất cả 15 đô). Cột Cost: $15, $35*, $20*, $15. Dấu * nghĩa là “includes entry fees”."
+      },
+      {
+        "questionVi": "Tôi rất muốn đi hết các tour nhưng lịch không cho phép. Tôi đang phân vân giữa tour “City Science” và “Nature in the City”. Bạn mô tả chi tiết hai tour này được không?",
+        "answer": "City Science is on May 12th. It goes to the Natural Museum, the Aquarium, and the Science Center, and it costs 35 dollars. Nature in the City is on May 19th. It goes to the City Zoo, Howard Gardens, and the city parks, and it costs 20 dollars. Both prices include entry fees.",
+        "answerVi": "City Science diễn ra ngày 12/5, đi Natural Museum, thuỷ cung và Science Center, giá 35 đô. Nature in the City diễn ra ngày 19/5, đi vườn thú thành phố, Howard Gardens và các công viên thành phố, giá 20 đô. Cả hai giá đều đã gồm phí vào cổng.",
+        "explanation": "Lấy trọn hai dòng May 12 và May 19: ngày, các điểm đến, giá, và chú thích * (đã gồm phí vào cổng).",
+        "note": "Bảng gốc in “Natural Museum” (nhiều khả năng là Natural History Museum). Đáp án giữ đúng chữ in trong bảng."
+      }
+    ]
+  },
+  "fcee755d849b288b4fb726c1cb5b0c93508f73ea": {
+    "test": "TOEIC SW Speaking Test 4",
+    "questions": [
+      {
+        "questionVi": "Xin chào. Tôi muốn xem vài vở trong Liên hoan kịch Shakespeare ngoài trời hè này, nhưng tôi có vài câu hỏi về lịch diễn. Cả mùa hè sẽ có bao nhiêu suất diễn vở Romeo and Juliet?",
+        "answer": "There will be two performances of Romeo and Juliet this summer. One is on July 10th and the other is on July 31st. Both begin at 7:00 P.M.",
+        "answerVi": "Hè này có hai suất diễn Romeo and Juliet: một suất ngày 10/7 và một suất ngày 31/7. Cả hai đều bắt đầu lúc 7 giờ tối.",
+        "explanation": "Romeo and Juliet xuất hiện ở hai dòng: July 10 và July 31. Đừng dừng ở dòng đầu rồi trả lời là một suất. Giờ diễn lấy từ dòng tiêu đề: “All performances begin at 7:00 p.m.”"
+      },
+      {
+        "questionVi": "Tôi hiểu là các vở diễn ở nhà hát ngoài trời, vậy nếu trời mưa thì suất diễn sẽ bị huỷ, đúng không?",
+        "answer": "No, they won't be canceled. In case of bad weather, the performances will be moved to the City Auditorium on 12th Street. You can call the City Recreation Department for more information.",
+        "answerVi": "Không, suất diễn không bị huỷ. Nếu thời tiết xấu, suất diễn sẽ chuyển sang City Auditorium trên đường 12th Street. Bạn có thể gọi City Recreation Department để biết thêm.",
+        "explanation": "Thông tin nằm ở chú thích dấu * cuối bảng: “In cases of inclement weather, performances will be moved to City Auditorium on 12th Street.” Câu hỏi gài giả định sai (canceled), nên phải phủ định rồi nêu thông tin đúng."
+      },
+      {
+        "questionVi": "Tôi sẽ đi vắng gần hết tháng 7, nên tôi muốn biết tháng 8 có vở nào được diễn không?",
+        "answer": "Yes, there will be three plays in August. The Tempest will be performed on August 7th and 8th, Comedy of Errors on August 14th and 15th, and King Lear on August 21st. All of them start at 7:00 P.M.",
+        "answerVi": "Có, tháng 8 có ba vở: The Tempest ngày 7–8/8, Comedy of Errors ngày 14–15/8 và King Lear ngày 21/8. Tất cả bắt đầu lúc 7 giờ tối.",
+        "explanation": "Gom ba dòng tháng August ở cuối bảng. Câu 10 chấm cả độ đầy đủ: cần nêu đủ tên ba vở kèm ngày diễn."
+      }
+    ]
+  },
+  "0e37f1cb6dc0212652325676338b01f4b1fa560c": {
+    "test": "TOEIC Speaking — Đề luyện 1",
+    "questions": [
+      {
+        "questionVi": "Chào bạn, Chris Morgan đây. Tôi đã đăng ký workshop công nghệ nhưng làm mất lịch bạn gửi. Mong bạn trả lời giúp vài câu. Workshop tổ chức ngày nào và ở đâu?",
+        "answer": "The workshop is on Saturday, March 14th. It will be held at the Harbor Hotel, in Conference Room B.",
+        "answerVi": "Workshop diễn ra thứ Bảy ngày 14/3, tại khách sạn Harbor Hotel, phòng hội nghị B.",
+        "explanation": "Dòng thứ hai của bảng: “Saturday, March 14 · Harbor Hotel, Conference Room B”."
+      },
+      {
+        "questionVi": "Tôi nghe nói có buổi toạ đàm về tuyển nhân viên làm từ xa. Tôi dự phiên đó lúc 2 giờ 45 được, đúng không?",
+        "answer": "I'm sorry, but the panel discussion on hiring remote staff has been canceled. After the social media workshop, the next event is the closing remarks at 4:00.",
+        "answerVi": "Rất tiếc, buổi toạ đàm về tuyển nhân viên làm từ xa đã bị huỷ. Sau workshop mạng xã hội, mục tiếp theo là phát biểu bế mạc lúc 4 giờ.",
+        "explanation": "Dòng 2:45–4:00 “Panel discussion: Hiring Remote Staff” có ghi CANCELED."
+      },
+      {
+        "questionVi": "Năm ngoái tôi đi một sự kiện và Mina Park nói rất hay. Bạn cho tôi biết chi tiết tất cả các phiên Mina Park phụ trách được không?",
+        "answer": "Mina Park is leading two workshops. The first one is Building a Company Website, from 9:45 to 11:00 in the morning. The second one is Social Media for Small Businesses, from 1:30 to 2:45 in the afternoon.",
+        "answerVi": "Mina Park phụ trách hai workshop. Buổi đầu là “Xây dựng website công ty”, từ 9 giờ 45 đến 11 giờ sáng. Buổi thứ hai là “Mạng xã hội cho doanh nghiệp nhỏ”, từ 1 giờ 30 đến 2 giờ 45 chiều.",
+        "explanation": "Dò tên Mina Park trong ngoặc: có hai dòng, 9:45–11:00 và 1:30–2:45."
+      }
+    ]
+  },
+  "a183092d9260dc49eb0077426a3442756598cba1": {
+    "test": "TOEIC Speaking — Đề luyện 2",
+    "questions": [
+      {
+        "questionVi": "Xin chào, Laura Chen đây. Laptop của tôi hỏng nên tôi không mở được lịch công tác bạn soạn. Bạn giúp tôi vài việc nhé? Chuyến bay của tôi rời TP.HCM lúc mấy giờ và số hiệu là gì?",
+        "answer": "Your flight leaves Ho Chi Minh City at 7:10 A.M. on Monday, June 8th. The flight number is 651.",
+        "answerVi": "Chuyến bay rời TP.HCM lúc 7 giờ 10 sáng thứ Hai ngày 8/6. Số hiệu chuyến bay là 651.",
+        "explanation": "Dòng đầu của mục Monday, June 8: “7:10 a.m. Depart Ho Chi Minh City, Flight 651”."
+      },
+      {
+        "questionVi": "Tôi nghĩ hôm đến nơi tôi rảnh cả buổi chiều, nên tôi định thăm một người bạn lúc 3 giờ. Vậy ổn chứ?",
+        "answer": "I'm afraid not. You have a meeting with Apex Logistics at 3:00 P.M. that day, at the main office.",
+        "answerVi": "E là không. Hôm đó lúc 3 giờ chiều bạn có cuộc họp với Apex Logistics tại văn phòng chính.",
+        "explanation": "Dòng 3:00 p.m. của Monday, June 8: “Meeting with Apex Logistics, main office”."
+      },
+      {
+        "questionVi": "Bạn cho tôi biết tất cả các hoạt động đã xếp cho tôi vào thứ Ba được không?",
+        "answer": "You have three activities on Tuesday, June 9th. At 9:30 A.M., you'll take a tour of the distribution center. At 1:00 P.M., you'll have lunch with the regional sales team. And at 4:00 P.M., there's a presentation on the second-quarter sales results.",
+        "answerVi": "Thứ Ba ngày 9/6 bạn có ba hoạt động. 9 giờ 30 sáng: tham quan trung tâm phân phối. 1 giờ chiều: ăn trưa với nhóm kinh doanh khu vực. 4 giờ chiều: buổi thuyết trình kết quả kinh doanh quý hai.",
+        "explanation": "Lấy đủ ba dòng dưới mục Tuesday, June 9."
+      }
+    ]
+  },
+  "ee06378fe33db9175b64ab460a1504e5ac2c2f9b": {
+    "test": "TOEIC Speaking — Đề luyện 3",
+    "questions": [
+      {
+        "questionVi": "Chào bạn, tôi thấy poster về lớp nấu ăn mùa hè và có vài câu hỏi. Các lớp bắt đầu và kết thúc khi nào, học ở đâu?",
+        "answer": "The classes start on July 6th and end on August 14th. They're all held in Kitchen Studio 2 at the Greenwood Community Center.",
+        "answerVi": "Các lớp bắt đầu ngày 6/7 và kết thúc ngày 14/8. Tất cả học tại Kitchen Studio 2 ở Greenwood Community Center.",
+        "explanation": "Dòng thứ hai: “July 6 – August 14 · All classes are held in Kitchen Studio 2”."
+      },
+      {
+        "questionVi": "Bạn tôi nói tôi sẽ phải tự mua nguyên liệu cho các lớp. Đúng không?",
+        "answer": "No, you won't need to buy your own ingredients. All ingredients are included in the fee.",
+        "answerVi": "Không, bạn không cần tự mua nguyên liệu. Học phí đã gồm tất cả nguyên liệu.",
+        "explanation": "Dòng cuối: “All ingredients are included in the fee.”"
+      },
+      {
+        "questionVi": "Tôi nghe nói Anna Lewis dạy rất hay. Bạn cho tôi biết mọi thông tin về các lớp Anna Lewis dạy hè này được không?",
+        "answer": "Anna Lewis is teaching two classes. Basic Baking is on Mondays from 6:00 to 7:30 P.M., and it costs 120 dollars. Italian Desserts is on Fridays from 6:00 to 8:00 P.M. and costs 150 dollars, but I'm afraid that class is already full.",
+        "answerVi": "Anna Lewis dạy hai lớp. Basic Baking (làm bánh cơ bản) học thứ Hai từ 6 giờ đến 7 giờ 30 tối, giá 120 đô. Italian Desserts (món tráng miệng Ý) học thứ Sáu từ 6 đến 8 giờ tối, giá 150 đô, nhưng tiếc là lớp này đã đủ người.",
+        "explanation": "Dò tên Anna Lewis: hai dòng Mondays và Fridays. Dòng Fridays có ghi “(class is full)”, bỏ ý này là thiếu thông tin quan trọng."
+      }
+    ]
+  },
+  "e9b44a2c3c00b1b3fe73d8297acaf878f04e4f84": {
+    "test": "TOEIC Speaking — Đề luyện 4",
+    "questions": [
+      {
+        "questionVi": "Chào bạn, Helen Ross đây. Tôi đang trên đường đến văn phòng và không mang theo lịch phỏng vấn. Thứ Tư mình phỏng vấn ở đâu và buổi đầu tiên lúc mấy giờ?",
+        "answer": "The interviews will be held in Room 405. The first one is at 9:00 A.M., with James Carter.",
+        "answerVi": "Các buổi phỏng vấn ở phòng 405. Buổi đầu tiên lúc 9 giờ sáng, với ứng viên James Carter.",
+        "explanation": "Phòng ở dòng thứ hai (“Wednesday, September 23 · Room 405”), buổi đầu tiên là 9:00 a.m. với James Carter."
+      },
+      {
+        "questionVi": "Tôi khá chắc là chiều thứ Tư mình phỏng vấn Emily Brown. Đúng không?",
+        "answer": "No, we aren't. Emily Brown's interview has been moved to Friday, September 25th.",
+        "answerVi": "Không ạ. Buổi phỏng vấn Emily Brown đã được dời sang thứ Sáu ngày 25/9.",
+        "explanation": "Dòng 1:30 p.m. Emily Brown có ghi trong ngoặc: “interview moved to Friday, September 25”."
+      },
+      {
+        "questionVi": "Chúng ta rất muốn tuyển người hiểu cách một phòng khám vận hành. Bạn cho tôi biết về tất cả các ứng viên hiện đang làm ở phòng khám hoặc bệnh viện được không?",
+        "answer": "There are three candidates. At 9:00, there's James Carter, a receptionist at City Dental Clinic with four years of experience. At 11:00, there's David Nguyen, a billing clerk at Central Hospital with seven years of experience. And at 2:30, there's Kevin Lee, a records clerk at Eastside Clinic with three years of experience.",
+        "answerVi": "Có ba ứng viên. 9 giờ là James Carter, lễ tân tại City Dental Clinic, 4 năm kinh nghiệm. 11 giờ là David Nguyen, nhân viên thanh toán viện phí tại Central Hospital, 7 năm kinh nghiệm. 2 giờ 30 là Kevin Lee, nhân viên hồ sơ tại Eastside Clinic, 3 năm kinh nghiệm.",
+        "explanation": "Lọc theo nơi làm việc có chữ Clinic hoặc Hospital: ba người. Loại Sarah Kim (Lakeside High School) và Emily Brown (Parker Law Office)."
+      }
+    ]
+  },
+  "7f5e7c4a121ef378952d0287fb0304fb74e96aa5": {
+    "test": "TOEIC Speaking — Đề luyện 5",
+    "questions": [
+      {
+        "questionVi": "Xin chào, tôi định đi hội sách và có vài câu hỏi. Hội sách diễn ra ngày nào và vé vào bao nhiêu?",
+        "answer": "The book festival is on Sunday, November 8th, and admission is free.",
+        "answerVi": "Hội sách diễn ra Chủ nhật ngày 8/11 và vào cửa miễn phí.",
+        "explanation": "Dòng thứ hai: “Sunday, November 8 · Lakeview Public Library · Free admission”."
+      },
+      {
+        "questionVi": "Dự báo nói hôm đó có thể mưa. Vậy buổi bán sách cũ sẽ bị huỷ à?",
+        "answer": "No, the used book sale won't be canceled. If it rains, it'll just move from the front lawn to the lobby.",
+        "answerVi": "Không, buổi bán sách cũ không bị huỷ. Nếu trời mưa, buổi bán chỉ chuyển từ bãi cỏ phía trước vào sảnh.",
+        "explanation": "Dòng Noon–1:00: “Used Book Sale, Front Lawn (moves to the Lobby if it rains)”."
+      },
+      {
+        "questionVi": "Tôi rất hâm mộ Jane Howard. Bạn cho tôi biết tất cả các sự kiện có Jane Howard tham gia được không?",
+        "answer": "Jane Howard will be part of two events. From 11:00 A.M. to noon, there's an author talk about The Quiet Harbor in the Main Hall. Then from 3:30 to 4:00, Jane Howard will be signing books in the lobby.",
+        "answerVi": "Jane Howard tham gia hai sự kiện. Từ 11 giờ đến 12 giờ trưa là buổi nói chuyện tác giả về The Quiet Harbor tại Main Hall. Sau đó từ 3 giờ 30 đến 4 giờ, Jane Howard ký tặng sách ở sảnh (Lobby).",
+        "explanation": "Dò tên Jane Howard: Author Talk 11:00–noon ở Main Hall và Book Signing 3:30–4:00 ở Lobby."
+      }
+    ]
+  }
+}
