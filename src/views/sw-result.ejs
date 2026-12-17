@@ -66,6 +66,14 @@ const keyFor = (no) => {
     .swr-grading{display:grid;gap:18px;scroll-margin-top:90px}
     .swr-grading h2{font-size:1.5rem;color:#173f73}
     #sw-result-review{scroll-margin-top:90px}
+    .swr-next{padding:24px;display:grid;gap:16px}
+    .swr-next h2{font-size:1.35rem;color:#173f73}
+    .swr-next-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+    .swr-step{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;background:#f8fbff;border:1px solid rgba(89,106,191,.16);color:#31506f;line-height:1.65}
+    .swr-step b{color:#102a43;font-size:1.04rem}
+    .swr-step p{margin:0}
+    .swr-step form,.swr-step .swr-btn{margin-top:auto;align-self:flex-start}
+    .swr-step form{margin-bottom:0}
     @media (max-width:980px){
         .swr-hero-grid,.swr-grid{grid-template-columns:minmax(0,1fr)}
         .swr-hero,.swr-card,.swr-recommend{padding:20px}
@@ -197,8 +205,51 @@ const keyFor = (no) => {
             </div>
         </section>
 
+        <%
+        let weakest = null;
+        if (graded && !canGrade) {
+            const byGroup = new Map();
+            attempt.questions.forEach((q) => {
+                const done = isSpeaking ? q.hasAudio : String(q.answerText || '').trim();
+                if (!done || q.score === null) return;
+                const entry = byGroup.get(q.group.slug) || { slug: q.group.slug, title: q.group.titleVi, score: 0, max: 0 };
+                entry.score += q.score;
+                entry.max += q.task.maxScore;
+                byGroup.set(q.group.slug, entry);
+            });
+            byGroup.forEach((entry) => {
+                if (entry.score >= entry.max) return;
+                if (!weakest || entry.score / entry.max < weakest.score / weakest.max) weakest = entry;
+            });
+        }
+        const retries = typeof retryCount !== 'undefined' ? retryCount : 0;
+        %>
+        <% if (graded && !canGrade && (retries || weakest)) { %>
+            <section class="swr-panel swr-next">
+                <h2>Bước tiếp theo</h2>
+                <div class="swr-next-grid">
+                    <% if (retries) { %>
+                        <div class="swr-step">
+                            <b>Luyện lại <%= retries %> câu chưa đạt</b>
+                            <p>Mở một bài luyện chỉ gồm <%= retries === totalCount ? 'các câu này' : 'những câu bạn chưa được điểm tối đa' %>, không tính giờ. Làm xong nộp lại để xem điểm mới.</p>
+                            <form method="POST" action="<%= root %>/attempts/<%= attempt.id %>/retry">
+                                <button type="submit" class="swr-btn swr-btn--primary">Luyện lại ngay</button>
+                            </form>
+                        </div>
+                    <% } %>
+                    <% if (weakest) { %>
+                        <div class="swr-step">
+                            <b>Ôn lại dạng “<%= weakest.title %>”</b>
+                            <p>Đây là dạng bạn mất nhiều điểm nhất trong bài này (<%= weakest.score %> / <%= weakest.max %> điểm). Xem cách làm, tiêu chí chấm và lỗi hay gặp.</p>
+                            <a class="swr-btn swr-btn--secondary" href="<%= root %>/lessons/<%= weakest.slug %>">Xem bài học</a>
+                        </div>
+                    <% } %>
+                </div>
+            </section>
+        <% } %>
+
         <% if (rv) { %>
-            <%- include('partials/sw-result-review', { review: rv, canGrade }) %>
+            <%- include('partials/sw-result-review', { review: rv, canGrade, isSpeaking }) %>
         <% } %>
 
         <% if (canGrade || !rv) { %>

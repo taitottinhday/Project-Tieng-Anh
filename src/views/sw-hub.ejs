@@ -78,16 +78,29 @@ const tabs = [
             </div>
 
             <div class="sw-grid" id="swTests">
-                <% tests.forEach((test) => { %>
+                <% tests.forEach((test) => { const mine = myTests[test.id]; %>
                     <article class="sw-card" data-kind="<%= tabOf(test) %>" data-skill="<%= test.skill %>" data-search="<%= (test.title + ' ' + test.description).toLowerCase() %>">
                         <div class="sw-pills">
                             <span class="sw-pill <%= test.skill === 'writing' ? 'is-writing' : '' %>"><%= test.skill === 'speaking' ? 'Speaking' : 'Writing' %></span>
                             <span class="sw-pill is-muted"><%= test.questions.length %> câu</span>
+                            <% if (mine && mine.best !== null) { %>
+                                <span class="sw-pill is-green">✓ Cao nhất <%= mine.best %>/200</span>
+                            <% } else if (mine && mine.done) { %>
+                                <span class="sw-pill is-green">✓ Đã làm <%= mine.done %> lần</span>
+                            <% } %>
+                            <% if (mine && mine.resumeId) { %>
+                                <span class="sw-pill is-amber">Đang làm dở</span>
+                            <% } %>
                         </div>
                         <h3><%= test.title %></h3>
                         <p><%= test.description %></p>
                         <div class="sw-actions">
-                            <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>">Làm bài</a>
+                            <% if (mine && mine.resumeId) { %>
+                                <a class="sw-btn sw-btn-primary" href="<%= root %>/attempts/<%= mine.resumeId %>/take">Làm tiếp</a>
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/tests/<%= test.id %>">Bài mới</a>
+                            <% } else { %>
+                                <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>"><%= mine && mine.done ? 'Làm lại' : 'Làm bài' %></a>
+                            <% } %>
                         </div>
                     </article>
                 <% }) %>

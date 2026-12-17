@@ -17,6 +17,11 @@ const withGradingFlags = (attempts) => attempts.map((attempt) => {
 });
 const url = (res, suffix = "") => `${res.locals.baseUrl || ""}/toeic-sw${suffix}`;
 const isStaff = (user) => Boolean(user && (user.role === "admin" || user.role === "teacher"));
+// Lỗi nghiệp vụ (hết giờ, đã thu rồi...) trả về kèm mã để trang làm bài biết xử lý; lỗi khác để Express lo.
+const sendConflict = (res, error) => {
+  if (error.status !== 409) throw error;
+  return res.status(409).json({ ok: false, code: error.code, message: error.message });
+};
 
 // Mô tả thời gian của từng phần, hiện ở trang chọn cách làm bài.
 const PART_TIMING = {
@@ -80,7 +85,9 @@ function loadAttempt({ allowStaff = false, inProgress = false, json = false } = 
 
     const attempt = await sw.getAttempt(req.params.id);
     const owner = attempt && Number(attempt.user_id) === Number(user.id);
-    if (!attempt || (!owner && !(allowStaff && isStaff(user)))) return fail(404, "Không tìm thấy bài làm.");
+    // Xem bài của người khác thì hỏi lại quyền trong DB: vai trò trong session có thể đã cũ.
+    const staff = attempt && !owner && allowStaff && isStaff(await refreshSessionUser(req));
+    if (!attempt || (!owner && !staff)) return fail(404, "Không tìm thấy bài làm.");
     if (inProgress && attempt.status !== "in_progress") return fail(409, "Bài này đã được nộp.");
 
     req.attempt = attempt;
@@ -91,9 +98,11 @@ function loadAttempt({ allowStaff = false, inProgress = false, json = false } = 
 
 router.get("/", wrap(async (req, res) => {
   const tests = await sw.listTests();
+  const userId = req.session?.user?.id;
   renderWithLayout(res, "sw-hub", {
     title: "TOEIC Speaking & Writing",
     tests,
+    myTests: userId ? sw.testStatusOf(await sw.listUserAttempts(userId)) : {},
     groups: GROUPS,
     lessons,
   });
@@ -126,10 +135,12 @@ router.get("/tests/:testId", wrap(async (req, res) => {
     (item) => item.skill === test.skill && (item.kind === "practice") === (test.kind === "practice")
   );
   const at = siblings.findIndex((item) => item.id === test.id);
+  const userId = req.session?.user?.id;
 
   return renderWithLayout(res, "sw-test-start", {
     title: test.title,
     test,
+    unfinished: userId ? await sw.findUnfinished(userId, test.id) : null,
     minutes: sw.estimateMinutes(test.questions),
     related: at < 0 ? [] : [...siblings.slice(at + 1), ...siblings.slice(0, at)].slice(0, 4),
     selectedGroup: groups.find((group) => group.slug === req.query.group)?.slug || null,
@@ -181,6 +192,7 @@ router.get("/attempts/:id/take", isLoggedIn, loadAttempt(), (req, res) => {
       elapsed: Math.max(0, Number(attempt.elapsed_sec) || 0),
       wav: autoGrade.isEnabled(),
       api: url(res, `/attempts/${attempt.id}`),
+      loginUrl: `${res.locals.baseUrl || ""}/login`,
       exitUrl: url(res),
       questions: attempt.questions.map((q) => ({
         no: q.no,
@@ -208,8 +220,23 @@ router.put("/attempts/:id/answers/:no", loadAttempt({ inProgress: true, json: tr
   const text = String(req.body.text || "");
   if (text.length > 30000) return res.status(413).json({ ok: false, message: "Bài viết quá dài." });
 
+  const locked = sw.writingLock(req.attempt, question.no);
+  if (locked) return sendConflict(res, locked);
+
   await sw.saveTextAnswer(req.attempt.id, question.no, text);
   return res.json({ ok: true });
+}));
+
+// Bài thi Writing: hỏi phần đang làm và số giây còn lại, hoặc mở phần kế tiếp.
+router.post("/attempts/:id/section", loadAttempt({ inProgress: true, json: true }), wrap(async (req, res) => {
+  if (req.attempt.mode !== "exam" || req.attempt.skill !== "writing") return res.status(400).json({ ok: false, message: "Bài này không chia giờ theo phần." });
+
+  const key = req.body.key === undefined || req.body.key === null ? null : Number(req.body.key);
+  try {
+    return res.json({ ok: true, ...(await sw.enterSection(req.attempt.id, key)) });
+  } catch (error) {
+    return sendConflict(res, error);
+  }
 }));
 
 const audioUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024, files: 1 } }).single("audio");
@@ -221,9 +248,13 @@ router.post("/attempts/:id/answers/:no/audio", loadAttempt({ inProgress: true, j
   if (!question || req.attempt.skill !== "speaking") return res.status(400).json({ ok: false, message: "Câu hỏi không hợp lệ." });
 
   const mime = String(req.file?.mimetype || "").split(";")[0].trim().toLowerCase();
-  if (!req.file?.size || !sw.AUDIO_TYPES[mime]) return res.status(400).json({ ok: false, message: "File thu âm không hợp lệ." });
+  if (!req.file?.size || !sw.AUDIO_TYPES[mime] || !sw.looksLikeAudio(req.file.buffer)) return res.status(400).json({ ok: false, message: "File thu âm không hợp lệ." });
 
-  await sw.saveAudioAnswer(req.attempt, question, req.file.buffer, mime);
+  try {
+    await sw.saveAudioAnswer(req.attempt, question, req.file.buffer, mime);
+  } catch (error) {
+    return sendConflict(res, error);
+  }
   return res.json({ ok: true });
 }));
 
@@ -260,6 +291,7 @@ router.get("/attempts/:id/audio/:no", isLoggedIn, loadAttempt({ allowStaff: true
   if (!file) return res.status(404).send("Không có bản thu.");
 
   res.setHeader("Cache-Control", "private, no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
   return sendStored(req, res, file);
 }));
 
@@ -285,14 +317,27 @@ router.get("/attempts/:id", isLoggedIn, loadAttempt({ allowStaff: true }), wrap(
     review: attempt.status === "in_progress" ? null : buildReview(attempt, { assetBase: res.locals.baseUrl || "", root: url(res), ai }),
     canGrade: isStaff(req.session.user) && attempt.status !== "in_progress",
     isAdminViewer: req.session.user.role === "admin",
+    retryCount: req.isAttemptOwner ? sw.retryQuestions(attempt).length : 0,
   });
 }));
 
+router.post("/attempts/:id/retry", isLoggedIn, loadAttempt(), wrap(async (req, res) => {
+  try {
+    return res.redirect(url(res, `/attempts/${await sw.createRetryAttempt(req.attempt)}/take`));
+  } catch (error) {
+    if (error.code !== "nothing_to_retry") throw error;
+    req.flash("error_msg", error.message);
+    return res.redirect(url(res, `/attempts/${req.attempt.id}`));
+  }
+}));
+
 router.get("/history", isLoggedIn, wrap(async (req, res) => {
+  const attempts = withGradingFlags(await sw.listUserAttempts(req.session.user.id));
   renderWithLayout(res, "sw-history", {
     title: "Bài Speaking & Writing của tôi",
     mode: "history",
-    attempts: withGradingFlags(await sw.listUserAttempts(req.session.user.id)),
+    attempts,
+    progress: sw.progressOf(attempts),
   });
 }));
 

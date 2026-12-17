@@ -20,7 +20,87 @@ const statuses = {
     </section>
 
     <div class="sw-wrap">
+        <% const tracked = grading ? [] : progress.filter((item) => item.graded > 0); %>
+        <% if (tracked.length) { %>
+            <style>
+                .sw-prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:18px}
+                .sw-prog-card{background:#fff;border:1px solid rgba(37,99,235,.10);border-radius:20px;padding:20px 22px;box-shadow:0 16px 34px rgba(15,23,42,.05);display:flex;flex-direction:column;gap:16px}
+                .sw-prog-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+                .sw-prog-top small{color:#58708f}
+                .sw-tile span{display:block;font-size:.84rem;color:#58708f}
+                .sw-tile b{display:block;margin-top:2px;font-size:2.3rem;line-height:1.1;font-weight:600;color:#102a43}
+                .sw-tile b i{font-style:normal;font-size:1rem;font-weight:500;color:#58708f}
+                .sw-tile em{display:block;margin-top:4px;font-style:normal;font-size:.82rem;color:#58708f}
+                .sw-tile p{margin:0;font-size:.88rem;line-height:1.55;color:#58708f}
+                .sw-meters{display:grid;gap:12px}
+                .sw-meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;align-items:baseline}
+                .sw-meter .n{font-size:.86rem;color:#31506f}
+                .sw-meter .n small{color:#7b8da5}
+                .sw-meter .v{font-size:.86rem;font-weight:700;color:#102a43;font-variant-numeric:tabular-nums;text-align:right}
+                .sw-meter .v.none{font-weight:400;color:#7b8da5}
+                .sw-meter .t{grid-column:1 / -1;height:8px;border-radius:4px;background:#dbeafe;overflow:hidden}
+                .sw-meter .t i{display:block;height:100%;border-radius:0 4px 4px 0;background:#2563eb}
+                .sw-weak{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;font-size:.86rem;line-height:1.5}
+                .sw-weak a{font-weight:700;color:#9a3412;white-space:nowrap}
+            </style>
+            <section class="sw-section">
+                <div class="sw-section-head">
+                    <div>
+                        <h2>Tiến bộ của bạn</h2>
+                        <p>Tính từ những bài đã chấm. Phần trăm là điểm đạt được trên điểm tối đa của các câu bạn đã làm.</p>
+                    </div>
+                </div>
+                <div class="sw-prog">
+                    <% tracked.forEach((item) => {
+                        const last = item.scores[item.scores.length - 1];
+                        const before = item.scores[item.scores.length - 2];
+                        const delta = before ? last.score - before.score : null;
+                    %>
+                        <article class="sw-prog-card">
+                            <div class="sw-prog-top">
+                                <span class="sw-pill <%= item.skill === 'writing' ? 'is-writing' : '' %>"><%= item.skill === 'speaking' ? 'Speaking' : 'Writing' %></span>
+                                <small><%= item.graded %> bài đã chấm</small>
+                            </div>
+                            <div class="sw-tile">
+                                <% if (item.best !== null) { %>
+                                    <span>Điểm ước tính cao nhất</span>
+                                    <b><%= item.best %><i> / 200</i></b>
+                                    <% if (delta !== null) { %>
+                                        <em>Đề gần nhất <%= last.score %>/200 · <%= delta > 0 ? 'tăng ' + delta + ' điểm so với đề trước' : delta < 0 ? 'giảm ' + (-delta) + ' điểm so với đề trước' : 'bằng đề trước' %></em>
+                                    <% } %>
+                                <% } else { %>
+                                    <p>Thi trọn một đề đủ câu để có điểm ước tính trên thang 200.</p>
+                                <% } %>
+                            </div>
+                            <div class="sw-meters">
+                                <% item.parts.forEach((part) => { %>
+                                    <div class="sw-meter" title="<%= part.percent === null ? 'Chưa có câu nào được chấm ở phần này' : part.count + ' câu đã chấm, đạt ' + part.percent + '% điểm tối đa' %>">
+                                        <span class="n"><%= part.title %> <small>· <%= part.range %></small></span>
+                                        <% if (part.percent === null) { %>
+                                            <span class="v none">Chưa làm</span>
+                                        <% } else { %>
+                                            <span class="v"><%= part.percent %>%</span>
+                                        <% } %>
+                                        <span class="t"><i style="width:<%= part.percent || 0 %>%"></i></span>
+                                    </div>
+                                <% }) %>
+                            </div>
+                            <% if (item.weakest && item.weakest.percent < 100) { %>
+                                <div class="sw-weak">
+                                    <span>Nên luyện thêm: <b><%= item.weakest.title %></b> (<%= item.weakest.percent %>%)</span>
+                                    <a href="<%= root %>/lessons/<%= item.weakest.slug %>">Xem cách làm →</a>
+                                </div>
+                            <% } %>
+                        </article>
+                    <% }) %>
+                </div>
+            </section>
+        <% } %>
+
         <section class="sw-section">
+            <% if (tracked.length) { %>
+                <div class="sw-section-head"><div><h2>Các bài đã làm</h2></div></div>
+            <% } %>
             <% if (attempts.length) { %>
                 <div class="sw-table-wrap">
                     <table class="sw-table">
@@ -30,6 +110,7 @@ const statuses = {
                                 <th>Đề</th>
                                 <th>Kỹ năng</th>
                                 <th>Trạng thái</th>
+                                <% if (!grading) { %><th>Điểm</th><% } %>
                                 <th><%= grading ? 'Nộp lúc' : 'Bắt đầu lúc' %></th>
                                 <th></th>
                             </tr>
@@ -41,6 +122,23 @@ const statuses = {
                                     <td><%= item.test_title %><div class="sw-source"><%= item.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></div></td>
                                     <td><span class="sw-pill <%= item.skill === 'writing' ? 'is-writing' : '' %>"><%= item.skill === 'speaking' ? 'Speaking' : 'Writing' %></span></td>
                                     <td><span class="sw-pill <%= st.cls %>"><%= st.label %><%= item.autoGraded ? ' (AI)' : '' %></span></td>
+                                    <% if (!grading) { %>
+                                        <td style="white-space:nowrap">
+                                            <% if (item.status === 'graded') { %>
+                                                <% if (item.summary.estimated !== null) { %>
+                                                    <strong><%= item.summary.estimated %></strong> / 200
+                                                    <div class="sw-source"><%= item.summary.raw %> / <%= item.summary.max %> điểm câu</div>
+                                                <% } else { %>
+                                                    <strong><%= item.summary.raw %> / <%= item.summary.max %></strong>
+                                                    <div class="sw-source"><%= item.questions.length %> câu</div>
+                                                <% } %>
+                                            <% } else if (item.status === 'in_progress') { %>
+                                                <span class="sw-source">Đã làm <%= item.answered %>/<%= item.questions.length %> câu</span>
+                                            <% } else { %>
+                                                <span class="sw-source">—</span>
+                                            <% } %>
+                                        </td>
+                                    <% } %>
                                     <td><%= fmt(grading ? item.submitted_at : item.started_at) %></td>
                                     <td>
                                         <div class="sw-actions">

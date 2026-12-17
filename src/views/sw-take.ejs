@@ -108,7 +108,7 @@
     textarea.short{min-height:128px}
     textarea.long{min-height:52vh}
     .meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:.8rem;color:var(--muted)}
-    .notice{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:.88rem}
+    .notice{position:sticky;top:78px;z-index:6;margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-size:.88rem;box-shadow:0 10px 22px rgba(159,18,57,.1)}
     .foot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;padding-top:18px;border-top:1px solid var(--line)}
 
     .screen{max-width:560px;margin:7vh auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -145,6 +145,11 @@
     .zoom::backdrop{background:rgba(15,29,50,.7)}
     .zoom img{display:block;max-width:100%;max-height:calc(100vh - 56px)}
     .toast{position:fixed;left:50%;bottom:24px;z-index:40;transform:translateX(-50%);max-width:calc(100% - 32px);padding:12px 18px;border-radius:14px;background:var(--navy);color:#fff;font-size:.88rem;box-shadow:0 14px 30px rgba(15,29,50,.25)}
+    .session{position:fixed;left:50%;bottom:18px;z-index:45;transform:translateX(-50%);width:min(640px,calc(100% - 24px));display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:18px;background:#fffbeb;border:1.5px solid #fcd34d;color:#713f12;font-size:.88rem;line-height:1.55;box-shadow:0 16px 34px rgba(15,29,50,.16)}
+    .session span{flex:1;min-width:220px}
+    .session b{display:block;color:#422006}
+    .trial{width:100%;max-width:380px}
+    .trial audio{display:block;width:100%}
 
     @media (max-width:1100px){
         .wrap{grid-template-columns:minmax(0,1fr)}
@@ -165,6 +170,7 @@
         .name{flex:1}
         .right{margin-left:0;width:100%;justify-content:space-between;gap:6px}
         .chip{padding:0 10px;font-size:.78rem}
+        .notice{top:118px}
         .nav-toggle span{display:none}
         .chip.timer{min-width:0;font-size:.95rem}
         .top .btn{padding:0 14px}
@@ -230,6 +236,11 @@
     </div>
 
     <div class="toast" id="toast" role="status" hidden></div>
+    <div class="session" id="session" role="alert" hidden>
+        <span><b>Phiên đăng nhập đã hết</b>Bài của bạn chưa mất. Đăng nhập lại ở tab mới, rồi quay lại tab này để lưu tiếp.</span>
+        <a class="btn primary" href="<%= exam.loginUrl %>" target="_blank" rel="noopener">Đăng nhập lại</a>
+        <button type="button" class="btn outline" id="sessionCheck">Tôi đã đăng nhập</button>
+    </div>
     <dialog class="dlg" id="dlg"></dialog>
     <dialog class="zoom" id="zoom"><img alt=""></dialog>
 
@@ -273,11 +284,39 @@
         };
 
         async function api(path, options) {
-            const res = await fetch(E.api + path, options);
+            let res;
+            try {
+                res = await fetch(E.api + path, options);
+            } catch (cause) {
+                throw Object.assign(new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'), { status: 0 });
+            }
             const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.ok) throw new Error(data.message || 'Không kết nối được máy chủ.');
+            if (!res.ok || !data.ok) {
+                if (res.status === 401) $('session').hidden = false;
+                throw Object.assign(new Error(data.message || 'Không kết nối được máy chủ.'), { status: res.status, code: data.code });
+            }
+            $('session').hidden = true;
             return data;
         }
+        const postJson = (path, body) => api(path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body || {})
+        });
+
+        async function checkSession() {
+            try {
+                await api('/grading-status');
+            } catch (error) {
+                if (error.status === 401) toast('Vẫn chưa thấy phiên đăng nhập. Hãy đăng nhập ở tab kia trước.');
+                else if (error.status === 404) toast('Bài này thuộc tài khoản khác. Hãy đăng nhập đúng tài khoản đã bắt đầu bài.');
+                return;
+            }
+            toast('Đã đăng nhập lại.');
+            if (dirty.size && !aborted) flush();
+        }
+        $('sessionCheck').addEventListener('click', checkSession);
+        window.addEventListener('focus', () => { if (!$('session').hidden) checkSession(); });
 
         /* ---------- Hộp thoại, thông báo nhỏ, phóng to ảnh ---------- */
 
@@ -443,9 +482,12 @@
                 try {
                     if (!speaking) {
                         await flush();
-                        if (dirty.size) throw new Error('Chưa lưu được bài viết. Kiểm tra kết nối mạng rồi thử lại.');
+                        if (dirty.size) throw new Error($('session').hidden
+                            ? 'Chưa lưu được bài viết. Kiểm tra kết nối mạng rồi thử lại.'
+                            : 'Chưa lưu được bài viết vì phiên đăng nhập đã hết. Đăng nhập lại rồi bấm thử nộp lại.');
                     }
                     const data = await api('/submit', { method: 'POST' });
+                    Q.forEach((q) => dropDraft(q));
                     finished = true;
                     location.href = data.redirect;
                     return;
@@ -474,7 +516,7 @@
             drawer(false);
             const yes = await modal({
                 title: 'Thoát khỏi bài làm?',
-                message: (busy ? 'Bản thu đang dở sẽ không được lưu. ' : '') + 'Những câu đã lưu vẫn còn, bạn vào lại từ mục “Bài đã làm” để làm tiếp.',
+                message: (busy ? 'Bản thu đang dở sẽ không được lưu. ' : '') + (!practice && !speaking ? 'Đồng hồ của phần đang làm vẫn chạy khi bạn thoát. ' : '') + 'Những câu đã lưu vẫn còn, bạn vào lại từ mục “Bài đã làm” để làm tiếp.',
                 ok: 'Thoát', cancel: 'Làm tiếp'
             });
             if (!yes) return;
@@ -782,6 +824,8 @@
                     q.hasAudio = true;
                     return;
                 } catch (error) {
+                    // Lần gửi trước đã tới server mà mất đường về: coi như xong.
+                    if (error.code === 'already_recorded') { q.hasAudio = true; return; }
                     ui.phase.textContent = 'Chưa lưu được bản thu';
                     await new Promise((resolve) => {
                         ui.actions.replaceChildren(
@@ -864,21 +908,54 @@
         let saving = Promise.resolve();
         const setStatus = (text) => { $('status').textContent = text; };
 
+        // Bản nháp trong trình duyệt: phòng khi mất mạng, hết phiên hoặc lỡ đóng tab trước khi kịp lưu.
+        // "base" là chữ trên server lúc viết nháp; server đã đổi (viết tiếp ở máy khác) thì bỏ nháp.
+        const serverText = new Map(Q.map((q) => [q.no, q.answerText]));
+        function keepDraft(q) {
+            try { localStorage.setItem(key('draft:' + q.no), JSON.stringify({ text: q.answerText, base: serverText.get(q.no) })); } catch (error) { /* hết chỗ lưu */ }
+        }
+        function dropDraft(q) {
+            localStorage.removeItem(key('draft:' + q.no));
+        }
+        function restoreDrafts() {
+            Q.forEach((q) => {
+                let draft = null;
+                try { draft = JSON.parse(localStorage.getItem(key('draft:' + q.no)) || 'null'); } catch (error) { /* nháp hỏng */ }
+                if (!draft || typeof draft.text !== 'string' || draft.base !== q.answerText || draft.text === q.answerText) { dropDraft(q); return; }
+                q.answerText = draft.text;
+                dirty.set(q, draft.text);
+            });
+            if (dirty.size) {
+                toast('Đã khôi phục phần bạn viết mà lần trước chưa kịp lưu.');
+                saveTimer = setTimeout(flush, 600);
+            }
+        }
+
         function flush() {
             clearTimeout(saveTimer);
             saving = saving.then(async () => {
                 const had = dirty.size;
+                let refused = null;
                 for (const [q, text] of [...dirty]) {
-                    await api('/answers/' + q.no, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ text })
-                    });
+                    try {
+                        await api('/answers/' + q.no, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ text })
+                        });
+                        serverText.set(q.no, text);
+                        if (q.answerText === text) dropDraft(q); else keepDraft(q);
+                    } catch (error) {
+                        // Server từ chối vì luật phòng thi: thử lại cũng không được, nên thôi gửi.
+                        if (!/^section_/.test(error.code || '')) throw error;
+                        refused = error;
+                    }
                     if (dirty.get(q) === text) dirty.delete(q);
                 }
-                if (had && !dirty.size) setStatus('Đã lưu bài viết');
-            }).catch(() => {
-                setStatus('Chưa lưu được, sẽ thử lại');
+                if (refused) setStatus(refused.message + ' Phần viết thêm sau đó không được lưu.');
+                else if (had && !dirty.size) setStatus('Đã lưu bài viết');
+            }).catch((error) => {
+                setStatus(error && error.status === 401 ? 'Chưa lưu được: phiên đăng nhập đã hết' : 'Chưa lưu được, sẽ thử lại');
                 clearTimeout(saveTimer);
                 if (!aborted) saveTimer = setTimeout(flush, 4000);
             });
@@ -900,6 +977,7 @@
             area.addEventListener('input', () => {
                 q.answerText = area.value;
                 dirty.set(q, area.value);
+                keepDraft(q);
                 setStatus('Đang soạn...');
                 clearTimeout(saveTimer);
                 saveTimer = setTimeout(flush, 1000);
@@ -980,11 +1058,40 @@
                 await guard(screen('Cần micro để thi Speaking', 'Cho phép trang web dùng micro rồi bấm thử lại.', 'Thử lại'));
             }
             const bar = h('i');
+            const trial = h('div', { class: 'trial' });
+            let sampleUrl = null;
+            const tryButton = h('button', { type: 'button', class: 'btn outline', onclick: () => {
+                const mimeType = pickMime();
+                const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+                const chunks = [];
+                recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+                recorder.onstop = () => {
+                    tryButton.disabled = false;
+                    tryButton.textContent = 'Thu thử lại';
+                    if (sampleUrl) URL.revokeObjectURL(sampleUrl);
+                    sampleUrl = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || mimeType }));
+                    trial.replaceChildren(h('audio', { controls: true, src: sampleUrl }));
+                };
+                recorder.start();
+                tryButton.disabled = true;
+                trial.replaceChildren();
+                let left = 4;
+                tryButton.textContent = 'Đang thu, hãy nói một câu... ' + left;
+                const timer = setInterval(() => {
+                    left -= 1;
+                    if (left > 0) { tryButton.textContent = 'Đang thu, hãy nói một câu... ' + left; return; }
+                    clearInterval(timer);
+                    if (recorder.state !== 'inactive') recorder.stop();
+                }, 1000);
+            } }, 'Thu thử và nghe lại');
             const ready = screen('Kiểm tra micro và loa',
-                'Nói thử vài từ. Thanh màu xanh nhảy theo giọng của bạn là micro đã hoạt động.',
+                'Nói vài từ: thanh màu xanh nhảy theo giọng là micro đã hoạt động. Nên thu thử một câu để chắc chắn nghe rõ, vì khi thi mỗi câu chỉ được thu một lần.',
                 'Bắt đầu',
                 [h('div', { class: 'meter' }, bar),
-                    h('button', { type: 'button', class: 'btn ghost', onclick: () => speak('This is a sound check.') }, 'Nghe thử loa')]);
+                    h('div', { class: 'actions' },
+                        tryButton,
+                        h('button', { type: 'button', class: 'btn ghost', onclick: () => speak('This is a sound check.') }, 'Nghe thử loa')),
+                    trial]);
             watchMeter(bar);
             await guard(ready);
             audioCtx.resume();
@@ -1051,44 +1158,89 @@
 
         /* ---------- Thi đủ đề: Writing ---------- */
 
-        function openSection(i) {
-            current = i;
-            localStorage.setItem(key('section'), String(i));
-            const unit = units[i];
-            const deadlineKey = key('deadline:' + unit.items[0].no);
-            let deadline = Number(localStorage.getItem(deadlineKey));
-            if (!deadline) {
-                deadline = Date.now() + unit.items[0].task.minutes * 60000;
-                localStorage.setItem(deadlineKey, String(deadline));
+        // Giờ từng phần do server giữ: tải lại trang hay mở bằng máy khác cũng không được thêm giờ.
+        async function startWritingExam() {
+            for (;;) {
+                stage.replaceChildren(h('div', { class: 'screen' }, h('h2', null, 'Đang mở bài thi...')));
+                try {
+                    const data = await postJson('/section');
+                    openSection(Math.max(0, units.findIndex((unit) => unit.items[0].no === data.key)), data.remainingMs);
+                    return;
+                } catch (error) {
+                    await guard(screen('Chưa mở được bài thi', error.message, 'Thử lại'));
+                }
             }
+        }
 
+        function openSection(i, remainingMs) {
+            current = i;
+            const unit = units[i];
+            const last = i === units.length - 1;
             let locked = false;
-            const notice = h('div', { class: 'notice', hidden: true }, 'Hết giờ phần này. Bài viết của bạn đã được lưu.');
+            let moving = false;
+            let autoTimer = null;
+
+            const notice = h('div', { class: 'notice', hidden: true, role: 'status' });
             const view = h('div', null, lead(unit), notice);
             unit.items.forEach((q) => {
                 view.append(h('div', { class: 'q', id: 'q-' + q.no },
                     material(q), numButton(q, false), h('div', { class: 'answer' }, writingBox(q))));
             });
 
-            const last = i === units.length - 1;
+            const goNext = async () => {
+                if (moving || aborted) return;
+                moving = true;
+                clearInterval(autoTimer);
+                try {
+                    await flush();
+                    if (dirty.size) throw new Error($('session').hidden ? 'Chưa lưu được bài viết. Kiểm tra mạng rồi thử lại.' : 'Phiên đăng nhập đã hết. Đăng nhập lại rồi thử lại.');
+                    const data = await guard(postJson('/section', { key: units[i + 1].items[0].no }));
+                    openSection(i + 1, data.remainingMs);
+                } catch (error) {
+                    moving = false;
+                    toast(error.message);
+                    if (locked) notice.textContent = 'Hết giờ phần này. Chưa chuyển được sang phần sau, hãy bấm “Phần tiếp theo” để thử lại.';
+                }
+            };
             const next = async () => {
                 if (last) { requestSubmit(); return; }
                 if (!locked && !(await modal({ title: 'Sang phần tiếp theo?', message: 'Ở chế độ thi, bạn sẽ không quay lại phần này được.', ok: 'Sang phần tiếp theo', cancel: 'Ở lại' }))) return;
-                await flush();
-                if (dirty.size) { toast('Chưa lưu được bài viết. Kiểm tra mạng rồi thử lại.'); return; }
-                openSection(i + 1);
+                goNext();
             };
             view.append(h('div', { class: 'foot' }, h('span'),
                 h('button', { type: 'button', class: 'btn ' + (last ? 'submit' : 'outline'), onclick: next }, last ? 'Nộp bài' : 'Phần tiếp theo →')));
 
+            // Hết giờ khi đang ngồi làm thì tự chuyển phần như thi thật. Vào lại lúc đã hết giờ từ trước
+            // thì chờ học viên tự bấm, để giờ của phần sau không chạy khi họ chưa sẵn sàng.
+            const expiredBefore = remainingMs <= 0;
             onSectionTimeUp = () => {
-                if (locked) return;
+                if (locked || aborted) return;
                 locked = true;
                 notice.hidden = false;
                 view.querySelectorAll('textarea').forEach((area) => { area.disabled = true; });
                 flush();
+                if (expiredBefore) {
+                    notice.textContent = last
+                        ? 'Phần này đã hết giờ. Bấm “Nộp bài” để xem kết quả.'
+                        : 'Phần này đã hết giờ. Khi sẵn sàng, bấm “Phần tiếp theo” để bắt đầu tính giờ phần sau.';
+                    return;
+                }
+                if ($('dlg').open) $('dlg').close();
+                let left = 10;
+                const say = () => {
+                    notice.textContent = 'Hết giờ phần này, bài viết đã được khoá. ' + (last ? 'Tự nộp bài' : 'Tự chuyển sang phần tiếp theo') + ' sau ' + left + ' giây.';
+                };
+                say();
+                autoTimer = setInterval(() => {
+                    if (aborted || moving) { clearInterval(autoTimer); return; }
+                    left -= 1;
+                    if (left > 0) { say(); return; }
+                    clearInterval(autoTimer);
+                    if ($('dlg').open) $('dlg').close();
+                    if (last) doSubmit(); else goNext();
+                }, 1000);
             };
-            sectionDeadline = deadline;
+            sectionDeadline = Date.now() + remainingMs;
             stage.replaceChildren(view);
             paint();
             tickTimer();
@@ -1107,6 +1259,7 @@
         $('sideNums').replaceChildren(...units.map((unit) => h('div', { class: 'side-group' },
             h('div', { class: 'side-title' }, unit.label + ' ', h('small', null, '· ' + unit.group.titleVi)),
             h('div', { class: 'side-grid' }, unit.items.map((q) => numButton(q, true))))));
+        if (!speaking) restoreDrafts();
         paint();
 
         if (!Q.length) {
@@ -1117,7 +1270,7 @@
         } else if (speaking) {
             runSpeakingExam();
         } else {
-            openSection(Math.min(Number(localStorage.getItem(key('section'))) || 0, units.length - 1));
+            startWritingExam();
         }
         tickTimer();
         setInterval(tickTimer, 500);

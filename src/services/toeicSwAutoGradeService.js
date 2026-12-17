@@ -4,6 +4,9 @@
  * Bật bằng GEMINI_API_KEY trong .env. Không có key thì mọi thứ chạy như cũ: bài nằm chờ giáo viên chấm.
  * Điểm từng câu và nhận xét ghi vào sw_answers như khi giáo viên chấm, nên giáo viên vẫn sửa lại được.
  * Bản chép lời, bản sửa lỗi và bài mẫu nằm trong sw_ai_grading.result_json.
+ *
+ * Bài mẫu chỉ phụ thuộc đề bài nên được xin một lần bằng request riêng (không kèm bài của học viên nào,
+ * để chữ trong bài làm không lọt vào bài mẫu của người khác) rồi lưu ở sw_ai_samples dùng lại.
  */
 const crypto = require("crypto");
 const fs = require("fs/promises");
@@ -46,19 +49,29 @@ let schemaPromise = null;
 
 function ensureSchema() {
   if (!schemaPromise) {
-    schemaPromise = db.query(`
-      CREATE TABLE IF NOT EXISTS sw_ai_grading (
-        attempt_id INT PRIMARY KEY,
-        state ENUM('running','done','failed') NOT NULL,
-        error VARCHAR(500) NULL,
-        tries SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-        result_json MEDIUMTEXT NULL,
-        started_at DATETIME NOT NULL,
-        finished_at DATETIME NULL,
-        CONSTRAINT fk_sw_ai_grading_attempt FOREIGN KEY (attempt_id) REFERENCES sw_attempts(id)
-          ON DELETE CASCADE ON UPDATE CASCADE
-      ) DEFAULT CHARSET=utf8mb4
-    `).catch((error) => {
+    schemaPromise = (async () => {
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS sw_ai_grading (
+          attempt_id INT PRIMARY KEY,
+          state ENUM('running','done','failed') NOT NULL,
+          error VARCHAR(500) NULL,
+          tries SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+          result_json MEDIUMTEXT NULL,
+          started_at DATETIME NOT NULL,
+          finished_at DATETIME NULL,
+          CONSTRAINT fk_sw_ai_grading_attempt FOREIGN KEY (attempt_id) REFERENCES sw_attempts(id)
+            ON DELETE CASCADE ON UPDATE CASCADE
+        ) DEFAULT CHARSET=utf8mb4
+      `);
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS sw_ai_samples (
+          hash CHAR(40) PRIMARY KEY,
+          sample TEXT NOT NULL,
+          sample_vi TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) DEFAULT CHARSET=utf8mb4
+      `);
+    })().catch((error) => {
       schemaPromise = null;
       throw error;
     });
@@ -157,6 +170,27 @@ Output fields, for every question listed:
 - "sample_vi": a natural Vietnamese translation of "sample". Empty string when "sample" is empty.
 Also output "overall": in Vietnamese, plain text, 3 to 5 sentences on the learner's strengths, main weaknesses and what to practise next, based only on the answered questions.`;
 
+const SAMPLE_PROMPT = `You write model answers for TOEIC Speaking and Writing practice questions, for a Vietnamese learning website.
+For every question listed, output:
+- "no": the question number.
+- "sample": a model answer in English that would receive the maximum score, in the requested length. Use only what the question, picture and provided information support.
+- "sample_vi": a natural Vietnamese translation of "sample".`;
+
+const SAMPLE_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { no: { type: "integer" }, sample: { type: "string" }, sample_vi: { type: "string" } },
+        required: ["no", "sample", "sample_vi"],
+      },
+    },
+  },
+  required: ["questions"],
+};
+
 const RESPONSE_SCHEMA = {
   type: "object",
   properties: {
@@ -214,9 +248,9 @@ function needsSample(question, key) {
   return !key && question.type !== "read_aloud";
 }
 
-// Phần của một câu: chữ, các file kèm theo đề, rồi bài làm của học viên.
-async function describeQuestion(attempt, question, shared, key) {
-  const answered = isAnswered(attempt, question);
+// Phần của một câu: chữ và các file kèm theo đề; khi chấm thì thêm bài làm của học viên, khi xin bài mẫu thì không.
+async function describeQuestion(attempt, question, shared, key, forSample = false) {
+  const answered = !forSample && isAnswered(attempt, question);
   const info = isInfo(question) ? question.info || shared.info : question.info;
   const imagePath = isInfo(question) ? question.image || shared.image : question.image;
   const criteria = (lessons[question.group?.slug]?.criteria || []).map((line) => line.split("—")[0].trim());
@@ -231,7 +265,7 @@ async function describeQuestion(attempt, question, shared, key) {
   if (question.prompt) lines.push(`Question / directions:\n${question.prompt}`);
   if (question.words) lines.push(`Given words: ${question.words}`);
   if (key) lines.push(`Verified reference answer: ${key.answer}`);
-  lines.push(needsSample(question, key)
+  lines.push(forSample
     ? `Sample requested: ${SAMPLE_BRIEFS[question.type]}.`
     : "No sample requested: leave \"sample\" and \"sample_vi\" empty.");
 
@@ -254,7 +288,9 @@ async function describeQuestion(attempt, question, shared, key) {
     }
   }
 
-  if (!answered) {
+  if (forSample) {
+    // Chỉ có đề bài.
+  } else if (!answered) {
     parts.push({ text: `Question ${question.no} was NOT ANSWERED by the test taker.` });
   } else if (attempt.skill === "speaking") {
     const recording = await sw.readRecording(attempt.id, question.audioFile);
@@ -268,26 +304,26 @@ async function describeQuestion(attempt, question, shared, key) {
   }
 
   const size = parts.reduce((sum, part) => sum + (part.text ? part.text.length : part.inline_data.data.length), 0);
-  return { question, answered, sample: needsSample(question, key), parts, size };
+  return { question, answered, parts, size };
 }
 
-async function buildBatches(attempt) {
-  const questions = [...attempt.questions].sort((a, b) => a.no - b.no);
-  const keys = answerKeysFor(questions);
+function sharedInfoOf(questions) {
   const infoQuestions = questions.filter(isInfo);
-  const shared = {
+  return {
     image: infoQuestions.find((question) => question.image)?.image || "",
     info: infoQuestions.find((question) => question.info)?.info || "",
   };
+}
+
+async function buildBatches(attempt, selected, forSample) {
+  const questions = [...attempt.questions].sort((a, b) => a.no - b.no);
+  const keys = answerKeysFor(questions);
+  const shared = sharedInfoOf(questions);
 
   const batches = [];
   let size = 0;
-  for (const question of questions) {
-    const key = keys.get(question.no) || null;
-    // Câu bỏ trống mà cũng không cần bài mẫu thì chẳng có gì để hỏi AI.
-    if (!isAnswered(attempt, question) && !needsSample(question, key)) continue;
-
-    const item = await describeQuestion(attempt, question, shared, key);
+  for (const question of questions.filter(selected)) {
+    const item = await describeQuestion(attempt, question, shared, keys.get(question.no) || null, forSample);
     if (!batches.length || size + item.size > MAX_BATCH_CHARS) {
       batches.push([]);
       size = 0;
@@ -349,7 +385,9 @@ async function postToModel(cfg, model, body) {
   throw error;
 }
 
-function parseResult(data, batch) {
+const string = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+function parseJson(data) {
   const candidate = data?.candidates?.[0];
   const text = (candidate?.content?.parts || [])
     .filter((part) => !part.thought)
@@ -359,16 +397,30 @@ function parseResult(data, batch) {
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "");
 
-  let parsed;
   try {
-    parsed = JSON.parse(text);
+    return JSON.parse(text);
   } catch (error) {
     console.error("[sw-autograde] kết quả không phải JSON, finishReason:", candidate?.finishReason, "blockReason:", data?.promptFeedback?.blockReason);
     throw new GradingError("Máy chấm điểm trả về kết quả không đọc được. Bấm chấm lại.", { retryOtherModel: true });
   }
+}
 
+function parseSamples(data, batch) {
+  const parsed = parseJson(data);
   const rows = Array.isArray(parsed?.questions) ? parsed.questions : [];
-  const string = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+  const samples = {};
+  for (const { question } of batch) {
+    const row = rows.find((candidate) => Number(candidate?.no) === question.no);
+    const sample = string(row?.sample, 8000);
+    if (sample) samples[question.no] = { sample, sampleVi: string(row?.sample_vi, 10000) };
+  }
+  if (!Object.keys(samples).length) throw new GradingError("Máy chấm điểm không trả bài mẫu.", { retryOtherModel: true });
+  return { samples };
+}
+
+function parseResult(data, batch) {
+  const parsed = parseJson(data);
+  const rows = Array.isArray(parsed?.questions) ? parsed.questions : [];
   const questions = {};
   for (const item of batch) {
     const { no, task } = item.question;
@@ -382,16 +434,14 @@ function parseResult(data, batch) {
       feedback: item.answered ? string(row.feedback, 5000) : "",
       transcript: item.answered ? string(row?.transcript, 8000) : "",
       improved: item.answered ? string(row?.improved, 12000) : "",
-      sample: item.sample ? string(row?.sample, 8000) : "",
-      sampleVi: item.sample ? string(row?.sample_vi, 10000) : "",
     };
   }
   return { questions, overall: string(parsed?.overall, 5000) };
 }
 
-async function gradeBatch(cfg, attempt, batch) {
+async function askModels(cfg, attempt, batch, { prompt = SYSTEM_PROMPT, schema = RESPONSE_SCHEMA, parse = parseResult } = {}) {
   const body = {
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: prompt }] },
     contents: [{
       role: "user",
       parts: [
@@ -399,7 +449,7 @@ async function gradeBatch(cfg, attempt, batch) {
         ...batch.flatMap((item) => item.parts),
       ],
     }],
-    generationConfig: { responseMimeType: "application/json", responseJsonSchema: RESPONSE_SCHEMA },
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema },
   };
 
   let lastError = null;
@@ -412,18 +462,61 @@ async function gradeBatch(cfg, attempt, batch) {
         if (!error.schemaRejected) throw error;
         const plain = {
           ...body,
-          systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}\n\nReply with JSON only, matching this JSON Schema:\n${JSON.stringify(RESPONSE_SCHEMA)}` }] },
+          systemInstruction: { parts: [{ text: `${prompt}\n\nReply with JSON only, matching this JSON Schema:\n${JSON.stringify(schema)}` }] },
           generationConfig: { responseMimeType: "application/json" },
         };
         data = await postToModel(cfg, model, plain);
       }
-      return { ...parseResult(data, batch), model };
+      return { ...parse(data, batch), model };
     } catch (error) {
       if (!error.retryOtherModel) throw error;
       lastError = error;
     }
   }
   throw lastError;
+}
+
+/* ---------- Bài mẫu dùng chung ---------- */
+
+function sampleHash(question, shared) {
+  const info = isInfo(question);
+  return crypto.createHash("sha1").update(JSON.stringify([
+    question.type, question.text || "", question.prompt || "", question.words || "", question.audio || "",
+    (info ? question.info || shared.info : question.info) || "", (info ? question.image || shared.image : question.image) || "",
+  ])).digest("hex");
+}
+
+// Bài mẫu cho các câu của bài làm: lấy từ kho trước, câu nào chưa có thì xin một lần. Lỗi ở đây không được làm hỏng việc chấm.
+async function samplesFor(cfg, attempt) {
+  const shared = sharedInfoOf(attempt.questions);
+  const keys = answerKeysFor(attempt.questions);
+  const wanted = attempt.questions.filter((question) => needsSample(question, keys.get(question.no) || null));
+  const samples = {};
+  if (!wanted.length) return samples;
+
+  try {
+    const hashes = new Map(wanted.map((question) => [question.no, sampleHash(question, shared)]));
+    const [rows] = await db.query("SELECT hash, sample, sample_vi FROM sw_ai_samples WHERE hash IN (?)", [[...hashes.values()]]);
+    const cached = new Map(rows.map((row) => [row.hash, row]));
+    for (const question of wanted) {
+      const row = cached.get(hashes.get(question.no));
+      if (row) samples[question.no] = { sample: row.sample, sampleVi: row.sample_vi };
+    }
+
+    const missing = new Set(wanted.filter((question) => !samples[question.no]).map((question) => question.no));
+    if (!missing.size) return samples;
+
+    for (const batch of await buildBatches(attempt, (question) => missing.has(question.no), true)) {
+      const part = await askModels(cfg, attempt, batch, { prompt: SAMPLE_PROMPT, schema: SAMPLE_SCHEMA, parse: parseSamples });
+      for (const [no, item] of Object.entries(part.samples)) {
+        samples[no] = item;
+        await db.query("INSERT IGNORE INTO sw_ai_samples (hash, sample, sample_vi) VALUES (?, ?, ?)", [hashes.get(Number(no)), item.sample, item.sampleVi]);
+      }
+    }
+  } catch (error) {
+    console.error(`[sw-autograde] bài ${attempt.id}: chưa lấy được bài mẫu: ${error.message}`);
+  }
+  return samples;
 }
 
 /* ---------- Chạy và lưu ---------- */
@@ -464,7 +557,7 @@ async function saveResult(attempt, result) {
 
     const extras = { model: result.model, questions: {} };
     for (const [no, item] of Object.entries(result.questions)) {
-      extras.questions[no] = { transcript: item.transcript, improved: item.improved, sample: item.sample, sampleVi: item.sampleVi };
+      extras.questions[no] = { transcript: item.transcript, improved: item.improved, sample: item.sample || "", sampleVi: item.sampleVi || "" };
     }
     await connection.query(
       "UPDATE sw_ai_grading SET state = 'done', error = NULL, result_json = ?, finished_at = NOW() WHERE attempt_id = ?",
@@ -489,11 +582,16 @@ async function runJob(attemptId) {
   const cfg = config();
   const result = { questions: {}, overall: "", model: "" };
   const overall = [];
-  for (const batch of await buildBatches(attempt)) {
-    const part = await gradeBatch(cfg, attempt, batch);
+  const samplesPromise = samplesFor(cfg, attempt);
+  // Câu bỏ trống là 0 điểm, không cần hỏi AI; bài trắng hoàn toàn thì không tốn lượt chấm nào.
+  for (const batch of await buildBatches(attempt, (question) => isAnswered(attempt, question), false)) {
+    const part = await askModels(cfg, attempt, batch);
     Object.assign(result.questions, part.questions);
-    if (part.overall && batch.some((item) => item.answered)) overall.push(part.overall);
+    if (part.overall) overall.push(part.overall);
     result.model = part.model;
+  }
+  for (const [no, item] of Object.entries(await samplesPromise)) {
+    result.questions[no] = { score: 0, feedback: "", transcript: "", improved: "", ...result.questions[no], ...item };
   }
   const answered = attempt.questions.some((question) => isAnswered(attempt, question));
   result.overall = answered ? overall.join("\n\n") : "Bạn chưa trả lời câu nào trong bài này nên tất cả các câu được 0 điểm. Mở phần đáp án để xem bài mẫu rồi làm lại nhé.";
@@ -503,8 +601,25 @@ async function runJob(attemptId) {
 
 // Bài đang chấm trong tiến trình này. Server khởi động lại thì tập này rỗng và bài dở dang được phép chấm lại.
 const active = new Set();
-// Chấm lần lượt từng bài: gói miễn phí của Gemini giới hạn số request mỗi phút.
-let queue = Promise.resolve();
+// Chấm vài bài cùng lúc: đủ để một bài chậm không giữ chân cả lớp, vẫn ít để hợp với giới hạn của gói miễn phí.
+const MAX_PARALLEL = Math.max(1, Number.parseInt(process.env.SW_AI_PARALLEL, 10) || 3);
+const waiting = [];
+let working = 0;
+
+function enqueue(job) {
+  waiting.push(job);
+  pump();
+}
+
+function pump() {
+  while (working < MAX_PARALLEL && waiting.length) {
+    working += 1;
+    waiting.shift()().finally(() => {
+      working -= 1;
+      pump();
+    });
+  }
+}
 
 /**
  * Xếp bài đã nộp vào hàng chấm. Trả về ngay, không đợi chấm xong.
@@ -539,7 +654,7 @@ async function start(attempt, { staff = false } = {}) {
     throw error;
   }
 
-  queue = queue.then(async () => {
+  enqueue(async () => {
     try {
       await runJob(id);
     } catch (error) {

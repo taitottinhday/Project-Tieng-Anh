@@ -72,6 +72,12 @@ const partLabel = (group) => group.range;
     .td-rel a:hover{color:#2563eb}
     .td-rel a i{font-style:normal;color:#9db0cc;transition:transform .18s}
     .td-rel a:hover i{transform:translateX(3px);color:#2563eb}
+    .td-resume{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:22px;padding:16px 20px;border-radius:20px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12}
+    .td-resume div{flex:1;min-width:230px}
+    .td-resume b{display:block;color:#431407}
+    .td-resume span{display:block;margin-top:3px;font-size:.86rem;line-height:1.55}
+    .td-resume a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:linear-gradient(135deg,#ff7a59,#ff5d8f);color:#fff;font-weight:700;text-decoration:none;box-shadow:0 10px 22px rgba(255,93,143,.22)}
+    .td-resume a:hover{color:#fff;transform:translateY(-1px)}
     @media (max-width:1060px){.td-grid{grid-template-columns:1fr}.td-side{position:static}}
     @media (max-width:640px){
         .td-parts,.td-seg{grid-template-columns:1fr}
@@ -101,6 +107,16 @@ const partLabel = (group) => group.range;
                 <div class="td-stat"><b><%= test.questions.length %></b><span>câu hỏi</span></div>
             </div>
         </div>
+
+        <% if (unfinished) { %>
+            <div class="td-resume">
+                <div>
+                    <b>Bạn đang làm dở đề này</b>
+                    <span><%= unfinished.mode === 'exam' ? 'Thi đủ đề' : 'Luyện theo phần' %> · bắt đầu <%= new Date(unfinished.startedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) %> · đã làm <%= unfinished.answered %>/<%= unfinished.total %> câu. Bạn vẫn có thể bắt đầu bài mới ở bên dưới.</span>
+                </div>
+                <a href="<%= root %>/attempts/<%= unfinished.id %>/take">Làm tiếp →</a>
+            </div>
+        <% } %>
 
         <form class="td-grid" method="POST" action="<%= root %>/tests/<%= test.id %>/start" id="tdForm">
             <section class="td-card">

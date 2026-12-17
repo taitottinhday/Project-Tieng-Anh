@@ -16,6 +16,22 @@ const AUDIO_TYPES = {
 
 let schemaPromise = null;
 
+async function ensureColumn(name, definition) {
+  const [rows] = await db.query(
+    `SELECT 1 FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sw_attempts' AND COLUMN_NAME = ?`,
+    [name]
+  );
+  if (rows.length) return;
+  await db.query(`ALTER TABLE sw_attempts ADD COLUMN ${name} ${definition}`).catch((error) => {
+    if (error.code !== "ER_DUP_FIELDNAME") throw error;
+  });
+}
+
+function conflict(code, message) {
+  return Object.assign(new Error(message), { userFacing: true, status: 409, code });
+}
+
 function ensureSchema() {
   if (!schemaPromise) {
     schemaPromise = (async () => {
@@ -69,16 +85,10 @@ function ensureSchema() {
             ON DELETE CASCADE ON UPDATE CASCADE
         ) DEFAULT CHARSET=utf8mb4
       `);
-      // Thời gian học viên tự đặt khi luyện theo phần (phút); NULL là không giới hạn.
-      const [limitColumn] = await db.query(
-        `SELECT 1 FROM information_schema.COLUMNS
-         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sw_attempts' AND COLUMN_NAME = 'time_limit_min'`
-      );
-      if (!limitColumn.length) {
-        await db.query("ALTER TABLE sw_attempts ADD COLUMN time_limit_min SMALLINT UNSIGNED NULL").catch((error) => {
-          if (error.code !== "ER_DUP_FIELDNAME") throw error;
-        });
-      }
+      // time_limit_min: thời gian học viên tự đặt khi luyện theo phần (phút), NULL là không giới hạn.
+      // exam_state: giờ mở từng phần của bài thi Writing, giữ ở server để đổi máy hay xoá cache không được thêm giờ.
+      await ensureColumn("time_limit_min", "SMALLINT UNSIGNED NULL");
+      await ensureColumn("exam_state", "TEXT NULL");
       // attempt_id có giá trị: bản thu của học viên (riêng tư). NULL: ảnh và audio của đề do admin tải lên.
       await db.query(`
         CREATE TABLE IF NOT EXISTS sw_files (
@@ -195,18 +205,144 @@ function groupsForTest(test) {
   return GROUPS.filter((group) => slugs.has(group.slug));
 }
 
-async function createAttempt(userId, test, mode, selectedGroups, timeLimitMin = null) {
+async function insertAttempt(userId, { testId, title, skill, mode, timeLimitMin, questions }) {
+  const json = JSON.stringify(questions);
+  return withTransaction(async (connection) => {
+    // Khoá dòng của học viên để hai lần bấm "Bắt đầu" sát nhau xếp hàng, không đẻ ra hai bài.
+    await connection.query("SELECT id FROM users WHERE id = ? FOR UPDATE", [userId]);
+    const [blank] = await connection.query(
+      `SELECT a.id FROM sw_attempts a
+       WHERE a.user_id = ? AND a.test_id = ? AND a.mode = ? AND a.status = 'in_progress'
+         AND a.time_limit_min <=> ? AND a.questions_json = ? AND a.exam_state IS NULL
+         AND NOT EXISTS (SELECT 1 FROM sw_answers s WHERE s.attempt_id = a.id)
+       ORDER BY a.id DESC LIMIT 1`,
+      [userId, testId, mode, timeLimitMin, json]
+    );
+    if (blank[0]) {
+      await connection.query("UPDATE sw_attempts SET started_at = NOW() WHERE id = ?", [blank[0].id]);
+      return blank[0].id;
+    }
+
+    const [result] = await connection.query(
+      `INSERT INTO sw_attempts (user_id, test_id, test_title, skill, mode, time_limit_min, questions_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, testId, title, skill, mode, timeLimitMin, json]
+    );
+    return result.insertId;
+  });
+}
+
+function createAttempt(userId, test, mode, selectedGroups, timeLimitMin = null) {
   const available = groupsForTest(test).map((group) => group.slug);
   let chosen = available.filter((slug) => selectedGroups.includes(slug));
   if (!chosen.length) chosen = available;
 
-  const questions = test.questions.filter((question) => chosen.includes(TASKS[question.type]?.group));
-  const [result] = await db.query(
-    `INSERT INTO sw_attempts (user_id, test_id, test_title, skill, mode, time_limit_min, questions_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [userId, test.id, test.title, test.skill, mode === "practice" ? "practice" : "exam", timeLimitMin, JSON.stringify(questions)]
+  return insertAttempt(userId, {
+    testId: test.id,
+    title: test.title,
+    skill: test.skill,
+    mode: mode === "practice" ? "practice" : "exam",
+    timeLimitMin,
+    questions: test.questions.filter((question) => chosen.includes(TASKS[question.type]?.group)),
+  });
+}
+
+// Các câu nên luyện lại từ một bài đã chấm. Câu 8–10 dùng chung một bảng nên đi cùng nhau.
+function retryQuestions(attempt) {
+  if (attempt.status !== "graded") return [];
+  const weak = attempt.questions.filter((question) => question.score !== null && question.score < question.task.maxScore);
+  const isInfo = (question) => /^info_/.test(question.type);
+  const withInfoSet = weak.some(isInfo);
+  return attempt.questions.filter((question) => weak.includes(question) || (withInfoSet && isInfo(question)));
+}
+
+function createRetryAttempt(attempt) {
+  const questions = retryQuestions(attempt);
+  if (!questions.length) throw conflict("nothing_to_retry", "Bài này không có câu nào cần luyện lại.");
+
+  return insertAttempt(attempt.user_id, {
+    testId: attempt.test_id,
+    title: attempt.test_title,
+    skill: attempt.skill,
+    mode: "practice",
+    timeLimitMin: null,
+    questions: questions.map(({ no, type, text, prompt, info, words, image, audio, source }) => ({ no, type, text, prompt, info, words, image, audio, source })),
+  });
+}
+
+// Bài làm dở gần nhất của học viên ở một đề (bỏ qua bài mới bấm vào chưa làm gì).
+async function findUnfinished(userId, testId) {
+  const [rows] = await db.query(
+    `SELECT a.id, a.mode, a.started_at, a.questions_json,
+            (SELECT COUNT(*) FROM sw_answers s
+             WHERE s.attempt_id = a.id AND (s.audio_file IS NOT NULL OR TRIM(COALESCE(s.text_answer, '')) <> '')) AS answered
+     FROM sw_attempts a
+     WHERE a.user_id = ? AND a.test_id = ? AND a.status = 'in_progress'
+     ORDER BY a.id DESC LIMIT 20`,
+    [userId, testId]
   );
-  return result.insertId;
+  const row = rows.find((candidate) => Number(candidate.answered) > 0);
+  if (!row) return null;
+  return { id: row.id, mode: row.mode, startedAt: row.started_at, answered: Number(row.answered), total: parseQuestions(row.questions_json).length };
+}
+
+/* ---------- Giờ từng phần của bài thi Writing ---------- */
+
+// Bài viết gửi muộn vài giây vì mạng chậm vẫn được nhận.
+const SECTION_GRACE_MS = 20000;
+
+function writingSections(questions) {
+  const sections = [];
+  for (const question of [...questions].sort((a, b) => a.no - b.no)) {
+    const task = TASKS[question.type];
+    const last = sections[sections.length - 1];
+    if (last && task.sharedTimer && last.group === task.group) last.nos.push(question.no);
+    else sections.push({ key: question.no, group: task.group, ms: task.minutes * 60000, nos: [question.no] });
+  }
+  return sections;
+}
+
+function openedSections(value) {
+  try {
+    const parsed = JSON.parse(value || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+// key = null: trả về phần đang làm (chưa mở phần nào thì mở phần đầu). key = số câu đầu của phần: mở phần đó.
+function enterSection(attemptId, key = null) {
+  return withTransaction(async (connection) => {
+    const [rows] = await connection.query("SELECT questions_json, exam_state FROM sw_attempts WHERE id = ? FOR UPDATE", [attemptId]);
+    const sections = writingSections(parseQuestions(rows[0].questions_json));
+    const opened = openedSections(rows[0].exam_state);
+    const last = sections.reduce((found, section, index) => (opened[section.key] ? index : found), -1);
+
+    const target = key === null ? Math.max(last, 0) : sections.findIndex((section) => section.key === key);
+    if (target < 0 || (target !== last && target !== last + 1)) throw conflict("section_closed", "Các phần của bài thi phải làm theo thứ tự.");
+
+    const section = sections[target];
+    if (!opened[section.key]) {
+      opened[section.key] = Date.now();
+      await connection.query("UPDATE sw_attempts SET exam_state = ? WHERE id = ?", [JSON.stringify(opened), attemptId]);
+    }
+    return { key: section.key, remainingMs: Math.max(0, opened[section.key] + section.ms - Date.now()) };
+  });
+}
+
+// null nếu được phép lưu bài viết cho câu này; ngược lại là lý do bị từ chối.
+function writingLock(attempt, questionNo) {
+  if (attempt.mode !== "exam" || attempt.skill !== "writing") return null;
+  const sections = writingSections(attempt.questions);
+  const index = sections.findIndex((section) => section.nos.includes(questionNo));
+  const opened = openedSections(attempt.exam_state);
+  const startedAt = opened[sections[index].key];
+
+  if (!startedAt) return conflict("section_not_open", "Phần này chưa bắt đầu.");
+  if (sections.slice(index + 1).some((section) => opened[section.key])) return conflict("section_closed", "Bạn đã sang phần sau nên không sửa được phần này.");
+  if (Date.now() > startedAt + sections[index].ms + SECTION_GRACE_MS) return conflict("section_time_up", "Đã hết giờ phần này.");
+  return null;
 }
 
 async function getAttempt(attemptId) {
@@ -328,6 +464,16 @@ async function readFile(fileId, attemptId) {
   return { mime: files[0].mime, buffer: Buffer.concat(chunks.map((chunk) => chunk.data)) };
 }
 
+// Kiểu MIME do trình duyệt tự khai, nên xem thêm vài byte đầu có đúng là file âm thanh không.
+function looksLikeAudio(buffer) {
+  if (!buffer || buffer.length < 12) return false;
+  const tag = (start, end) => buffer.toString("latin1", start, end);
+  if (buffer.readUInt32BE(0) === 0x1a45dfa3) return true; // webm
+  if (tag(0, 4) === "OggS" || tag(4, 8) === "ftyp" || tag(0, 3) === "ID3") return true; // ogg, mp4, mp3 có thẻ
+  if (tag(0, 4) === "RIFF" && tag(8, 12) === "WAVE") return true;
+  return buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0; // mp3 không thẻ
+}
+
 // sw_answers.audio_file giữ id của bản thu trong sw_files.
 async function saveAudioAnswer(attempt, question, buffer, mime) {
   await withTransaction(async (connection) => {
@@ -335,6 +481,7 @@ async function saveAudioAnswer(attempt, question, buffer, mime) {
       "SELECT audio_file FROM sw_answers WHERE attempt_id = ? AND question_no = ? FOR UPDATE",
       [attempt.id, question.no]
     );
+    if (attempt.mode === "exam" && previous[0]?.audio_file) throw conflict("already_recorded", "Ở chế độ thi, mỗi câu chỉ thu âm một lần.");
     const fileId = await insertFile(connection, attempt.id, buffer, mime);
     await connection.query(
       `INSERT INTO sw_answers (attempt_id, question_no, audio_file, audio_mime) VALUES (?, ?, ?, ?)
@@ -372,13 +519,100 @@ async function deleteAttempt(attempt) {
   await db.query("DELETE FROM sw_attempts WHERE id = ?", [attempt.id]);
 }
 
+// Bài làm của một học viên, kèm điểm từng bài để hiện ở lịch sử, kho đề và phần tiến bộ.
 async function listUserAttempts(userId) {
   const [rows] = await db.query(
-    `SELECT id, test_title, skill, mode, status, grader_id, grader_name, started_at, submitted_at, graded_at
+    `SELECT id, test_id, test_title, skill, mode, status, grader_id, grader_name, questions_json, started_at, submitted_at, graded_at
      FROM sw_attempts WHERE user_id = ? ORDER BY id DESC LIMIT 200`,
     [userId]
   );
-  return rows;
+  if (!rows.length) return [];
+
+  const [answers] = await db.query(
+    `SELECT attempt_id, question_no, score,
+            (audio_file IS NOT NULL OR TRIM(COALESCE(text_answer, '')) <> '') AS answered
+     FROM sw_answers WHERE attempt_id IN (?)`,
+    [rows.map((row) => row.id)]
+  );
+  const byQuestion = new Map(answers.map((answer) => [`${answer.attempt_id}:${answer.question_no}`, answer]));
+
+  return rows.map(({ questions_json: json, ...row }) => {
+    const questions = parseQuestions(json).filter((question) => TASKS[question.type]).map((question) => {
+      const answer = byQuestion.get(`${row.id}:${question.no}`);
+      return {
+        task: TASKS[question.type],
+        answered: Boolean(Number(answer?.answered || 0)),
+        score: answer?.score === null || answer?.score === undefined ? null : Number(answer.score),
+      };
+    });
+    return {
+      ...row,
+      questions,
+      answered: questions.filter((question) => question.answered).length,
+      summary: summarizeAttempt({ status: row.status, skill: row.skill, questions }),
+    };
+  });
+}
+
+/**
+ * Tổng hợp tiến bộ từ danh sách bài của học viên (kết quả của listUserAttempts, mới nhất trước).
+ * Điểm từng dạng chỉ tính những câu đã làm, để phần chưa đụng tới không bị coi là phần yếu.
+ */
+function progressOf(attempts) {
+  return ["speaking", "writing"].map((skill) => {
+    // Bài nộp trắng không nói gì về trình độ nên không tính vào tiến bộ.
+    const graded = attempts.filter((attempt) => attempt.skill === skill && attempt.status === "graded" && attempt.answered > 0).reverse();
+    const totals = new Map();
+    for (const attempt of graded) {
+      for (const question of attempt.questions) {
+        if (!question.answered || question.score === null) continue;
+        const total = totals.get(question.task.group) || { score: 0, max: 0, count: 0 };
+        total.score += question.score;
+        total.max += question.task.maxScore;
+        total.count += 1;
+        totals.set(question.task.group, total);
+      }
+    }
+    const parts = GROUPS.filter((group) => group.skill === skill).map((group) => {
+      const total = totals.get(group.slug);
+      return {
+        slug: group.slug,
+        title: group.titleVi,
+        range: group.range,
+        count: total ? total.count : 0,
+        percent: total ? Math.round((total.score / total.max) * 100) : null,
+      };
+    });
+    const practised = parts.filter((part) => part.percent !== null);
+    const scores = graded
+      .filter((attempt) => attempt.summary.estimated !== null)
+      .map((attempt) => ({ id: attempt.id, title: attempt.test_title, score: attempt.summary.estimated, at: attempt.submitted_at || attempt.graded_at }));
+
+    return {
+      skill,
+      graded: graded.length,
+      parts,
+      weakest: practised.length > 1 ? practised.reduce((low, part) => (part.percent < low.percent ? part : low)) : null,
+      scores: scores.slice(-12),
+      best: scores.length ? Math.max(...scores.map((item) => item.score)) : null,
+    };
+  });
+}
+
+// Trạng thái từng đề với học viên này, cho các thẻ ở kho đề.
+function testStatusOf(attempts) {
+  const status = {};
+  for (const attempt of attempts) {
+    const entry = (status[attempt.test_id] ||= { done: 0, best: null, resumeId: null });
+    if (attempt.status === "in_progress") {
+      if (!entry.resumeId && attempt.answered > 0) entry.resumeId = attempt.id;
+      continue;
+    }
+    entry.done += 1;
+    const { estimated } = attempt.summary;
+    if (estimated !== null && attempt.answered > 0 && (entry.best === null || estimated > entry.best)) entry.best = estimated;
+  }
+  return status;
 }
 
 async function listAttemptsForGrading() {
@@ -462,6 +696,14 @@ async function deleteCustomTest(dbId) {
 module.exports = {
   AUDIO_TYPES,
   createAttempt,
+  createRetryAttempt,
+  enterSection,
+  findUnfinished,
+  looksLikeAudio,
+  progressOf,
+  retryQuestions,
+  testStatusOf,
+  writingLock,
   deleteAttempt,
   deleteCustomTest,
   ensureSchema,
