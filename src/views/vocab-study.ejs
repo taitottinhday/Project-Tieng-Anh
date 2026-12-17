@@ -30,6 +30,9 @@
     .vs-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:999px;border:0;background:#eff6ff;color:#1d4ed8;font-size:1.15rem;line-height:1;cursor:pointer}
     .vs-icon:hover{background:#dbeafe}
     .vs-icon.is-on{background:#fef3c7;color:#d97706}
+    .vs-audio{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
+    .vs-noaudio{margin:0;padding:11px 16px;border-radius:14px;background:#fff7ed;color:#9a3412;line-height:1.55;text-align:center}
+    .vs-fb-term{display:flex;align-items:center;justify-content:center;gap:10px}
     .vs-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:16px}
     .vs-controls .mid{display:flex;align-items:center;gap:10px}
     .vs-controls .count{min-width:70px;text-align:center;font-weight:800;color:#31506f}
@@ -108,6 +111,9 @@
         .vs-face{flex-direction:column;gap:16px;padding:58px 16px 20px;justify-content:safe center}
         .vs-face img{max-width:80%;max-height:150px}
         .vs-options{grid-template-columns:1fr}
+        .vs-audio{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .vs-audio .sw-btn,.vs-audio .vs-chip{min-width:0;padding-left:8px;padding-right:8px}
+        .vs-audio .vs-noaudio{grid-column:1/-1}
         .vs-controls{grid-template-columns:1fr}
         .vs-controls .mid,.vs-controls .right{justify-content:center}
         .vs-form{flex-direction:column}
@@ -196,16 +202,88 @@
         return node;
     };
 
-    function say(text, rate = 0.95) {
+    // Phần tiếng Anh cần đọc: bỏ phiên âm, từ loại, "+ N"; "sb" đọc là somebody; "a = b" là hai cách nói.
+    const IPA = /(^|[\s(])(?:\/[^/\s](?:[^/]*[^/\s])?\/|\[[^\]]+\])(?=$|[\s)=,.;~])/g;
+    const POS_ONLY = /^(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|det|phr|phrv|phrase|phrasal|idiom|num|noun|verb|adjective|adverb|np|vp)$/i;
+    function spokenVariants(term) {
+        const text = term.normalize('NFC').split('≠')[0]
+            .replace(IPA, '$1 ')
+            .replace(/\(([^()]*)\)/g, (whole, inside) => {
+                const parts = inside.split(/[\s,./&+;-]+/).filter(Boolean);
+                const english = /^[a-z' ,-]+$/i.test(inside.trim()) && !parts.every((part) => POS_ONLY.test(part));
+                return english ? ` ${inside} ` : ' ';
+            })
+            .replace(/\+\s*to\s+v(?:-?ing)?\b/gi, ' to ')
+            .replace(/\+\s*(?:v-?ing|n|v|adj|o|s)\b/gi, ' ')
+            .replace(/\+/g, ' ')
+            .replace(/(^|[^\p{L}])(?:sb|smb|s\.o\.?)(?=$|[^\p{L}])/giu, '$1somebody')
+            .replace(/(^|[^\p{L}])(?:sth|smt|s\.t\.?)(?=$|[^\p{L}])/giu, '$1something');
+        const variants = text.split(/[=~]/)
+            .map((part) => part.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim())
+            .filter((part) => /[a-z]/i.test(part));
+        return variants.length ? variants : [term];
+    }
+
+    const remembered = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+    const remember = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    const prefs = {
+        accent: remembered('vocab-accent') === 'en-GB' ? 'en-GB' : 'en-US',
+        auto: remembered('vocab-auto-read') !== 'off',
+    };
+    // Mỗi máy có vài giọng tiếng Anh, giọng đứng đầu danh sách thường là giọng máy cũ: chọn giọng tự nhiên nhất.
+    function bestVoice(accent) {
+        const score = (voice) => {
+            let points = voice.lang.replace('_', '-').toLowerCase() === accent.toLowerCase() ? 100 : 0;
+            if (/natural|neural|premium|enhanced|siri/i.test(voice.name)) points += 30;
+            else if (/google/i.test(voice.name)) points += 20;
+            else if (/samantha|daniel|karen|moira|serena/i.test(voice.name)) points += 10;
+            if (/albert|bad news|bahh|bells|boing|bubbles|cellos|wobble|good news|jester|organ|superstar|trinoids|whisper|zarvox|fred|junior|ralph|grandma|grandpa/i.test(voice.name)) points -= 60;
+            return points;
+        };
+        return speechSynthesis.getVoices().filter((voice) => /^en/i.test(voice.lang)).sort((a, b) => score(b) - score(a))[0] || null;
+    }
+    if (canSpeak) speechSynthesis.getVoices(); // Chrome nạp danh sách giọng ở lần hỏi đầu.
+
+    function say(term, rate = 0.95) {
         if (!canSpeak) return;
         speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text.replace(/\([^)]*\)/g, ' ').replace(/\//g, ', '));
-        utterance.lang = 'en-US';
+        const utterance = new SpeechSynthesisUtterance(spokenVariants(term).join(', ').replace(/\//g, ', '));
+        utterance.lang = prefs.accent;
         utterance.rate = rate;
-        const voices = speechSynthesis.getVoices();
-        const voice = voices.find((v) => /^en[-_]US/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+        const voice = bestVoice(prefs.accent);
         if (voice) utterance.voice = voice;
         speechSynthesis.speak(utterance);
+    }
+    const autoSay = (term) => { if (prefs.auto) say(term); };
+    function audioBar(word) {
+        const bar = el('div', 'vs-audio');
+        if (!canSpeak) {
+            bar.append(el('p', 'vs-noaudio', 'Trình duyệt này chưa phát được giọng đọc mẫu. Nếu bạn mở web từ Zalo hoặc Messenger, hãy mở lại bằng Chrome hoặc Safari.'));
+            return bar;
+        }
+        const add = (cls, label, onClick) => {
+            const node = button(cls, '', () => {
+                node.blur(); // để phím Space vẫn là lật thẻ
+                onClick();
+                node.textContent = label();
+            });
+            node.textContent = label();
+            bar.append(node);
+            return node;
+        };
+        add('sw-btn sw-btn-primary', () => '🔊 Nghe đọc mẫu', () => say(word.term));
+        add('sw-btn sw-btn-secondary', () => '🐢 Đọc chậm', () => say(word.term, 0.6));
+        add('vs-chip', () => (prefs.accent === 'en-GB' ? 'Giọng Anh - Anh' : 'Giọng Anh - Mỹ'), () => {
+            prefs.accent = prefs.accent === 'en-GB' ? 'en-US' : 'en-GB';
+            remember('vocab-accent', prefs.accent);
+            say(word.term);
+        });
+        add('vs-chip', () => (prefs.auto ? 'Tự đọc: Bật' : 'Tự đọc: Tắt'), () => {
+            prefs.auto = !prefs.auto;
+            remember('vocab-auto-read', prefs.auto ? 'on' : 'off');
+            if (!prefs.auto) speechSynthesis.cancel();
+        });
+        return bar;
     }
     const speakButton = (word) => {
         if (!canSpeak) return null;
@@ -270,7 +348,9 @@
         const answer = norm(typed).replace(/^to /, '');
         if (!answer) return false;
         const bare = word.term.replace(/\([^)]*\)/g, ' ');
-        return [word.term, bare, ...bare.split(/[/,;]/)].some((variant) => norm(variant).replace(/^to /, '') === answer);
+        const spoken = spokenVariants(word.term);
+        return [word.term, bare, ...bare.split(/[/,;]/), ...spoken, ...spoken.flatMap((variant) => variant.split(/[/,;]/))]
+            .some((variant) => norm(variant).replace(/^to /, '') === answer);
     }
     function choices(word, field) {
         const seen = new Set([norm(word[field])]);
@@ -323,7 +403,11 @@
         const box = el('div', `vs-feedback ${ok ? 'is-right' : 'is-wrong'}`);
         box.setAttribute('role', 'status');
         box.append(el('div', '', ok ? 'Đúng rồi!' : 'Đáp án đúng là'));
-        box.append(el('strong', '', word.term));
+        const term = el('div', 'vs-fb-term');
+        term.append(el('strong', '', word.term));
+        const speak = speakButton(word);
+        if (speak) term.append(speak);
+        box.append(term);
         box.append(el('div', '', [meta(word), word.meaning].filter(Boolean).join(' · ')));
         const go = button('sw-btn sw-btn-primary', 'Tiếp tục', next);
         go.dataset.next = '';
@@ -364,6 +448,7 @@
             if (index >= order.length) return summary();
             flipped = false;
             render();
+            if (!vietnameseFirst) autoSay(order[index].term);
         }
         function mark(correct) {
             const word = order[index];
@@ -392,6 +477,7 @@
         function flip() {
             flipped = !flipped;
             stage.querySelector('.vs-card').classList.toggle('is-flipped', flipped);
+            if (flipped && vietnameseFirst) autoSay(order[index].term);
         }
         function render() {
             const word = order[index];
@@ -425,13 +511,13 @@
             next.setAttribute('aria-label', 'Thẻ sau');
             mid.append(prev, el('span', 'count', `${index + 1} / ${order.length}`), next);
             const right = el('div', 'right');
-            right.append(button('vs-chip', '🔀 Trộn thẻ', () => { order = shuffle(order); index = 0; flipped = false; render(); }));
+            right.append(button('vs-chip', '🔀 Trộn thẻ', () => { order = shuffle(order); index = 0; flipped = false; render(); if (!vietnameseFirst) autoSay(order[0].term); }));
             controls.append(side, mid, right);
 
             const know = el('div', 'vs-know');
             know.append(button('sw-btn vs-btn-no', '✕ Chưa thuộc', () => mark(false)), button('sw-btn vs-btn-yes', '✓ Đã thuộc', () => mark(true)));
 
-            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, controls, know,
+            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, audioBar(word), controls, know,
                 el('div', 'vs-keys', 'Phím tắt: Space lật thẻ · ← → chuyển thẻ · 1 chưa thuộc · 2 đã thuộc · S nghe'));
             keyHandler = (event) => {
                 if (event.code === 'Space') { event.preventDefault(); flip(); }
@@ -496,7 +582,7 @@
                     queue.splice(Math.min(queue.length, 2), 0, item);
                 }
                 panel.append(feedback(ok, word, step));
-                if (ok) say(word.term);
+                autoSay(word.term);
             }
 
             if (!item.typing) {
@@ -539,6 +625,7 @@
                 requestAnimationFrame(() => input.focus({ preventScroll: true }));
             }
             stage.replaceChildren(panel);
+            if (!item.typing) autoSay(word.term);
         }
         step();
     }
@@ -632,6 +719,7 @@
         tiles.forEach((tile) => {
             const node = button('vs-tile', tile.word[tile.side], () => {
                 if (locked || node.classList.contains('is-done')) return;
+                if (tile.side === 'term') autoSay(tile.word.term);
                 if (!started) { started = Date.now(); timer = setInterval(show, 100); }
                 if (!picked) { picked = { tile, node }; node.classList.add('is-picked'); return; }
                 if (picked.node === node) { node.classList.remove('is-picked'); picked = null; return; }
