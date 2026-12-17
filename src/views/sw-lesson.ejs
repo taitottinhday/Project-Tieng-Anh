@@ -28,6 +28,60 @@
             </div>
         </section>
 
+        <% if (templates) { %>
+            <section class="sw-section" id="mau-cau">
+                <div class="sw-section-head">
+                    <div>
+                        <h2><%= templates.heading %></h2>
+                        <p><%= templates.note %></p>
+                    </div>
+                </div>
+                <div class="sw-card sw-tpl">
+                    <% templates.frames.forEach((item) => { %>
+                        <div class="sw-tpl-row">
+                            <span class="sw-tpl-label"><%= item.label %></span>
+                            <div class="sw-tpl-text">
+                                <p class="sw-tpl-en" lang="en"><%= item.en %></p>
+                                <p class="sw-tpl-vi"><%= item.vi %></p>
+                            </div>
+                            <button type="button" class="sw-tpl-say" hidden data-say="<%= item.en %>" aria-label="Nghe: <%= item.en %>">🔊 Nghe</button>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+            <style>
+                .sw-tpl{gap:0;padding:8px 22px}
+                .sw-tpl-row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0}
+                .sw-tpl-row + .sw-tpl-row{border-top:1px solid #eef2f7}
+                .sw-tpl-label{color:#1d4ed8;font-size:.84rem;font-weight:800}
+                .sw-tpl-text{display:grid;gap:4px;min-width:0}
+                .sw-card .sw-tpl-en{color:#102a43;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+                .sw-card .sw-tpl-vi{font-size:.9rem;line-height:1.6}
+                .sw-tpl-say{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(37,99,235,.22);background:#fff;color:#1d4ed8;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
+                .sw-tpl-say:hover{background:#eff6ff}
+                @media (max-width:680px){
+                    .sw-tpl{padding:4px 16px}
+                    .sw-tpl-row{grid-template-columns:minmax(0,1fr);gap:8px}
+                    .sw-tpl-say{justify-self:start}
+                }
+            </style>
+            <script>
+            (() => {
+                if (!('speechSynthesis' in window)) return;
+                document.querySelectorAll('.sw-tpl-say').forEach((button) => {
+                    button.hidden = false;
+                    button.addEventListener('click', () => {
+                        speechSynthesis.cancel();
+                        const utterance = new SpeechSynthesisUtterance(button.dataset.say.replace(/_{2,}(ing)?/g, '...'));
+                        utterance.lang = 'en-US';
+                        utterance.rate = 0.9;
+                        speechSynthesis.speak(utterance);
+                    });
+                });
+            })();
+            </script>
+        <% } %>
+
         <section class="sw-section">
             <div class="sw-section-head"><h2>Giám khảo chấm những gì</h2></div>
             <div class="sw-card">

@@ -14,6 +14,7 @@ const path = require("path");
 const db = require("../models/db");
 const sw = require("./toeicSwService");
 const lessons = require("../data/sw/lessons");
+const rubric = require("../data/sw/criteria");
 const { answerKeysFor } = require("./toeicSwReviewService");
 const { createStudentNotification } = require("./studentNotificationService");
 
@@ -168,6 +169,7 @@ Output fields, for every question listed:
 - "improved": in English, the learner's own answer with the mistakes corrected and their ideas kept. Empty string if the question was not answered, if it is a read-aloud question, or if nothing needs correcting.
 - "sample": only when the question asks for a sample, a model answer in English that would receive the maximum score, in the requested length. Otherwise empty string.
 - "sample_vi": a natural Vietnamese translation of "sample". Empty string when "sample" is empty.
+- "skills": for an answered question, rate each criterion that the question asks you to rate, as an integer: 1 = very weak, 2 = weak, 3 = acceptable, 4 = good, 5 = excellent. "cohesion" means organisation and linking of ideas; "content" means relevance and completeness. Rate only what this response shows, consistent with the score you gave, and judge pronunciation and intonation from the recording only. Use 0 for every criterion the question does not ask for, and for a question marked as not answered.
 Also output "overall": in Vietnamese, plain text, 3 to 5 sentences on the learner's strengths, main weaknesses and what to practise next, based only on the answered questions.`;
 
 const SAMPLE_PROMPT = `You write model answers for TOEIC Speaking and Writing practice questions, for a Vietnamese learning website.
@@ -206,8 +208,13 @@ const RESPONSE_SCHEMA = {
           improved: { type: "string" },
           sample: { type: "string" },
           sample_vi: { type: "string" },
+          skills: {
+            type: "object",
+            properties: Object.fromEntries(rubric.KEYS.map((key) => [key, { type: "integer" }])),
+            required: rubric.KEYS,
+          },
         },
-        required: ["no", "score", "transcript", "feedback", "improved", "sample", "sample_vi"],
+        required: ["no", "score", "transcript", "feedback", "improved", "sample", "sample_vi", "skills"],
       },
     },
     overall: { type: "string" },
@@ -265,6 +272,7 @@ async function describeQuestion(attempt, question, shared, key, forSample = fals
   if (question.prompt) lines.push(`Question / directions:\n${question.prompt}`);
   if (question.words) lines.push(`Given words: ${question.words}`);
   if (key) lines.push(`Verified reference answer: ${key.answer}`);
+  if (answered) lines.push(`Rate these criteria in "skills": ${rubric.BY_TYPE[question.type].join(", ")}.`);
   lines.push(forSample
     ? `Sample requested: ${SAMPLE_BRIEFS[question.type]}.`
     : "No sample requested: leave \"sample\" and \"sample_vi\" empty.");
@@ -434,6 +442,8 @@ function parseResult(data, batch) {
       feedback: item.answered ? string(row.feedback, 5000) : "",
       transcript: item.answered ? string(row?.transcript, 8000) : "",
       improved: item.answered ? string(row?.improved, 12000) : "",
+      // Phần phụ: thiếu hoặc sai dạng thì bỏ, không làm hỏng việc chấm điểm.
+      skills: item.answered ? rubric.cleanRatings(item.question.type, row?.skills) : null,
     };
   }
   return { questions, overall: string(parsed?.overall, 5000) };
@@ -558,6 +568,7 @@ async function saveResult(attempt, result) {
     const extras = { model: result.model, questions: {} };
     for (const [no, item] of Object.entries(result.questions)) {
       extras.questions[no] = { transcript: item.transcript, improved: item.improved, sample: item.sample || "", sampleVi: item.sampleVi || "" };
+      if (item.skills) extras.questions[no].skills = item.skills;
     }
     await connection.query(
       "UPDATE sw_ai_grading SET state = 'done', error = NULL, result_json = ?, finished_at = NOW() WHERE attempt_id = ?",

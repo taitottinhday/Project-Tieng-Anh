@@ -143,6 +143,38 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
   .swrr-mini-btn:hover { background: #eff6ff; }
   .swrr-key-legend { font-size: 0.82rem; color: #5d6e84; }
 
+  .swrr-skills { display: grid; gap: 10px; }
+  .swrr-skill {
+    display: grid; grid-template-columns: minmax(0, 1fr) 88px 30px; gap: 10px; align-items: center;
+    font-size: 0.9rem; --tone: #2f78ed;
+  }
+  .swrr-skill--good { --tone: #16a34a; }
+  .swrr-skill--mid { --tone: #d97706; }
+  .swrr-skill--weak { --tone: #ef4444; }
+  .swrr-skill i { height: 8px; border-radius: 999px; background: #e8eef9; overflow: hidden; }
+  .swrr-skill b { display: block; height: 100%; border-radius: 999px; background: var(--tone); }
+  .swrr-skill em { font-style: normal; font-weight: 700; text-align: right; color: #5d6e84; font-size: 0.82rem; }
+
+  .swrr-read-sum { font-weight: 700; color: #132238; }
+  .swrr-miss {
+    display: inline; margin: 0; padding: 0 2px; border: 0; border-radius: 5px;
+    background: #fde68a; color: #713f12; font: inherit; line-height: inherit;
+    text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px;
+  }
+  button.swrr-miss { cursor: pointer; }
+  button.swrr-miss:hover { background: #fcd34d; }
+
+  .swrr-shadow > p { margin: 10px 0 0; }
+  .swrr-sent-list { display: grid; gap: 10px; margin-top: 12px; }
+  .swrr-sent {
+    display: grid; gap: 8px; padding: 12px; border-radius: 16px;
+    background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08);
+  }
+  .swrr-sent p { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
+  .swrr-sent-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swrr-mini-btn.is-rec { background: #e11d48; border-color: #e11d48; color: #ffffff; }
+  .swrr-shadow .swrr-note { margin-top: 10px; }
+
   @media (max-width: 980px) {
     .swrr-head { display: none; }
     .swrr-row {
@@ -217,10 +249,12 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
             <audio controls preload="none" src="<%= item.audioUrl %>"></audio>
           </div>
         <% } %>
-        <% if (item.context) { %>
-          <div class="swrr-card">
+        <% if (item.context) { const compare = item.type === 'read_aloud' && item.transcript; %>
+          <div class="swrr-card"<% if (compare) { %> data-swrr-read data-heard="<%= item.transcript %>"<% } %>>
             <strong class="swrr-section-title"><%= item.contextTitle %></strong>
-            <div class="swrr-text"><%= item.context %></div>
+            <% if (compare) { %><div class="swrr-read-sum" hidden data-swrr-read-sum></div><% } %>
+            <div class="swrr-text" data-swrr-read-text><%= item.context %></div>
+            <% if (compare) { %><div class="swrr-muted" hidden data-swrr-read-legend>Từ tô vàng là từ AI không nghe thấy hoặc nghe thành từ khác, bấm vào từ để nghe cách đọc. AI cũng có lúc nghe nhầm, nhất là tên riêng và con số.</div><% } %>
           </div>
         <% } %>
         <% if (item.imageUrl) { %>
@@ -229,7 +263,7 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
         <div class="swrr-card swrr-card--answer">
           <strong class="swrr-section-title"><%= ownerLabel %></strong>
           <% if (item.recordingUrl) { %>
-            <audio controls preload="none" src="<%= item.recordingUrl %>"></audio>
+            <audio controls preload="metadata" data-swrr-recording src="<%= item.recordingUrl %>"></audio>
             <% if (item.transcript) { %>
               <div class="swrr-muted"><strong>AI nghe được:</strong> <span class="swrr-text"><%= item.transcript %></span></div>
             <% } %>
@@ -240,6 +274,14 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
             <em>Chưa trả lời câu này.</em>
           <% } %>
         </div>
+        <% if (isSpeaking && item.shadowText) { %>
+          <details class="swrr-card swrr-shadow" data-swrr-shadow data-text="<%= item.shadowText %>">
+            <summary>🎧 Luyện nói theo <%= item.type === 'read_aloud' ? 'đoạn văn' : 'đáp án mẫu' %></summary>
+            <p class="swrr-muted">Nghe từng câu, thu giọng nói lại rồi nghe lại để so với mẫu. Bản thu chỉ nằm trên máy này: không gửi đi đâu và không tính điểm.</p>
+            <div class="swrr-sent-list" data-swrr-shadow-list></div>
+            <div class="swrr-note" hidden data-swrr-shadow-error></div>
+          </details>
+        <% } %>
       </div>
 
       <div class="swrr-detail-col">
@@ -261,6 +303,20 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
           <div class="swrr-card swrr-card--feedback">
             <strong class="swrr-section-title"><%= feedbackLabel %></strong>
             <div class="swrr-text"><%= item.feedback %></div>
+          </div>
+        <% } %>
+        <% if (item.skills.length) { %>
+          <div class="swrr-card">
+            <strong class="swrr-section-title">Theo từng tiêu chí</strong>
+            <div class="swrr-skills">
+              <% item.skills.forEach((skill) => { %>
+                <div class="swrr-skill swrr-skill--<%= skill.level %>">
+                  <span><%= skill.name %></span>
+                  <i aria-hidden="true"><b style="width:<%= skill.value * 20 %>%"></b></i>
+                  <em><%= skill.value %>/5</em>
+                </div>
+              <% }) %>
+            </div>
           </div>
         <% } %>
         <% if (item.improved) { const original = isSpeaking ? item.transcript : item.answerText; %>
@@ -452,11 +508,232 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
       draw(diff.kept >= 0.4);
     };
 
+    const say = (text, rate) => {
+      hush();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = rate;
+      speechSynthesis.speak(utterance);
+    };
+
+    // Bản thu webm của Chrome không ghi độ dài: nhảy tới cuối một lần để trình duyệt tự tính, thanh phát mới tua được.
+    const fixDuration = (player) => {
+      player.addEventListener('loadedmetadata', () => {
+        if (player.duration !== Infinity) return;
+        const settle = () => {
+          if (player.duration === Infinity) return;
+          player.removeEventListener('durationchange', settle);
+          player.currentTime = 0;
+        };
+        player.addEventListener('durationchange', settle);
+        player.currentTime = 1e101;
+      }, { once: true });
+    };
+
+    // Câu đọc to: tô những từ của đoạn văn mà bản chép lời không có.
+    const WORD = /[\p{L}\p{N}]+(?:['’.][\p{L}\p{N}]+)*/gu;
+    const wordKey = (word) => word.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const setupRead = (card) => {
+      const box = card.querySelector('[data-swrr-read-text]');
+      const text = box.textContent;
+      const words = Array.from(text.matchAll(WORD));
+      const heard = (card.dataset.heard.match(WORD) || []).map(wordKey);
+      if (!words.length || !heard.length || words.length * heard.length > 1500000) return;
+
+      const want = words.map((match) => wordKey(match[0]));
+      const width = heard.length + 1;
+      const table = new Uint16Array((want.length + 1) * width);
+      for (let i = want.length - 1; i >= 0; i -= 1) {
+        for (let j = heard.length - 1; j >= 0; j -= 1) {
+          table[i * width + j] = want[i] === heard[j]
+            ? table[(i + 1) * width + j + 1] + 1
+            : Math.max(table[(i + 1) * width + j], table[i * width + j + 1]);
+        }
+      }
+      const matched = new Set();
+      for (let i = 0, j = 0; i < want.length && j < heard.length;) {
+        if (want[i] === heard[j]) { matched.add(i); i += 1; j += 1; }
+        else if (table[(i + 1) * width + j] >= table[i * width + j + 1]) i += 1;
+        else j += 1;
+      }
+
+      const sum = card.querySelector('[data-swrr-read-sum]');
+      sum.hidden = false;
+      if (matched.size < want.length * 0.3) {
+        sum.textContent = 'Bản thu gần như không khớp với đoạn văn này. Nghe lại bản thu rồi thử đọc lại cả đoạn.';
+        return;
+      }
+      const missed = want.length - matched.size;
+      if (!missed) {
+        sum.textContent = `AI nghe khớp cả ${want.length} từ của đoạn.`;
+        return;
+      }
+      sum.textContent = `AI nghe khớp ${matched.size}/${want.length} từ, còn ${missed} từ nên xem lại.`;
+      const nodes = [];
+      let at = 0;
+      words.forEach((match, index) => {
+        if (matched.has(index)) return;
+        nodes.push(document.createTextNode(text.slice(at, match.index)));
+        const word = document.createElement(canSpeak ? 'button' : 'span');
+        if (canSpeak) {
+          word.type = 'button';
+          word.addEventListener('click', () => { stopTake(); stopMine(); say(match[0], 0.8); });
+        }
+        word.className = 'swrr-miss';
+        word.textContent = match[0];
+        nodes.push(word);
+        at = match.index + match[0].length;
+      });
+      nodes.push(document.createTextNode(text.slice(at)));
+      box.replaceChildren(...nodes);
+      card.querySelector('[data-swrr-read-legend]').hidden = false;
+    };
+
+    // Luyện nói theo: nghe từng câu mẫu, thu giọng mình, nghe lại. Không gửi gì lên server.
+    const canRecord = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    const takes = new Set();
+    let take = null;
+    let asking = false;
+    let mine = null;
+
+    const stopMine = () => {
+      if (mine) mine.pause();
+      mine = null;
+    };
+    const stopTake = () => {
+      if (!take) return;
+      clearTimeout(take.timer);
+      if (take.recorder.state !== 'inactive') take.recorder.stop();
+      take = null;
+    };
+    const quiet = () => {
+      hush();
+      stopMine();
+      stopTake();
+      takes.forEach((url) => URL.revokeObjectURL(url));
+      takes.clear();
+    };
+
+    const sentencesOf = (text) => {
+      const raw = window.Intl && Intl.Segmenter
+        ? Array.from(new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text), (part) => part.segment)
+        : text.match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g) || [text];
+      const out = [];
+      let carry = '';
+      raw.forEach((piece) => {
+        const line = (carry + piece).replace(/\s+/g, ' ');
+        if (line.trim().split(' ').length < 3) { carry = line; return; }
+        carry = '';
+        out.push(line.trim());
+      });
+      if (carry.trim()) {
+        if (out.length) out[out.length - 1] += ' ' + carry.trim(); else out.push(carry.trim());
+      }
+      return out;
+    };
+
+    const miniButton = (label, onClick) => {
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = 'swrr-mini-btn';
+      node.textContent = label;
+      node.addEventListener('click', onClick);
+      return node;
+    };
+
+    const recordLine = async (rec, play, card) => {
+      if (asking) return;
+      const stoppingThis = take && take.button === rec;
+      stopTake();
+      if (stoppingThis) return;
+      hush();
+      stopMine();
+      body.querySelectorAll('audio').forEach((player) => player.pause());
+      const note = card.querySelector('[data-swrr-shadow-error]');
+      note.hidden = true;
+
+      let stream;
+      asking = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        note.textContent = error && error.name === 'NotFoundError'
+          ? 'Không tìm thấy micro nào trên máy này.'
+          : 'Chưa dùng được micro. Hãy cho phép trang web dùng micro (biểu tượng ổ khoá cạnh thanh địa chỉ) rồi thử lại.';
+        note.hidden = false;
+        return;
+      } finally {
+        asking = false;
+      }
+      // Trong lúc chờ cấp quyền, có thể cửa sổ đã đóng hoặc đã sang câu khác.
+      if (!rec.isConnected || modal.hidden) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const recorder = new MediaRecorder(stream);
+      const chunks = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        rec.classList.remove('is-rec');
+        rec.textContent = chunks.length || play.dataset.url ? '🎙 Thu lại' : '🎙 Thu giọng tôi';
+        if (!chunks.length || !rec.isConnected) return;
+        if (play.dataset.url) {
+          URL.revokeObjectURL(play.dataset.url);
+          takes.delete(play.dataset.url);
+        }
+        play.dataset.url = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
+        takes.add(play.dataset.url);
+        play.hidden = false;
+      };
+      recorder.start();
+      rec.classList.add('is-rec');
+      rec.textContent = '■ Dừng thu';
+      take = { recorder, button: rec, timer: setTimeout(stopTake, 30000) };
+    };
+
+    const setupShadow = (card) => {
+      const list = card.querySelector('[data-swrr-shadow-list]');
+      if (!canSpeak && !canRecord) { card.hidden = true; return; }
+      sentencesOf(card.dataset.text).forEach((sentence) => {
+        const row = document.createElement('div');
+        row.className = 'swrr-sent';
+        const line = document.createElement('p');
+        line.textContent = sentence;
+        const tools = document.createElement('div');
+        tools.className = 'swrr-sent-tools';
+        if (canSpeak) {
+          tools.append(
+            miniButton('🔊 Nghe', () => { stopTake(); stopMine(); say(sentence, 0.95); }),
+            miniButton('🐢 Nghe chậm', () => { stopTake(); stopMine(); say(sentence, 0.7); })
+          );
+        }
+        if (canRecord) {
+          const play = miniButton('▶ Nghe lại tôi', () => {
+            hush();
+            stopTake();
+            stopMine();
+            mine = new Audio(play.dataset.url);
+            mine.play().catch(() => {});
+          });
+          play.hidden = true;
+          const rec = miniButton('🎙 Thu giọng tôi', () => recordLine(rec, play, card));
+          tools.append(rec, play);
+        }
+        row.append(line, tools);
+        list.append(row);
+      });
+    };
+
     const show = (index) => {
       if (index < 0 || index >= templates.length) return;
       current = index;
-      hush();
+      quiet();
       body.replaceChildren(templates[index].content.cloneNode(true));
+      body.querySelectorAll('[data-swrr-recording]').forEach(fixDuration);
+      body.querySelectorAll('[data-swrr-read]').forEach(setupRead);
+      body.querySelectorAll('[data-swrr-shadow]').forEach(setupShadow);
       body.querySelectorAll('[data-swrr-diff]').forEach(setupDiff);
       body.querySelectorAll('[data-swrr-speak]').forEach((button) => {
         button.hidden = !canSpeak;
@@ -471,7 +748,7 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
     };
 
     const close = () => {
-      hush();
+      quiet();
       modal.hidden = true;
       body.replaceChildren();
       document.body.style.overflow = '';

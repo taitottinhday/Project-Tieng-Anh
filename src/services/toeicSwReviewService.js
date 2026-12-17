@@ -4,6 +4,7 @@
 const crypto = require("crypto");
 const { GROUPS } = require("../data/sw/catalog");
 const lessons = require("../data/sw/lessons");
+const rubric = require("../data/sw/criteria");
 // Đáp án câu 8–10, suy trực tiếp từ bảng thông tin của từng đề. Các dạng câu khác là câu mở, không có đáp án duy nhất.
 const answerKeys = require("../data/sw/answerKeys.json");
 
@@ -75,6 +76,8 @@ function contextTitleOf(question) {
 function buildReview(attempt, { assetBase = "", root = "", ai = null } = {}) {
   const graded = attempt.status === "graded";
   const speaking = attempt.skill === "speaking";
+  // Điểm tiêu chí chỉ đúng với lần chấm của AI: giáo viên đã chấm lại thì không hiện nữa.
+  const rated = graded && Boolean(ai?.autoGraded);
   const skillGroups = GROUPS.filter((group) => group.skill === attempt.skill);
 
   const questions = [...attempt.questions].sort((a, b) => a.no - b.no);
@@ -125,6 +128,8 @@ function buildReview(attempt, { assetBase = "", root = "", ai = null } = {}) {
         improved: answered ? fromAi.improved || "" : "",
         sample: fromAi.sample || "",
         sampleVi: fromAi.sampleVi || "",
+        skills: rated && answered ? rubric.rowsFor(question.type, fromAi.skills, attempt.skill) : [],
+        shadowText: !speaking ? "" : question.type === "read_aloud" ? question.text || "" : keys.get(question.no)?.answer || fromAi.sample || "",
         feedback: question.feedback || "",
         source: question.source || null,
         criteria: lesson.criteria || [],
@@ -167,6 +172,9 @@ function buildReview(attempt, { assetBase = "", root = "", ai = null } = {}) {
     available: parts.length > 0,
     graded,
     autoGraded: Boolean(ai?.autoGraded),
+    report: rated
+      ? rubric.buildReport(attempt.skill, questions.map((question) => ({ type: question.type, ratings: ai.questions?.[question.no]?.skills })))
+      : null,
     total: questions.length,
     answered,
     skipped: questions.length - answered,

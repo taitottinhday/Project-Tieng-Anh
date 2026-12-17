@@ -74,6 +74,22 @@ const keyFor = (no) => {
     .swr-step p{margin:0}
     .swr-step form,.swr-step .swr-btn{margin-top:auto;align-self:flex-start}
     .swr-step form{margin-bottom:0}
+    .swr-skills{padding:24px;display:grid;gap:18px}
+    .swr-skills h2{font-size:1.35rem;color:#173f73}
+    .swr-skills-head{display:grid;gap:6px}
+    .swr-skills-head p{margin:0;color:#5d6e84;line-height:1.65}
+    .swr-skills-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+    .swr-skill{display:grid;gap:10px;padding:16px 18px;border-radius:20px;background:#f8fbff;border:1px solid rgba(89,106,191,.16);--tone:#2f78ed;--tone-text:#1d4ed8;--tone-bg:rgba(47,120,237,.12)}
+    .swr-skill--good{--tone:#16a34a;--tone-text:#15803d;--tone-bg:rgba(22,163,74,.12)}
+    .swr-skill--mid{--tone:#d97706;--tone-text:#92400e;--tone-bg:rgba(245,158,11,.16)}
+    .swr-skill--weak{--tone:#ef4444;--tone-text:#b91c1c;--tone-bg:rgba(239,68,68,.12)}
+    .swr-skill-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .swr-skill-top b{color:#102a43}
+    .swr-skill-top em{padding:5px 10px;border-radius:999px;background:var(--tone-bg);color:var(--tone-text);font-style:normal;font-size:.8rem;font-weight:800;white-space:nowrap}
+    .swr-skill-bar{height:9px;border-radius:999px;background:#e8eef9;overflow:hidden}
+    .swr-skill-bar i{display:block;height:100%;border-radius:999px;background:var(--tone)}
+    .swr-skill small{color:#5d6e84;font-weight:600}
+    .swr-skills-focus{padding:14px 16px;border-radius:18px;background:#fffbeb;border:1px solid rgba(217,119,6,.28);color:#78350f;line-height:1.7}
     @media (max-width:980px){
         .swr-hero-grid,.swr-grid{grid-template-columns:minmax(0,1fr)}
         .swr-hero,.swr-card,.swr-recommend{padding:20px}
@@ -204,6 +220,27 @@ const keyFor = (no) => {
                 <% } %>
             </div>
         </section>
+
+        <% if (rv && rv.report) { %>
+            <section class="swr-panel swr-skills">
+                <div class="swr-skills-head">
+                    <h2>Năng lực theo tiêu chí</h2>
+                    <p>AI đánh giá từ <%= rv.report.questions %> câu <%= canGrade ? 'học viên' : 'bạn' %> đã làm trong bài này, theo các tiêu chí chấm của ETS. Đây là ước lượng để biết nên luyện gì, không cộng vào điểm.</p>
+                </div>
+                <div class="swr-skills-grid">
+                    <% rv.report.rows.forEach((row) => { %>
+                        <div class="swr-skill swr-skill--<%= row.level %>">
+                            <div class="swr-skill-top"><b><%= row.name %></b><em><%= row.label %></em></div>
+                            <div class="swr-skill-bar" aria-hidden="true"><i style="width:<%= row.average * 20 %>%"></i></div>
+                            <small><%= String(row.average).replace('.', ',') %> / 5</small>
+                        </div>
+                    <% }) %>
+                </div>
+                <% if (rv.report.focus) { %>
+                    <div class="swr-skills-focus"><strong>Nên luyện trước: <%= rv.report.focus.name %>.</strong> <%= rv.report.focus.tip %></div>
+                <% } %>
+            </section>
+        <% } %>
 
         <%
         let weakest = null;

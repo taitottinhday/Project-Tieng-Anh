@@ -8,6 +8,7 @@ const { buildReview } = require("../services/toeicSwReviewService");
 const autoGrade = require("../services/toeicSwAutoGradeService");
 const { ETS_PDF, GROUPS, TASKS } = require("../data/sw/catalog");
 const lessons = require("../data/sw/lessons");
+const sentenceTemplates = require("../data/sw/templates");
 
 const router = express.Router();
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -121,6 +122,7 @@ router.get("/lessons/:slug", wrap(async (req, res) => {
     group,
     groups: GROUPS,
     lesson: lessons[group.slug],
+    templates: sentenceTemplates[group.slug] || null,
     tests,
     etsUrl: `${ETS_PDF}#page=${group.etsPage}`,
   });
@@ -191,6 +193,10 @@ router.get("/attempts/:id/take", isLoggedIn, loadAttempt(), (req, res) => {
       timeLimit: attempt.time_limit_min || null,
       elapsed: Math.max(0, Number(attempt.elapsed_sec) || 0),
       wav: autoGrade.isEnabled(),
+      // Mẫu câu chỉ dành cho luyện tập: bài thi không nhận dữ liệu này.
+      templates: attempt.mode === "practice"
+        ? Object.fromEntries(attempt.questions.map((q) => [q.group.slug, sentenceTemplates[q.group.slug]]))
+        : null,
       api: url(res, `/attempts/${attempt.id}`),
       loginUrl: `${res.locals.baseUrl || ""}/login`,
       exitUrl: url(res),
@@ -307,6 +313,9 @@ router.get("/media/:fileId", wrap(async (req, res) => {
 router.get("/attempts/:id", isLoggedIn, loadAttempt({ allowStaff: true }), wrap(async (req, res) => {
   const { attempt } = req;
   if (attempt.status === "in_progress" && req.isAttemptOwner) return res.redirect(url(res, `/attempts/${attempt.id}/take`));
+
+  // Phần "Luyện nói theo" trong review thu âm ngay tại trình duyệt, nên trang này cũng cần micro.
+  if (attempt.skill === "speaking") res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
 
   const ai = await autoGrade.describe(attempt);
   return renderWithLayout(res, "sw-result", {
