@@ -10,8 +10,15 @@
     .vh-stat.is-due span,.vh-stat.is-due small{color:#dbeafe}
     .vh-stat.is-due strong{color:#fff}
     .vh-stat.is-due .sw-btn{align-self:flex-start;margin-top:6px;background:#fff;color:#1d4ed8}
-    .vh-group{margin-top:30px}
-    .vh-group h2{margin:0 0 14px;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.3rem;letter-spacing:-.02em;color:#173f73}
+    .vh-group{margin-top:16px;border-radius:20px;background:rgba(255,255,255,.55);border:1px solid rgba(37,99,235,.10)}
+    .vh-group summary{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:20px;background:#fff;cursor:pointer;list-style:none}
+    .vh-group summary::-webkit-details-marker{display:none}
+    .vh-group summary::after{content:"";flex:0 0 auto;width:9px;height:9px;margin-right:4px;border-right:2.5px solid #1d4ed8;border-bottom:2.5px solid #1d4ed8;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s ease}
+    .vh-group[open] summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+    .vh-group summary .name{flex:1;min-width:0;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.12rem;font-weight:700;letter-spacing:-.02em;color:#173f73;line-height:1.35}
+    .vh-group summary .info{color:#58708f;font-size:.88rem;font-weight:600;text-align:right}
+    .vh-group .sw-grid{padding:16px}
+    @media (max-width:560px){.vh-group summary{flex-wrap:wrap;gap:4px 12px;padding:14px}.vh-group summary .info{order:3;flex-basis:100%;text-align:left}.vh-group .sw-grid{padding:10px}}
     .vh-bar{height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
     .vh-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#16a34a)}
     .vh-meta{display:flex;justify-content:space-between;gap:10px;color:#58708f;font-size:.86rem}
@@ -74,9 +81,15 @@
                     <input class="sw-input" type="search" id="vhSearch" placeholder="Tìm bài, ví dụ: day 13" aria-label="Tìm bài từ vựng">
                     <% if (staff) { %><a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Quản lý bộ từ</a><% } %>
                 </div>
-                <% groups.forEach((group) => { %>
-                    <div class="vh-group" data-group>
-                        <h2><%= group.name %></h2>
+                <% groups.forEach((group) => {
+                    const words = group.decks.reduce((sum, deck) => sum + deck.total, 0);
+                    const known = group.decks.reduce((sum, deck) => sum + deck.mastered, 0);
+                    const open = groups.length <= 3 || group.decks.some((deck) => deck.studied); %>
+                    <details class="vh-group" data-group <%= open ? 'open' : '' %>>
+                        <summary>
+                            <span class="name"><%= group.name %></span>
+                            <span class="info"><%= group.decks.length %> bài · <%= words %> từ<% if (known) { %> · thuộc <%= known %><% } %></span>
+                        </summary>
                         <div class="sw-grid">
                             <% group.decks.forEach((deck) => { const percent = deck.total ? Math.round(deck.mastered * 100 / deck.total) : 0; %>
                                 <a class="sw-card" href="<%= root %>/decks/<%= deck.id %>" data-deck data-search="<%= group.name %> <%= deck.title %>">
@@ -92,7 +105,7 @@
                                 </a>
                             <% }) %>
                         </div>
-                    </div>
+                    </details>
                 <% }) %>
                 <div class="sw-empty" id="vhNone" hidden style="margin-top:24px">Không có bài nào khớp với từ bạn tìm.</div>
             </section>
@@ -100,6 +113,7 @@
             (() => {
                 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
                 const input = document.getElementById('vhSearch');
+                const openedAtFirst = new Map([...document.querySelectorAll('[data-group]')].map((group) => [group, group.open]));
                 input.addEventListener('input', () => {
                     const query = fold(input.value.trim());
                     let shown = 0;
@@ -112,6 +126,7 @@
                             shown += match ? 1 : 0;
                         });
                         group.hidden = !any;
+                        group.open = query ? any : openedAtFirst.get(group);
                     });
                     document.getElementById('vhNone').hidden = shown > 0;
                 });
