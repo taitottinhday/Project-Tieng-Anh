@@ -16,12 +16,17 @@ function ensureSchema() {
         id INT AUTO_INCREMENT PRIMARY KEY,
         title VARCHAR(190) NOT NULL,
         group_name VARCHAR(120) NOT NULL DEFAULT '',
+        group_rank INT NOT NULL DEFAULT 500,
         is_published TINYINT(1) NOT NULL DEFAULT 1,
         created_by INT NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
+    const [rankColumn] = await db.query("SHOW COLUMNS FROM vocab_decks LIKE 'group_rank'");
+    if (!rankColumn.length) {
+      await db.query("ALTER TABLE vocab_decks ADD COLUMN group_rank INT NOT NULL DEFAULT 500");
+    }
     await db.query(`
       CREATE TABLE IF NOT EXISTS vocab_words (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -190,19 +195,22 @@ async function saveDeck(deckId, input, userId) {
     await connection.beginTransaction();
     let id = deckId;
     let existing = new Set();
+    // Bài vào nhóm đã có thì đứng cùng chỗ với nhóm đó.
+    const [[place]] = await connection.query("SELECT MIN(group_rank) AS `rank` FROM vocab_decks WHERE group_name = ?", [input.group]);
+    const rank = place.rank ?? 500;
     if (id) {
       const [decks] = await connection.query("SELECT id FROM vocab_decks WHERE id = ? FOR UPDATE", [id]);
       if (!decks.length) throw new InputError("Bộ từ này không còn nữa.");
       await connection.query(
-        "UPDATE vocab_decks SET title = ?, group_name = ?, is_published = ? WHERE id = ?",
-        [input.title, input.group, input.published ? 1 : 0, id]
+        "UPDATE vocab_decks SET title = ?, group_name = ?, group_rank = ?, is_published = ? WHERE id = ?",
+        [input.title, input.group, rank, input.published ? 1 : 0, id]
       );
       const [rows] = await connection.query("SELECT id FROM vocab_words WHERE deck_id = ?", [id]);
       existing = new Set(rows.map((row) => row.id));
     } else {
       const [result] = await connection.query(
-        "INSERT INTO vocab_decks (title, group_name, is_published, created_by) VALUES (?, ?, ?, ?)",
-        [input.title, input.group, input.published ? 1 : 0, userId || null]
+        "INSERT INTO vocab_decks (title, group_name, group_rank, is_published, created_by) VALUES (?, ?, ?, ?, ?)",
+        [input.title, input.group, rank, input.published ? 1 : 0, userId || null]
       );
       id = result.insertId;
     }
@@ -297,12 +305,13 @@ async function recomputeDuplicates() {
     await connection.beginTransaction();
     const [rows] = await connection.query(
       `SELECT w.id, w.term, w.meaning, w.dup_of, w.sort_order,
-              d.id AS deck_id, d.title, d.group_name, d.is_published
+              d.id AS deck_id, d.title, d.group_name, d.group_rank, d.is_published
          FROM vocab_words w
          JOIN vocab_decks d ON d.id = w.deck_id`
     );
     // Bài đứng trước trên trang danh sách thì giữ từ, bài đứng sau ẩn bản trùng.
-    rows.sort((a, b) => naturalOrder.compare(a.group_name, b.group_name)
+    rows.sort((a, b) => a.group_rank - b.group_rank
+      || naturalOrder.compare(a.group_name, b.group_name)
       || naturalOrder.compare(a.title, b.title)
       || a.deck_id - b.deck_id || a.sort_order - b.sort_order || a.id - b.id);
     const found = findDuplicates(rows.map((row) => ({ id: row.id, term: row.term, meaning: row.meaning, published: Boolean(row.is_published) })));
@@ -351,7 +360,7 @@ const naturalOrder = new Intl.Collator("vi", { numeric: true, sensitivity: "base
 
 async function listDecks(userId, { includeHidden = false } = {}) {
   const [rows] = await db.query(
-    `SELECT d.id, d.title, d.group_name AS \`group\`, d.is_published AS published,
+    `SELECT d.id, d.title, d.group_name AS \`group\`, d.group_rank AS \`rank\`, d.is_published AS published,
             COUNT(w.id) AS words,
             COALESCE(SUM(w.id IS NOT NULL AND w.dup_of IS NULL), 0) AS total,
             COALESCE(SUM(p.due_at IS NOT NULL AND p.box >= ?), 0) AS mastered,
@@ -361,7 +370,7 @@ async function listDecks(userId, { includeHidden = false } = {}) {
        LEFT JOIN vocab_words w ON w.deck_id = d.id
        LEFT JOIN vocab_progress p ON p.word_id = w.id AND p.user_id = ?
       ${includeHidden ? "" : "WHERE d.is_published = 1"}
-      GROUP BY d.id, d.title, d.group_name, d.is_published`,
+      GROUP BY d.id, d.title, d.group_name, d.group_rank, d.is_published`,
     [MASTERED_BOX, userId]
   );
   return rows
@@ -374,7 +383,7 @@ async function listDecks(userId, { includeHidden = false } = {}) {
       studied: Number(row.studied),
       due: Number(row.due),
     }))
-    .sort((a, b) => naturalOrder.compare(a.group, b.group) || naturalOrder.compare(a.title, b.title));
+    .sort((a, b) => a.rank - b.rank || naturalOrder.compare(a.group, b.group) || naturalOrder.compare(a.title, b.title));
 }
 
 async function getDeck(deckId) {
