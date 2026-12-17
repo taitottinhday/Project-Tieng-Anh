@@ -391,8 +391,19 @@ function redirectToRoleLogin(req, res, expectedRole) {
   return res.redirect(buildLoginRedirectUrl(req, res));
 }
 
+// Đợi session ghi xong vào MySQL rồi mới chuyển trang, nếu không request kế tiếp chưa thấy user.
+function saveSessionThen(req, done) {
+  return req.session.save((error) => {
+    if (error) {
+      console.error("session save error:", error);
+    }
+    done();
+  });
+}
+
 function redirectByRole(req, res, user) {
-  return res.redirect(getRoleRedirectPath(req, user));
+  const target = getRoleRedirectPath(req, user);
+  return saveSessionThen(req, () => res.redirect(target));
 }
 
 function getRoleRedirectPath(req, user) {
@@ -831,7 +842,7 @@ router.post("/register", async (req, res) => {
     if (redirectTarget) {
       establishSession(req, userRows[0]);
       req.flash("success_msg", "Đăng ký thành công. Chào mừng bạn đến với khu học viên.");
-      return res.redirect(redirectTarget);
+      return saveSessionThen(req, () => res.redirect(redirectTarget));
     }
     req.flash("success_msg", "Đăng ký thành công. Bạn có thể đăng nhập ngay.");
     return res.redirect(buildAuthRedirectUrl(req, "/login", redirectTarget));
@@ -1160,9 +1171,8 @@ router.get("/auth/facebook/callback", async (req, res, next) => {
 
     establishSession(req, user);
 
-    return renderOAuthPopupResult(res, {
-      redirectTo: getRoleRedirectPath(req, user),
-    });
+    const redirectTo = getRoleRedirectPath(req, user);
+    return saveSessionThen(req, () => renderOAuthPopupResult(res, { redirectTo }));
   } catch (err) {
     console.error("facebook popup callback error:", err);
     req.flash(
