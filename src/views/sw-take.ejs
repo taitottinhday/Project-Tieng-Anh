@@ -726,7 +726,8 @@
             });
         }
 
-        // Bản thu gửi đi chấm tự động cần là WAV (16kHz, mono). Không đổi được thì gửi nguyên bản thu.
+        // Gemini nghe thẳng được webm/opus. Trình duyệt thu kiểu khác (Safari: mp4) thì đổi sang WAV (16kHz, mono),
+        // không đổi được thì gửi nguyên bản thu. Không đổi webm: WAV nặng gấp nhiều lần mà bản thu lưu trong MySQL.
         async function toWav(blob) {
             try {
                 const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -769,7 +770,7 @@
             ui.phase.classList.remove('rec');
             ui.phase.textContent = 'Đang lưu bản thu...';
             ui.clock.textContent = '';
-            const blob = E.wav ? await toWav(recorded) : recorded;
+            const blob = E.wav && !/^audio\/webm/i.test(recorded.type) ? await toWav(recorded) : recorded;
             for (;;) {
                 ui.phase.classList.remove('rec');
                 ui.phase.textContent = 'Đang lưu bản thu...';
