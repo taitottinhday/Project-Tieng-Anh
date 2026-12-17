@@ -249,7 +249,7 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
             <audio controls preload="none" src="<%= item.audioUrl %>"></audio>
           </div>
         <% } %>
-        <% if (item.context) { const compare = item.type === 'read_aloud' && item.transcript; %>
+        <% if (item.context) { const compare = item.readCheck; %>
           <div class="swrr-card"<% if (compare) { %> data-swrr-read data-heard="<%= item.transcript %>"<% } %>>
             <strong class="swrr-section-title"><%= item.contextTitle %></strong>
             <% if (compare) { %><div class="swrr-read-sum" hidden data-swrr-read-sum></div><% } %>

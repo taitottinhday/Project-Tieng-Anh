@@ -125,6 +125,8 @@ function buildReview(attempt, { assetBase = "", root = "", ai = null } = {}) {
         minWords: question.task.minWords || 0,
         key: keys.get(question.no) || null,
         transcript: answered ? fromAi.transcript || "" : "",
+        // Chỉ so từng từ với đoạn văn khi bản chép lời được làm mà không cho AI xem đoạn văn.
+        readCheck: answered && question.type === "read_aloud" && fromAi.heardBlind === true && Boolean(fromAi.transcript),
         improved: answered ? fromAi.improved || "" : "",
         sample: fromAi.sample || "",
         sampleVi: fromAi.sampleVi || "",
