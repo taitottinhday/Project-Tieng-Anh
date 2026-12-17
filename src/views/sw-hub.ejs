@@ -1,10 +1,11 @@
 <%- include('partials/sw-style') %>
 <%
 const root = (baseUrl || '') + '/toeic-sw';
+const tabOf = (test) => (test.kind === 'practice' ? 'practice' : 'exam');
 const tabs = [
-    { key: 'center', label: 'Đề thi' },
+    { key: 'exam', label: 'Đề thi' },
     { key: 'practice', label: 'Luyện theo dạng' }
-].map((tab) => ({ ...tab, total: tests.filter((test) => test.kind === tab.key).length }))
+].map((tab) => ({ ...tab, total: tests.filter((test) => tabOf(test) === tab.key).length }))
  .filter((tab) => tab.total > 0);
 %>
 
@@ -78,7 +79,7 @@ const tabs = [
 
             <div class="sw-grid" id="swTests">
                 <% tests.forEach((test) => { %>
-                    <article class="sw-card" data-kind="<%= test.kind %>" data-skill="<%= test.skill %>" data-search="<%= (test.title + ' ' + test.description).toLowerCase() %>">
+                    <article class="sw-card" data-kind="<%= tabOf(test) %>" data-skill="<%= test.skill %>" data-search="<%= (test.title + ' ' + test.description).toLowerCase() %>">
                         <div class="sw-pills">
                             <span class="sw-pill <%= test.skill === 'writing' ? 'is-writing' : '' %>"><%= test.skill === 'speaking' ? 'Speaking' : 'Writing' %></span>
                             <span class="sw-pill is-muted"><%= test.questions.length %> câu</span>

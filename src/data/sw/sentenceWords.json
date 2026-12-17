@@ -1,0 +1,31 @@
+{
+  "full-w1-q1": "men / carry",
+  "full-w1-q2": "woman / shelf",
+  "full-w1-q3": "flowers / outside",
+  "full-w1-q4": "clean / window",
+  "full-w1-q5": "people / library",
+
+  "full-w2-q1": "woman / cook",
+  "full-w2-q2": "bicycles / along",
+  "full-w2-q3": "men / net",
+  "full-w2-q4": "woman / behind",
+  "full-w2-q5": "clothes / hang",
+
+  "full-w3-q1": "man / plates",
+  "full-w3-q2": "woman / walk",
+  "full-w3-q3": "books / shelves",
+  "full-w3-q4": "man / hair",
+  "full-w3-q5": "building / in front of",
+
+  "full-w4-q1": "sit / vegetables",
+  "full-w4-q2": "truck / street",
+  "full-w4-q3": "man / machine",
+  "full-w4-q4": "people / umbrellas",
+  "full-w4-q5": "read / children",
+
+  "full-w5-q1": "woman / look",
+  "full-w5-q2": "workers / building",
+  "full-w5-q3": "man / counter",
+  "full-w5-q4": "person / sew",
+  "full-w5-q5": "suitcases / store"
+}

@@ -103,10 +103,12 @@ router.get("/tests/:testId", wrap(async (req, res) => {
   const test = await sw.findTest(req.params.testId);
   if (!test) return res.status(404).send("Không tìm thấy đề.");
 
+  const groups = sw.groupsForTest(test);
   return renderWithLayout(res, "sw-test-start", {
     title: test.title,
     test,
-    testGroups: sw.groupsForTest(test).map((group) => ({
+    selectedGroup: groups.find((group) => group.slug === req.query.group)?.slug || null,
+    testGroups: groups.map((group) => ({
       ...group,
       count: test.questions.filter((question) => TASKS[question.type]?.group === group.slug).length,
     })),
@@ -114,7 +116,8 @@ router.get("/tests/:testId", wrap(async (req, res) => {
 }));
 
 router.get("/tests/:testId/login", isLoggedIn, (req, res) => {
-  res.redirect(url(res, `/tests/${encodeURIComponent(req.params.testId)}`));
+  const query = req.query.group ? `?group=${encodeURIComponent(req.query.group)}` : "";
+  res.redirect(url(res, `/tests/${encodeURIComponent(req.params.testId)}${query}`));
 });
 
 router.post("/tests/:testId/start", isLoggedIn, wrap(async (req, res) => {

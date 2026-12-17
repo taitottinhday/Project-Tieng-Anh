@@ -8,6 +8,7 @@
  *  - Ảnh: Wikimedia Commons, tác giả và giấy phép nằm trong public/sw/images/credits.json.
  */
 const credits = require("../../../public/sw/images/credits.json");
+const { buildFullTests } = require("./fullTests");
 
 const ETS_PDF = "https://www.ets.org/pdfs/toeic/toeic-speaking-writing-sample-tests.pdf";
 
@@ -126,10 +127,10 @@ const saveBookQuestion = "If you were told that you could save just one book for
 practiceTests.push(
   practiceSet("opinion-heroes", "speaking", "Trình bày quan điểm — Who are our heroes?",
     "Câu hỏi nghị luận do NAEP công bố. 45 giây chuẩn bị, 60 giây nói.",
-    [{ no: 11, type: "opinion", prompt: heroes, source: NAEP }]),
+    [{ no: 11, type: "opinion", prompt: heroes, audio: "/sw/audio/opinion-heroes-q11.mp3", source: NAEP }]),
   practiceSet("opinion-save-a-book", "speaking", "Trình bày quan điểm — Save a book",
     "Câu hỏi do NAEP công bố. 45 giây chuẩn bị, 60 giây nói.",
-    [{ no: 11, type: "opinion", prompt: saveBookQuestion, source: NAEP }]),
+    [{ no: 11, type: "opinion", prompt: saveBookQuestion, audio: "/sw/audio/opinion-save-a-book-q11.mp3", source: NAEP }]),
   practiceSet("essay-heroes", "writing", "Bài luận — Who are the heroes of today?",
     "Đề luận do NAEP công bố. 30 phút, nên viết từ 300 từ.",
     [{
@@ -149,5 +150,5 @@ module.exports = {
   GROUPS,
   STANDARD,
   TASKS,
-  builtInTests: practiceTests,
+  builtInTests: [...buildFullTests(photo), ...practiceTests],
 };

@@ -41,10 +41,10 @@
             <div class="sw-section-head"><h2>Luyện dạng này</h2></div>
             <% if (tests.length) { %>
                 <div class="sw-grid is-two">
-                    <% tests.forEach((test) => { %>
-                        <a class="sw-card" href="<%= root %>/tests/<%= test.id %>">
+                    <% [...tests].sort((a, b) => (b.kind === 'practice') - (a.kind === 'practice')).forEach((test) => { %>
+                        <a class="sw-card" href="<%= root %>/tests/<%= test.id %>?group=<%= group.slug %>">
                             <h3><%= test.title %></h3>
-                            <p><%= test.description %></p>
+                            <p><%= test.kind === 'practice' ? test.description : 'Chỉ làm phần ' + group.range + ' của đề này, hoặc tick thêm các phần khác.' %></p>
                         </a>
                     <% }) %>
                 </div>

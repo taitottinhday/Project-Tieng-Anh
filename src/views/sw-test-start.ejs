@@ -35,7 +35,7 @@ const isSpeaking = test.skill === 'speaking';
                 <label>2. Chọn phần muốn làm</label>
                 <% testGroups.forEach((group) => { %>
                     <label class="sw-choice">
-                        <input type="checkbox" name="groups" value="<%= group.slug %>" checked>
+                        <input type="checkbox" name="groups" value="<%= group.slug %>" <%= !selectedGroup || selectedGroup === group.slug ? 'checked' : '' %>>
                         <span><b><%= group.range %> — <%= group.titleVi %></b><small><%= group.title %> · <%= group.count %> câu</small></span>
                     </label>
                 <% }) %>
@@ -49,7 +49,7 @@ const isSpeaking = test.skill === 'speaking';
                 <% if (user) { %>
                     <button type="submit" class="sw-btn sw-btn-primary" id="swStart">Bắt đầu làm bài</button>
                 <% } else { %>
-                    <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>/login">Đăng nhập để làm bài</a>
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>/login<%= selectedGroup ? '?group=' + selectedGroup : '' %>">Đăng nhập để làm bài</a>
                 <% } %>
                 <a class="sw-btn sw-btn-secondary" href="<%= root %>#kho-de">Chọn đề khác</a>
             </div>
