@@ -1,0 +1,211 @@
+<%- include('partials/sw-style') %>
+<style>
+    .vm-rows{display:grid;gap:10px}
+    .vm-row{display:grid;grid-template-columns:28px minmax(0,1.2fr) minmax(0,1fr) 84px minmax(0,1.5fr) 44px;gap:8px;align-items:center;padding:10px;border-radius:16px;background:#fff;border:1px solid rgba(37,99,235,.10)}
+    .vm-row .no{color:#8aa0bd;font-weight:700;text-align:center;font-size:.84rem}
+    .vm-row .sw-input{min-height:42px;padding:8px 10px;border-radius:12px}
+    .vm-row .img{grid-column:2/6}
+    .vm-del{width:44px;height:42px;border:0;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:1.1rem;cursor:pointer}
+    .vm-help{margin:0;padding-left:20px;display:grid;gap:6px}
+    @media (max-width:760px){
+        .vm-row{grid-template-columns:minmax(0,1fr) 44px}
+        .vm-row .no{display:none}
+        .vm-row .sw-input{grid-column:1/-1}
+        .vm-row .term{grid-column:1;grid-row:1}
+        .vm-del{grid-column:2;grid-row:1}
+    }
+</style>
+<% const root = (baseUrl || '') + '/vocab'; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap is-narrow">
+            <p class="sw-eyebrow">Giáo viên · Từ vựng</p>
+            <h1><%= editing ? (deck ? 'Sửa bộ từ' : 'Thêm bộ từ') : 'Bộ từ vựng' %></h1>
+            <p class="sw-lead"><%= editing ? 'Dán danh sách từ vào ô bên dưới, web tự tách từ, phiên âm, từ loại và nghĩa. Xem lại rồi bấm lưu.' : 'Mỗi bộ từ là một bài. Học viên học bằng thẻ ghi nhớ, trắc nghiệm, nghe viết, ghép thẻ và kiểm tra.' %></p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow">
+        <% if (!editing) { %>
+            <section class="sw-section sw-stack">
+                <div class="sw-actions">
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/manage/new">+ Thêm bộ từ</a>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>">Xem như học viên</a>
+                </div>
+                <% if (decks.length) { %>
+                    <% decks.forEach((item) => { %>
+                        <article class="sw-card">
+                            <div class="sw-pills">
+                                <% if (item.group) { %><span class="sw-pill"><%= item.group %></span><% } %>
+                                <span class="sw-pill is-muted"><%= item.total %> từ</span>
+                                <span class="sw-pill <%= item.published ? 'is-green' : 'is-amber' %>"><%= item.published ? 'Đang hiển thị' : 'Đang ẩn' %></span>
+                            </div>
+                            <h3><%= item.title %></h3>
+                            <div class="sw-actions">
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage/<%= item.id %>/edit">Sửa</a>
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/decks/<%= item.id %>">Học thử</a>
+                                <form method="POST" action="<%= root %>/manage/<%= item.id %>/delete" onsubmit="return confirm('Xoá bộ từ này? Tiến độ học của học viên với các từ trong bộ cũng bị xoá. Nếu chỉ muốn học viên tạm không thấy, hãy bấm Sửa rồi bỏ tick Hiển thị.')">
+                                    <button type="submit" class="sw-btn sw-btn-danger">Xoá</button>
+                                </form>
+                            </div>
+                        </article>
+                    <% }) %>
+                <% } else { %>
+                    <div class="sw-empty">Chưa có bộ từ nào.</div>
+                <% } %>
+            </section>
+        <% } else { %>
+            <form class="sw-section sw-stack" id="vmForm" novalidate>
+                <div class="sw-field">
+                    <label for="vmTitle">Tên bài</label>
+                    <input class="sw-input" id="vmTitle" maxlength="190" placeholder="Ví dụ: DAY 13 - Tập Sự">
+                </div>
+                <div class="sw-field">
+                    <label for="vmGroup">Nhóm (các bài cùng nhóm hiện chung một mục)</label>
+                    <input class="sw-input" id="vmGroup" maxlength="120" list="vmGroups" placeholder="Ví dụ: Tập Sự">
+                    <datalist id="vmGroups"><% groups.forEach((name) => { %><option value="<%= name %>"></option><% }) %></datalist>
+                </div>
+                <label class="sw-choice">
+                    <input type="checkbox" id="vmPublished" <%= !deck || deck.published ? 'checked' : '' %>>
+                    <span><b>Hiển thị cho học viên</b><small>Bỏ tick để lưu nháp.</small></span>
+                </label>
+
+                <div class="sw-field">
+                    <label for="vmPaste">Dán danh sách từ</label>
+                    <textarea class="sw-textarea" id="vmPaste" style="min-height:150px" placeholder="lack&#10;/læk/ (v)&#10;thiếu"></textarea>
+                    <div class="sw-note">
+                        Dán kiểu nào cũng được:
+                        <ul class="vm-help">
+                            <li>Mở bài trên Quizlet, bôi đen phần <b>Thuật ngữ trong học phần này</b>, Ctrl+C rồi Ctrl+V vào đây.</li>
+                            <li>Nội dung xuất từ Quizlet (từ, phím Tab, nghĩa).</li>
+                            <li>Tự gõ mỗi dòng một từ: <b>lack - /læk/ (v) thiếu</b></li>
+                        </ul>
+                    </div>
+                    <div class="sw-actions">
+                        <button type="button" class="sw-btn sw-btn-secondary" id="vmParse">Tách thành từng từ ↓</button>
+                    </div>
+                </div>
+
+                <div class="sw-note" id="vmInfo" role="status" hidden></div>
+                <div class="sw-field">
+                    <label>Các từ trong bài (<span id="vmCount">0</span>)</label>
+                    <div class="vm-rows" id="vmRows"></div>
+                    <div class="sw-actions">
+                        <button type="button" class="sw-btn sw-btn-secondary" id="vmAdd">+ Thêm một từ</button>
+                    </div>
+                </div>
+
+                <div class="sw-note" id="vmError" role="alert" hidden style="background:#fef2f2;color:#b91c1c"></div>
+                <div class="sw-actions">
+                    <button type="submit" class="sw-btn sw-btn-primary" id="vmSave">Lưu bộ từ</button>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Huỷ</a>
+                </div>
+            </form>
+
+            <script type="application/json" id="vmInitial"><%- JSON.stringify({ deck, words, root }).replace(/</g, '\\u003c') %></script>
+            <script>
+            (() => {
+                const init = JSON.parse(document.getElementById('vmInitial').textContent);
+                const $ = (id) => document.getElementById(id);
+                const rows = $('vmRows');
+                const count = () => { $('vmCount').textContent = rows.children.length; [...rows.children].forEach((row, at) => { row.querySelector('.no').textContent = at + 1; }); };
+
+                function addRow(word = {}) {
+                    const row = document.createElement('div');
+                    row.className = 'vm-row';
+                    if (word.id) row.dataset.id = word.id;
+                    const no = document.createElement('span');
+                    no.className = 'no';
+                    row.append(no);
+                    const field = (key, placeholder) => {
+                        const input = document.createElement('input');
+                        input.className = `sw-input ${key}`;
+                        input.dataset.key = key;
+                        input.placeholder = placeholder;
+                        input.setAttribute('aria-label', placeholder);
+                        input.value = word[key] || '';
+                        row.append(input);
+                    };
+                    field('term', 'Từ tiếng Anh');
+                    field('ipa', 'Phiên âm');
+                    field('pos', 'Từ loại');
+                    field('meaning', 'Nghĩa');
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.className = 'vm-del';
+                    remove.textContent = '✕';
+                    remove.setAttribute('aria-label', 'Xoá từ này');
+                    remove.addEventListener('click', () => { row.remove(); count(); });
+                    row.append(remove);
+                    field('image', 'Link ảnh minh hoạ, bắt đầu bằng https:// (không bắt buộc)');
+                    row.lastElementChild.classList.add('img');
+                    rows.append(row);
+                    count();
+                }
+
+                if (init.deck) {
+                    $('vmTitle').value = init.deck.title;
+                    $('vmGroup').value = init.deck.group;
+                }
+                init.words.forEach(addRow);
+
+                const info = $('vmInfo');
+                const fail = (message) => { const box = $('vmError'); box.hidden = !message; box.textContent = message || ''; if (message) box.scrollIntoView({ block: 'center' }); };
+                async function post(path, body) {
+                    let response;
+                    try {
+                        response = await fetch(init.root + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+                    } catch {
+                        throw new Error('Không kết nối được tới web. Kiểm tra mạng rồi thử lại.');
+                    }
+                    if (response.status === 413) throw new Error('Nội dung dài quá. Chia thành vài bài nhỏ hơn.');
+                    const result = await response.json().catch(() => null);
+                    if (!result) throw new Error('Phiên đăng nhập có thể đã hết. Mở trang đăng nhập ở tab khác rồi bấm lại.');
+                    if (!result.ok) throw new Error(result.message || 'Chưa làm được, thử lại nhé.');
+                    return result;
+                }
+
+                $('vmParse').addEventListener('click', async () => {
+                    const text = $('vmPaste').value;
+                    fail('');
+                    info.hidden = true;
+                    if (!text.trim()) return fail('Ô dán đang trống.');
+                    try {
+                        const result = await post('/manage/preview', { text });
+                        result.words.forEach(addRow);
+                        info.hidden = false;
+                        info.textContent = result.words.length
+                            ? `Đã tách được ${result.words.length} từ, xem lại bên dưới rồi bấm Lưu.${result.skipped.length ? ` Chưa đọc được ${result.skipped.length} dòng: ${result.skipped.slice(0, 5).join(' | ')}` : ''}`
+                            : 'Chưa tách được từ nào. Kiểm tra lại: mỗi từ cần có nghĩa đi kèm.';
+                        if (result.words.length) $('vmPaste').value = '';
+                    } catch (error) { fail(error.message); }
+                });
+                $('vmAdd').addEventListener('click', () => { addRow(); rows.lastElementChild.querySelector('.term').focus(); });
+
+                $('vmForm').addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    fail('');
+                    if ($('vmPaste').value.trim()) return fail('Ô dán vẫn còn chữ chưa tách. Bấm "Tách thành từng từ" trước, hoặc xoá ô đó đi.');
+                    const words = [...rows.children].map((row) => {
+                        const word = row.dataset.id ? { id: Number(row.dataset.id) } : {};
+                        row.querySelectorAll('[data-key]').forEach((input) => { word[input.dataset.key] = input.value; });
+                        return word;
+                    });
+                    const save = $('vmSave');
+                    save.disabled = true;
+                    try {
+                        const result = await post(init.deck ? `/manage/${init.deck.id}` : '/manage', {
+                            title: $('vmTitle').value, group: $('vmGroup').value, published: $('vmPublished').checked, words,
+                        });
+                        location.href = result.next;
+                    } catch (error) {
+                        fail(error.message);
+                        save.disabled = false;
+                    }
+                });
+            })();
+            </script>
+        <% } %>
+    </div>
+</div>

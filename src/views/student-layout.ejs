@@ -1501,6 +1501,12 @@
         note: 'Rèn phản xạ nghe và độ chắc từ vựng qua dictation.'
         },
         {
+        label: 'Từ vựng',
+        href: buildHref('/vocab'),
+        matches: ['/vocab'],
+        note: 'Ôn từ vựng bằng thẻ ghi nhớ, trắc nghiệm, nghe viết và nhắc ôn mỗi ngày.'
+        },
+        {
         label: 'Khóa học',
         children: courseMenuItems,
         note: 'Mở thư viện khóa học và tìm lộ trình phù hợp với mục tiêu của bạn.'
@@ -1537,7 +1543,8 @@
         buildHref('/toeic-sw'),
         buildHref('/student/practice/parts'),
         buildHref('/student/practice/reading'),
-        buildHref('/student/dictation')
+        buildHref('/student/dictation'),
+        buildHref('/vocab')
         ]);
 
         const studyHubNotes = new Map([
@@ -1545,7 +1552,8 @@
         [buildHref('/toeic-sw'), 'Luyện nói có thu âm, luyện viết có đếm giờ, nộp bài và xem điểm ngay trên web.'],
         [buildHref('/student/practice/parts'), 'Tập trung đúng phần đang yếu và ôn theo từng dạng câu hỏi.'],
         [buildHref('/student/practice/reading'), 'Tăng tốc đọc hiểu, định vị ý chính và xử lý bài đọc dài.'],
-        [buildHref('/student/dictation'), 'Rèn phản xạ nghe, độ chính xác và vốn từ qua dictation.']
+        [buildHref('/student/dictation'), 'Rèn phản xạ nghe, độ chính xác và vốn từ qua dictation.'],
+        [buildHref('/vocab'), 'Ôn từ vựng bằng thẻ ghi nhớ, trắc nghiệm, nghe viết và nhắc ôn mỗi ngày.']
         ]);
 
         const studyHubItems = navItems

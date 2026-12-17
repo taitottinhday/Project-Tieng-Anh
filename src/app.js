@@ -216,6 +216,7 @@ app.use(baseUrl, adminRoutes);
 const placementRoutes = require('./routes/placement');
 app.use(baseUrl, placementRoutes);
 app.use(baseUrl + '/toeic-sw', require('./routes/toeicSw'));
+app.use(baseUrl + '/vocab', require('./routes/vocab'));
 // Dashboard route - mapped to /dashboard
 const dashboardRoute = require("./routes/dashboard");
 app.use(baseUrl + '/dashboard', dashboardRoute);

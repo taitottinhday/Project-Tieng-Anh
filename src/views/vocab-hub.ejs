@@ -1,0 +1,129 @@
+<%- include('partials/sw-style') %>
+<style>
+    .vh-today{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:16px}
+    .vh-stat{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:20px 22px;border-radius:20px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 16px 34px rgba(15,23,42,.05);color:inherit;text-decoration:none}
+    a.vh-stat:hover{border-color:rgba(37,99,235,.28);color:inherit}
+    .vh-stat span{color:#58708f;font-weight:700;font-size:.9rem}
+    .vh-stat strong{font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:2rem;line-height:1.1;color:#173f73}
+    .vh-stat small{color:#58708f;line-height:1.5}
+    .vh-stat.is-due{background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);border:0;color:#fff}
+    .vh-stat.is-due span,.vh-stat.is-due small{color:#dbeafe}
+    .vh-stat.is-due strong{color:#fff}
+    .vh-stat.is-due .sw-btn{align-self:flex-start;margin-top:6px;background:#fff;color:#1d4ed8}
+    .vh-group{margin-top:30px}
+    .vh-group h2{margin:0 0 14px;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.3rem;letter-spacing:-.02em;color:#173f73}
+    .vh-bar{height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
+    .vh-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#16a34a)}
+    .vh-meta{display:flex;justify-content:space-between;gap:10px;color:#58708f;font-size:.86rem}
+    @media (max-width:820px){.vh-today{grid-template-columns:1fr 1fr}.vh-stat.is-due{grid-column:1/-1}}
+</style>
+<% const root = (baseUrl || '') + '/vocab';
+   const groups = [];
+   decks.forEach((deck) => {
+       const name = deck.group || 'Bộ từ khác';
+       let group = groups.find((item) => item.name === name);
+       if (!group) groups.push(group = { name, decks: [] });
+       group.decks.push(deck);
+   }); %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
+            <h1>Ôn từ vựng</h1>
+            <p class="sw-lead">Chọn một bài để học bằng thẻ ghi nhớ, trắc nghiệm, nghe viết, ghép thẻ hoặc làm kiểm tra. Từ nào bạn sai sẽ được nhắc lại sớm, từ nào đã nhớ thì lâu hơn mới hỏi lại.</p>
+        </div>
+    </section>
+
+    <div class="sw-wrap">
+        <% if (decks.length) { %>
+            <section class="sw-section vh-today">
+                <div class="vh-stat is-due">
+                    <span>Ôn hôm nay</span>
+                    <% if (summary.due) { %>
+                        <strong><%= summary.due %> từ</strong>
+                        <small>Đã đến hẹn ôn lại.</small>
+                        <a class="sw-btn" href="<%= root %>/review">Ôn ngay</a>
+                    <% } else { %>
+                        <strong>Không có từ nào</strong>
+                        <small>Học một bài bên dưới, các từ sẽ tự quay lại đây khi đến hẹn ôn.</small>
+                    <% } %>
+                </div>
+                <div class="vh-stat">
+                    <span>Đã thuộc</span>
+                    <strong><%= summary.mastered %></strong>
+                    <small>trên <%= decks.reduce((sum, deck) => sum + deck.total, 0) %> từ</small>
+                </div>
+                <% if (summary.starred) { %>
+                    <a class="vh-stat" href="<%= root %>/starred">
+                        <span>Từ đã gắn sao</span>
+                        <strong><%= summary.starred %></strong>
+                        <small>Mở danh sách để học riêng →</small>
+                    </a>
+                <% } else { %>
+                    <div class="vh-stat">
+                        <span>Từ đã gắn sao</span>
+                        <strong>0</strong>
+                        <small>Bấm ☆ ở từ khó để gom lại học riêng.</small>
+                    </div>
+                <% } %>
+            </section>
+
+            <section class="sw-section" style="padding-top:28px">
+                <div class="sw-filters" style="margin-bottom:0">
+                    <input class="sw-input" type="search" id="vhSearch" placeholder="Tìm bài, ví dụ: day 13" aria-label="Tìm bài từ vựng">
+                    <% if (staff) { %><a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Quản lý bộ từ</a><% } %>
+                </div>
+                <% groups.forEach((group) => { %>
+                    <div class="vh-group" data-group>
+                        <h2><%= group.name %></h2>
+                        <div class="sw-grid">
+                            <% group.decks.forEach((deck) => { const percent = deck.total ? Math.round(deck.mastered * 100 / deck.total) : 0; %>
+                                <a class="sw-card" href="<%= root %>/decks/<%= deck.id %>" data-deck data-search="<%= group.name %> <%= deck.title %>">
+                                    <div class="sw-pills">
+                                        <span class="sw-pill is-muted"><%= deck.total %> từ</span>
+                                        <% if (deck.due) { %><span class="sw-pill is-amber"><%= deck.due %> từ cần ôn</span>
+                                        <% } else if (deck.total && deck.mastered === deck.total) { %><span class="sw-pill is-green">Đã thuộc hết</span>
+                                        <% } else if (!deck.studied) { %><span class="sw-pill">Chưa học</span><% } %>
+                                    </div>
+                                    <h3><%= deck.title %></h3>
+                                    <div class="vh-bar"><i style="width:<%= percent %>%"></i></div>
+                                    <div class="vh-meta"><span>Thuộc <%= deck.mastered %>/<%= deck.total %></span><span><%= percent %>%</span></div>
+                                </a>
+                            <% }) %>
+                        </div>
+                    </div>
+                <% }) %>
+                <div class="sw-empty" id="vhNone" hidden style="margin-top:24px">Không có bài nào khớp với từ bạn tìm.</div>
+            </section>
+            <script>
+            (() => {
+                const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+                const input = document.getElementById('vhSearch');
+                input.addEventListener('input', () => {
+                    const query = fold(input.value.trim());
+                    let shown = 0;
+                    document.querySelectorAll('[data-group]').forEach((group) => {
+                        let any = false;
+                        group.querySelectorAll('[data-deck]').forEach((card) => {
+                            const match = !query || fold(card.dataset.search).includes(query);
+                            card.hidden = !match;
+                            any = any || match;
+                            shown += match ? 1 : 0;
+                        });
+                        group.hidden = !any;
+                    });
+                    document.getElementById('vhNone').hidden = shown > 0;
+                });
+            })();
+            </script>
+        <% } else { %>
+            <section class="sw-section">
+                <div class="sw-empty">
+                    <p style="margin:0">Chưa có bộ từ nào. Khi giáo viên thêm bài từ vựng, bài sẽ hiện ở đây.</p>
+                    <% if (staff) { %><p style="margin:16px 0 0"><a class="sw-btn sw-btn-primary" href="<%= root %>/manage/new">+ Thêm bộ từ đầu tiên</a></p><% } %>
+                </div>
+            </section>
+        <% } %>
+    </div>
+</div>
