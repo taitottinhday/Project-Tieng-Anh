@@ -1,0 +1,236 @@
+<%- include('partials/sw-style') %>
+<% const root = (baseUrl || '') + '/toeic-sw'; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap is-narrow">
+            <p class="sw-eyebrow">Quản trị · TOEIC Speaking &amp; Writing</p>
+            <h1><%= editing ? (test ? 'Sửa đề' : 'Thêm đề mới') : 'Đề của trung tâm' %></h1>
+            <p class="sw-lead"><%= editing ? 'Thêm từng câu, chọn dạng câu rồi điền nội dung, tải ảnh và audio câu hỏi lên. Thời gian chuẩn bị và trả lời tự áp theo chuẩn ETS.' : 'Đề bạn thêm ở đây hiện trong kho đề, tab “Đề thi”.' %></p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow">
+        <% if (!editing) { %>
+            <section class="sw-section sw-stack">
+                <div class="sw-actions">
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/manage/new">+ Thêm đề</a>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>">← Speaking &amp; Writing</a>
+                </div>
+                <% if (tests.length) { %>
+                    <% tests.forEach((item) => { %>
+                        <article class="sw-card">
+                            <div class="sw-pills">
+                                <span class="sw-pill <%= item.skill === 'writing' ? 'is-writing' : '' %>"><%= item.skill === 'speaking' ? 'Speaking' : 'Writing' %></span>
+                                <span class="sw-pill is-muted"><%= item.questions.length %> câu</span>
+                                <span class="sw-pill <%= item.isPublished ? 'is-green' : 'is-amber' %>"><%= item.isPublished ? 'Đang hiển thị' : 'Đang ẩn' %></span>
+                            </div>
+                            <h3><%= item.title %></h3>
+                            <% if (item.description) { %><p><%= item.description %></p><% } %>
+                            <div class="sw-actions">
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage/<%= item.dbId %>/edit">Sửa</a>
+                                <form method="POST" action="<%= root %>/manage/<%= item.dbId %>/delete" onsubmit="return confirm('Xoá đề này? Các bài học viên đã làm vẫn được giữ.')">
+                                    <button type="submit" class="sw-btn sw-btn-danger">Xoá</button>
+                                </form>
+                            </div>
+                        </article>
+                    <% }) %>
+                <% } else { %>
+                    <div class="sw-empty">Chưa có đề nào của trung tâm.</div>
+                <% } %>
+            </section>
+        <% } else { %>
+            <form class="sw-section sw-stack" id="swForm">
+                <div class="sw-field">
+                    <label for="swTitle">Tên đề</label>
+                    <input class="sw-input" id="swTitle" required maxlength="255">
+                </div>
+                <div class="sw-field">
+                    <label for="swDescription">Mô tả ngắn</label>
+                    <input class="sw-input" id="swDescription" maxlength="500">
+                </div>
+                <div class="sw-field">
+                    <label for="swSkillSelect">Kỹ năng</label>
+                    <select class="sw-select" id="swSkillSelect">
+                        <option value="speaking">Speaking</option>
+                        <option value="writing">Writing</option>
+                    </select>
+                </div>
+                <label class="sw-choice">
+                    <input type="checkbox" id="swPublished" checked>
+                    <span><b>Hiển thị cho học viên</b><small>Bỏ tick để lưu nháp.</small></span>
+                </label>
+
+                <div class="sw-stack" id="swQuestions"></div>
+
+                <div class="sw-actions">
+                    <button type="button" class="sw-btn sw-btn-secondary" id="swAdd">+ Thêm câu</button>
+                    <button type="button" class="sw-btn sw-btn-secondary" id="swFill">Tạo khung đề đủ câu</button>
+                </div>
+                <div class="sw-note" id="swError" role="alert" hidden style="background:#fef2f2;color:#b91c1c"></div>
+                <div class="sw-actions">
+                    <button type="submit" class="sw-btn sw-btn-primary" id="swSave">Lưu đề</button>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Huỷ</a>
+                </div>
+            </form>
+
+            <script type="application/json" id="swInitial"><%- JSON.stringify({ test, endpoint: root + '/manage' + (test ? '/' + test.dbId : ''), base: baseUrl || '' }).replace(/</g, '\\u003c') %></script>
+            <script>
+            (() => {
+                const init = JSON.parse(document.getElementById('swInitial').textContent);
+                const TYPES = {
+                    speaking: [
+                        ['read_aloud', 'Đọc to đoạn văn'], ['describe_picture', 'Mô tả bức tranh'],
+                        ['respond_short', 'Trả lời câu hỏi (15 giây)'], ['respond_long', 'Trả lời câu hỏi (30 giây)'],
+                        ['info_short', 'Trả lời theo thông tin (15 giây)'], ['info_long', 'Trả lời theo thông tin (30 giây)'],
+                        ['opinion', 'Trình bày quan điểm (60 giây)']
+                    ],
+                    writing: [['write_sentence', 'Viết câu theo tranh'], ['email', 'Trả lời email'], ['essay', 'Bài luận']]
+                };
+                const STANDARD = {
+                    speaking: ['read_aloud','read_aloud','describe_picture','describe_picture','respond_short','respond_short','respond_long','info_short','info_short','info_long','opinion'],
+                    writing: ['write_sentence','write_sentence','write_sentence','write_sentence','write_sentence','email','email','essay']
+                };
+                const FIELDS = {
+                    read_aloud: ['text'], describe_picture: ['image'],
+                    respond_short: ['info', 'prompt', 'audio'], respond_long: ['info', 'prompt', 'audio'],
+                    info_short: ['info', 'image', 'prompt', 'audio'], info_long: ['info', 'image', 'prompt', 'audio'],
+                    opinion: ['prompt', 'audio'], write_sentence: ['image', 'words'], email: ['prompt'], essay: ['prompt']
+                };
+                const LABELS = {
+                    text: 'Đoạn văn học viên sẽ đọc', prompt: 'Câu hỏi / đề bài (tiếng Anh)',
+                    info: 'Tình huống hoặc thông tin cho sẵn (lịch trình, chương trình...)', words: 'Hai từ cho sẵn, ví dụ: woman / computer', image: 'Ảnh',
+                    audio: 'Audio câu hỏi (mp3, m4a, wav) — bỏ trống thì trình duyệt tự đọc phần chữ ở trên'
+                };
+                const FILES = {
+                    image: { accept: 'image/jpeg,image/png,image/webp,image/gif', preview: (src) => { const node = el('img', 'sw-img'); node.src = src; node.style.maxHeight = '200px'; node.alt = ''; return node; } },
+                    audio: { accept: '.mp3,.m4a,.wav,.ogg,audio/*', preview: (src) => { const node = el('audio'); node.src = src; node.controls = true; node.preload = 'none'; node.style.width = '100%'; return node; } }
+                };
+                const list = document.getElementById('swQuestions');
+                const skillSelect = document.getElementById('swSkillSelect');
+                let counter = 0;
+
+                const el = (tag, cls, text) => {
+                    const node = document.createElement(tag);
+                    if (cls) node.className = cls;
+                    if (text !== undefined) node.textContent = text;
+                    return node;
+                };
+
+                function addQuestion(data = {}) {
+                    const card = el('article', 'sw-card');
+                    card.dataset.key = 'q' + (++counter);
+                    card.dataset.image = data.image || '';
+                    card.dataset.audio = data.audio || '';
+
+                    const head = el('div', 'sw-actions');
+                    const no = el('input', 'sw-input');
+                    no.type = 'number'; no.min = 1; no.style.width = '96px'; no.dataset.field = 'no';
+                    no.value = data.no || list.children.length + 1;
+                    no.setAttribute('aria-label', 'Số thứ tự câu');
+                    const type = el('select', 'sw-select');
+                    type.style.flex = '1'; type.style.width = 'auto'; type.dataset.field = 'type';
+                    type.setAttribute('aria-label', 'Dạng câu');
+                    TYPES[skillSelect.value].forEach(([value, label]) => type.add(new Option(label, value, false, value === data.type)));
+                    const remove = el('button', 'sw-btn sw-btn-danger', 'Xoá câu');
+                    remove.type = 'button';
+                    remove.onclick = () => card.remove();
+                    head.append(no, type, remove);
+                    card.append(head);
+
+                    Object.keys(LABELS).forEach((field) => {
+                        const wrap = el('div', 'sw-field');
+                        wrap.dataset.for = field;
+                        wrap.append(el('label', '', LABELS[field]));
+                        if (FILES[field]) {
+                            if (data[field]) wrap.append(FILES[field].preview(init.base + data[field]));
+                            const file = el('input', 'sw-input');
+                            file.type = 'file'; file.accept = FILES[field].accept; file.dataset.field = field + 'File';
+                            wrap.append(file);
+                        } else {
+                            const input = el(field === 'words' ? 'input' : 'textarea', field === 'words' ? 'sw-input' : 'sw-textarea');
+                            input.dataset.field = field; input.value = data[field] || '';
+                            wrap.append(input);
+                        }
+                        card.append(wrap);
+                    });
+
+                    [['sourceName', 'Nguồn (tên sách, website...) — không bắt buộc', data.source && data.source.name], ['sourceUrl', 'Link nguồn — không bắt buộc', data.source && data.source.url]].forEach(([field, label, value]) => {
+                        const wrap = el('div', 'sw-field');
+                        wrap.append(el('label', '', label));
+                        const input = el('input', 'sw-input');
+                        input.dataset.field = field; input.value = value || '';
+                        wrap.append(input);
+                        card.append(wrap);
+                    });
+
+                    const sync = () => card.querySelectorAll('[data-for]').forEach((wrap) => { wrap.hidden = !FIELDS[type.value].includes(wrap.dataset.for); });
+                    type.onchange = sync;
+                    sync();
+                    list.append(card);
+                }
+
+                if (init.test) {
+                    document.getElementById('swTitle').value = init.test.title;
+                    document.getElementById('swDescription').value = init.test.description;
+                    document.getElementById('swPublished').checked = init.test.isPublished;
+                    skillSelect.value = init.test.skill;
+                    init.test.questions.forEach(addQuestion);
+                } else {
+                    addQuestion();
+                }
+
+                let lastSkill = skillSelect.value;
+                skillSelect.onchange = () => {
+                    if (list.children.length && !confirm('Đổi kỹ năng sẽ xoá các câu đang nhập. Tiếp tục?')) { skillSelect.value = lastSkill; return; }
+                    lastSkill = skillSelect.value;
+                    list.replaceChildren();
+                    addQuestion();
+                };
+                document.getElementById('swAdd').onclick = () => addQuestion();
+                document.getElementById('swFill').onclick = () => {
+                    if (list.children.length && !confirm('Thay các câu đang nhập bằng khung đề chuẩn?')) return;
+                    list.replaceChildren();
+                    STANDARD[skillSelect.value].forEach((type, index) => addQuestion({ no: index + 1, type }));
+                };
+
+                document.getElementById('swForm').onsubmit = async (event) => {
+                    event.preventDefault();
+                    const error = document.getElementById('swError');
+                    const save = document.getElementById('swSave');
+                    error.hidden = true; save.disabled = true;
+
+                    const body = new FormData();
+                    body.append('title', document.getElementById('swTitle').value);
+                    body.append('description', document.getElementById('swDescription').value);
+                    body.append('skill', skillSelect.value);
+                    body.append('is_published', document.getElementById('swPublished').checked ? '1' : '0');
+                    const questions = [...list.children].map((card) => {
+                        const value = (field) => (card.querySelector(`[data-field="${field}"]`) || {}).value || '';
+                        const type = value('type');
+                        const q = { key: card.dataset.key, no: Number(value('no')), type, sourceName: value('sourceName'), sourceUrl: value('sourceUrl') };
+                        FIELDS[type].forEach((field) => {
+                            if (!FILES[field]) { q[field] = value(field); return; }
+                            q[field] = card.dataset[field];
+                            const file = card.querySelector(`[data-field="${field}File"]`).files[0];
+                            if (file) body.append(field + '_' + card.dataset.key, file);
+                        });
+                        return q;
+                    });
+                    body.append('questions', JSON.stringify(questions));
+
+                    try {
+                        const res = await fetch(init.endpoint, { method: 'POST', body });
+                        const data = await res.json();
+                        if (!data.ok) throw new Error(data.message);
+                        location.href = data.redirect;
+                    } catch (err) {
+                        error.textContent = err.message || 'Không lưu được đề, vui lòng thử lại.';
+                        error.hidden = false; save.disabled = false;
+                    }
+                };
+            })();
+            </script>
+        <% } %>
+    </div>
+</div>

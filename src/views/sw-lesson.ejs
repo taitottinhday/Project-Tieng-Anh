@@ -1,0 +1,70 @@
+<%- include('partials/sw-style') %>
+<% const root = (baseUrl || '') + '/toeic-sw'; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap is-narrow">
+            <p class="sw-eyebrow">TOEIC <%= group.skill === 'speaking' ? 'Speaking' : 'Writing' %> · <%= group.range %></p>
+            <h1><%= group.titleVi %></h1>
+            <p class="sw-lead"><%= lesson.intro %></p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow">
+        <section class="sw-section">
+            <div class="sw-facts">
+                <% lesson.facts.forEach(([label, value]) => { %>
+                    <div class="sw-fact"><span><%= label %></span><strong><%= value %></strong></div>
+                <% }) %>
+            </div>
+        </section>
+
+        <section class="sw-section">
+            <div class="sw-section-head"><h2>Cách làm bài</h2></div>
+            <div class="sw-card">
+                <ol class="sw-list">
+                    <% lesson.steps.forEach((step) => { %><li><%= step %></li><% }) %>
+                </ol>
+            </div>
+        </section>
+
+        <section class="sw-section">
+            <div class="sw-section-head"><h2>Giám khảo chấm những gì</h2></div>
+            <div class="sw-card">
+                <ul class="sw-list">
+                    <% lesson.criteria.forEach((item) => { %><li><%= item %></li><% }) %>
+                </ul>
+            </div>
+        </section>
+
+        <section class="sw-section">
+            <div class="sw-section-head"><h2>Luyện dạng này</h2></div>
+            <% if (tests.length) { %>
+                <div class="sw-grid is-two">
+                    <% tests.forEach((test) => { %>
+                        <a class="sw-card" href="<%= root %>/tests/<%= test.id %>">
+                            <h3><%= test.title %></h3>
+                            <p><%= test.description %></p>
+                        </a>
+                    <% }) %>
+                </div>
+            <% } else { %>
+                <div class="sw-note">Kho đề chưa có đề nào cho dạng câu này.</div>
+            <% } %>
+        </section>
+
+        <section class="sw-section">
+            <p class="sw-source">
+                Cấu trúc, thời gian và tiêu chí chấm tóm lược từ tài liệu chính thức:
+                <a href="<%= etsUrl %>" target="_blank" rel="noopener noreferrer">ETS — TOEIC Speaking &amp; Writing Sample Tests, trang <%= group.etsPage %></a>.
+            </p>
+            <div class="sw-actions" style="margin-top:18px">
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>">← Tất cả bài học</a>
+                <% const index = groups.findIndex((item) => item.slug === group.slug); %>
+                <% if (groups[index + 1]) { %>
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/lessons/<%= groups[index + 1].slug %>">Bài tiếp: <%= groups[index + 1].titleVi %> →</a>
+                <% } %>
+            </div>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,152 @@
+<%- include('partials/sw-style') %>
+<%
+const root = (baseUrl || '') + '/toeic-sw';
+const tabs = [
+    { key: 'center', label: 'Đề thi' },
+    { key: 'practice', label: 'Luyện theo dạng' }
+].map((tab) => ({ ...tab, total: tests.filter((test) => test.kind === tab.key).length }))
+ .filter((tab) => tab.total > 0);
+%>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <nav class="sw-switch" aria-label="Chọn kỹ năng">
+                <a href="<%= baseUrl || '' %>/placement-tests">Listening &amp; Reading</a>
+                <a href="<%= root %>" class="is-active" aria-current="page">Speaking &amp; Writing</a>
+            </nav>
+            <p class="sw-eyebrow">TOEIC 4 kỹ năng</p>
+            <h1>Luyện thi TOEIC Speaking &amp; Writing</h1>
+            <p class="sw-lead">Học cách làm từng dạng câu, luyện trong phòng thi có đồng hồ, thu âm câu trả lời, viết bài trực tiếp và nộp cho giáo viên chấm.</p>
+            <div class="sw-actions" style="margin-top:22px">
+                <a class="sw-btn sw-btn-primary" href="#kho-de">Vào kho đề</a>
+                <% if (user && (user.role === 'admin' || user.role === 'teacher')) { %>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/grading">Chấm bài học viên</a>
+                    <% if (user.role === 'admin') { %>
+                        <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Quản lý đề</a>
+                    <% } %>
+                <% } %>
+                <% if (user) { %>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/history">Bài đã làm</a>
+                <% } %>
+            </div>
+        </div>
+    </section>
+
+    <div class="sw-wrap">
+        <% ['speaking', 'writing'].forEach((skill) => { %>
+            <section class="sw-section">
+                <div class="sw-section-head">
+                    <div>
+                        <h2><%= skill === 'speaking' ? 'Bài học Speaking' : 'Bài học Writing' %></h2>
+                        <p><%= skill === 'speaking' ? '11 câu · khoảng 20 phút · thang điểm 0–200' : '8 câu · khoảng 60 phút · thang điểm 0–200' %></p>
+                    </div>
+                </div>
+                <div class="sw-grid">
+                    <% groups.filter((group) => group.skill === skill).forEach((group) => { %>
+                        <a class="sw-card" href="<%= root %>/lessons/<%= group.slug %>">
+                            <div class="sw-pills"><span class="sw-pill <%= skill === 'writing' ? 'is-writing' : '' %>"><%= group.range %></span></div>
+                            <h3><%= group.titleVi %></h3>
+                            <p><%= group.title %></p>
+                        </a>
+                    <% }) %>
+                </div>
+            </section>
+        <% }) %>
+
+        <section class="sw-section" id="kho-de">
+            <div class="sw-section-head">
+                <div>
+                    <h2>Kho đề</h2>
+                    <p>Luyện riêng từng dạng hoặc làm trọn đề theo thời gian thi thật.</p>
+                </div>
+            </div>
+
+            <div class="sw-tabs">
+                <% tabs.forEach((tab, index) => { %>
+                    <button type="button" class="sw-tab <%= index === 0 ? 'is-active' : '' %>" data-tab="<%= tab.key %>"><%= tab.label %> <small><%= tab.total %></small></button>
+                <% }) %>
+            </div>
+            <div class="sw-filters">
+                <input class="sw-input" type="search" id="swSearch" placeholder="Tìm theo tên đề..." aria-label="Tìm đề">
+                <select class="sw-select" id="swSkill" aria-label="Lọc theo kỹ năng">
+                    <option value="">Cả hai kỹ năng</option>
+                    <option value="speaking">Speaking</option>
+                    <option value="writing">Writing</option>
+                </select>
+            </div>
+
+            <div class="sw-grid" id="swTests">
+                <% tests.forEach((test) => { %>
+                    <article class="sw-card" data-kind="<%= test.kind %>" data-skill="<%= test.skill %>" data-search="<%= (test.title + ' ' + test.description).toLowerCase() %>">
+                        <div class="sw-pills">
+                            <span class="sw-pill <%= test.skill === 'writing' ? 'is-writing' : '' %>"><%= test.skill === 'speaking' ? 'Speaking' : 'Writing' %></span>
+                            <span class="sw-pill is-muted"><%= test.questions.length %> câu</span>
+                        </div>
+                        <h3><%= test.title %></h3>
+                        <p><%= test.description %></p>
+                        <div class="sw-actions">
+                            <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>">Làm bài</a>
+                        </div>
+                    </article>
+                <% }) %>
+            </div>
+            <div class="sw-empty" id="swEmpty" hidden>Không có đề nào khớp với bộ lọc.</div>
+            <div class="sw-more"><button type="button" class="sw-btn sw-btn-secondary" id="swMore" hidden>Xem thêm đề</button></div>
+        </section>
+
+        <section class="sw-section">
+            <div class="sw-section-head"><div><h2>Nguồn luyện thêm</h2></div></div>
+            <div class="sw-grid">
+                <a class="sw-card" href="https://www.ets.org/toeic/test-takers/prepare.html" target="_blank" rel="noopener noreferrer">
+                    <h3>ETS — Chuẩn bị thi TOEIC</h3><p>Tài liệu và đề mẫu từ đơn vị ra đề.</p>
+                </a>
+                <a class="sw-card" href="https://study4.com/tests/toeic-sw/" target="_blank" rel="noopener noreferrer">
+                    <h3>STUDY4 — TOEIC SW</h3><p>Thư viện đề Speaking và Writing luyện trực tiếp trên study4.com.</p>
+                </a>
+                <a class="sw-card" href="https://dethi.speakfloweng.com/english/toeic-sw" target="_blank" rel="noopener noreferrer">
+                    <h3>Speak Flow — TOEIC SW</h3><p>Thư viện đề thi ngoại ngữ online miễn phí.</p>
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+(() => {
+    const cards = [...document.querySelectorAll('#swTests [data-kind]')];
+    const tabs = [...document.querySelectorAll('.sw-tab')];
+    const search = document.getElementById('swSearch');
+    const skill = document.getElementById('swSkill');
+    const more = document.getElementById('swMore');
+    const empty = document.getElementById('swEmpty');
+    const PAGE = 18;
+    let kind = tabs.length ? tabs[0].dataset.tab : '';
+    let limit = PAGE;
+
+    function apply() {
+        const q = search.value.trim().toLowerCase();
+        let matched = 0;
+        cards.forEach((card) => {
+            const ok = card.dataset.kind === kind
+                && (!skill.value || card.dataset.skill === skill.value)
+                && (!q || card.dataset.search.includes(q));
+            if (ok) matched += 1;
+            card.hidden = !ok || matched > limit;
+        });
+        empty.hidden = matched > 0;
+        more.hidden = matched <= limit;
+    }
+
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+        kind = tab.dataset.tab;
+        limit = PAGE;
+        tabs.forEach((item) => item.classList.toggle('is-active', item === tab));
+        apply();
+    }));
+    search.addEventListener('input', () => { limit = PAGE; apply(); });
+    skill.addEventListener('change', () => { limit = PAGE; apply(); });
+    more.addEventListener('click', () => { limit += PAGE; apply(); });
+    apply();
+})();
+</script>

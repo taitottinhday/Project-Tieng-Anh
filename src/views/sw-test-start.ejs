@@ -1,0 +1,68 @@
+<%- include('partials/sw-style') %>
+<%
+const root = (baseUrl || '') + '/toeic-sw';
+const isSpeaking = test.skill === 'speaking';
+%>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap is-narrow">
+            <p class="sw-eyebrow">TOEIC <%= isSpeaking ? 'Speaking' : 'Writing' %> · <%= test.questions.length %> câu</p>
+            <h1><%= test.title %></h1>
+            <p class="sw-lead"><%= test.description %></p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow">
+        <form class="sw-section sw-stack" method="POST" action="<%= root %>/tests/<%= test.id %>/start">
+            <div class="sw-field">
+                <label>1. Chọn chế độ</label>
+                <label class="sw-choice">
+                    <input type="radio" name="mode" value="exam" checked>
+                    <span><b>Thi thật</b>
+                        <small><%= isSpeaking ? 'Đồng hồ tự chạy, mỗi câu chỉ thu âm một lần.' : 'Đồng hồ theo từng phần, hết giờ thì khoá bài phần đó.' %></small>
+                    </span>
+                </label>
+                <label class="sw-choice">
+                    <input type="radio" name="mode" value="practice">
+                    <span><b>Luyện tập</b>
+                        <small><%= isSpeaking ? 'Bỏ qua được thời gian chuẩn bị, nghe lại và thu lại trước khi lưu.' : 'Đồng hồ chỉ để tham khảo, qua lại giữa các phần thoải mái.' %></small>
+                    </span>
+                </label>
+            </div>
+
+            <div class="sw-field">
+                <label>2. Chọn phần muốn làm</label>
+                <% testGroups.forEach((group) => { %>
+                    <label class="sw-choice">
+                        <input type="checkbox" name="groups" value="<%= group.slug %>" checked>
+                        <span><b><%= group.range %> — <%= group.titleVi %></b><small><%= group.title %> · <%= group.count %> câu</small></span>
+                    </label>
+                <% }) %>
+            </div>
+
+            <% if (isSpeaking) { %>
+                <div class="sw-note">Cần có micro. Trình duyệt sẽ hỏi quyền dùng micro ở bước tiếp theo, hãy bấm <strong>Cho phép (Allow)</strong>. Nên dùng Chrome hoặc Edge.</div>
+            <% } %>
+
+            <div class="sw-actions">
+                <% if (user) { %>
+                    <button type="submit" class="sw-btn sw-btn-primary" id="swStart">Bắt đầu làm bài</button>
+                <% } else { %>
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/tests/<%= test.id %>/login">Đăng nhập để làm bài</a>
+                <% } %>
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>#kho-de">Chọn đề khác</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(() => {
+    const button = document.getElementById('swStart');
+    if (!button) return;
+    const boxes = [...document.querySelectorAll('input[name="groups"]')];
+    const sync = () => { button.disabled = !boxes.some((box) => box.checked); button.style.opacity = button.disabled ? .5 : 1; };
+    boxes.forEach((box) => box.addEventListener('change', sync));
+})();
+</script>

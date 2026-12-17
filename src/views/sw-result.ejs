@@ -1,0 +1,120 @@
+<%- include('partials/sw-style') %>
+<%
+const root = (baseUrl || '') + '/toeic-sw';
+const graded = attempt.status === 'graded';
+const isSpeaking = attempt.skill === 'speaking';
+const fmt = (value) => value ? new Date(value).toLocaleString('vi-VN') : '';
+%>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap is-narrow">
+            <p class="sw-eyebrow">TOEIC <%= isSpeaking ? 'Speaking' : 'Writing' %> · <%= attempt.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></p>
+            <h1><%= attempt.test_title %></h1>
+            <p class="sw-lead">
+                <% if (canGrade) { %>Học viên: <strong><%= attempt.student_name %></strong> (<%= attempt.student_email %>) · <% } %>
+                Nộp lúc <%= fmt(attempt.submitted_at) %>
+            </p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow">
+        <section class="sw-section">
+            <% if (graded) { %>
+                <div class="sw-facts">
+                    <div class="sw-fact"><span>Tổng điểm các câu</span><strong><%= summary.raw %> / <%= summary.max %></strong></div>
+                    <% if (summary.estimated !== null) { %>
+                        <div class="sw-fact"><span>Quy đổi ước tính (không phải điểm ETS)</span><strong>≈ <%= summary.estimated %> / 200</strong></div>
+                    <% } %>
+                    <div class="sw-fact"><span>Người chấm</span><strong><%= attempt.grader_name %></strong></div>
+                    <div class="sw-fact"><span>Chấm lúc</span><strong><%= fmt(attempt.graded_at) %></strong></div>
+                </div>
+                <% if (attempt.overall_feedback && !canGrade) { %>
+                    <div class="sw-note" style="margin-top:16px"><strong>Nhận xét chung</strong><p class="sw-prose"><%= attempt.overall_feedback %></p></div>
+                <% } %>
+            <% } else { %>
+                <div class="sw-note">Bài đã nộp và đang chờ giáo viên chấm. Khi có điểm, bạn sẽ nhận được thông báo trong tài khoản.</div>
+            <% } %>
+        </section>
+
+        <% if (canGrade) { %><form method="POST" action="<%= root %>/grading/<%= attempt.id %>"><% } %>
+        <section class="sw-section sw-stack">
+            <% attempt.questions.forEach((q) => { %>
+                <article class="sw-card">
+                    <div class="sw-pills">
+                        <span class="sw-pill <%= isSpeaking ? '' : 'is-writing' %>">Câu <%= q.no %></span>
+                        <span class="sw-pill is-muted"><%= q.group.titleVi %></span>
+                        <% if (q.score !== null) { %><span class="sw-pill is-green"><%= q.score %> / <%= q.task.maxScore %> điểm</span><% } %>
+                    </div>
+
+                    <% if (q.image) { %><img class="sw-img" src="<%= (baseUrl || '') + q.image %>" alt="Ảnh của câu <%= q.no %>"><% } %>
+                    <% if (q.words) { %><p>Từ cho sẵn: <strong><%= q.words %></strong></p><% } %>
+                    <% if (q.text) { %><p class="sw-prose"><%= q.text %></p><% } %>
+                    <% if (q.info) { %><div class="sw-answer"><p class="sw-prose"><%= q.info %></p></div><% } %>
+                    <% if (q.prompt) { %><p class="sw-prose"><%= q.prompt %></p><% } %>
+                    <% if (q.audio) { %>
+                        <div class="sw-source">Audio câu hỏi</div>
+                        <audio controls preload="none" src="<%= (baseUrl || '') + q.audio %>"></audio>
+                    <% } %>
+                    <% if (q.source) { %>
+                        <div class="sw-source">Nguồn: <% if (q.source.url) { %><a href="<%= q.source.url %>" target="_blank" rel="noopener noreferrer"><%= q.source.name %></a><% } else { %><%= q.source.name %><% } %></div>
+                    <% } %>
+
+                    <div class="sw-answer">
+                        <% if (isSpeaking) { %>
+                            <% if (q.hasAudio) { %>
+                                <audio controls preload="none" src="<%= root %>/attempts/<%= attempt.id %>/audio/<%= q.no %>"></audio>
+                            <% } else { %><em>Chưa trả lời câu này.</em><% } %>
+                        <% } else if (q.answerText.trim()) { %>
+                            <p class="sw-prose"><%= q.answerText %></p>
+                            <div class="sw-source" style="margin-top:8px"><%= q.answerText.trim().split(/\s+/).length %> từ</div>
+                        <% } else { %><em>Chưa trả lời câu này.</em><% } %>
+                    </div>
+
+                    <details>
+                        <summary>Tiêu chí chấm câu này (thang 0–<%= q.task.maxScore %>)</summary>
+                        <p style="margin-top:10px"><a href="<%= root %>/lessons/<%= q.group.slug %>" target="_blank">Xem tiêu chí dạng “<%= q.group.titleVi %>”</a></p>
+                    </details>
+
+                    <% if (canGrade) { %>
+                        <div class="sw-field">
+                            <label for="score_<%= q.no %>">Điểm (0–<%= q.task.maxScore %>)</label>
+                            <select class="sw-select" id="score_<%= q.no %>" name="score_<%= q.no %>" required>
+                                <option value="">Chọn điểm</option>
+                                <% for (let s = 0; s <= q.task.maxScore; s += 1) { %>
+                                    <option value="<%= s %>" <%= q.score === s ? 'selected' : '' %>><%= s %></option>
+                                <% } %>
+                            </select>
+                        </div>
+                        <div class="sw-field">
+                            <label for="feedback_<%= q.no %>">Nhận xét câu <%= q.no %></label>
+                            <textarea class="sw-textarea" id="feedback_<%= q.no %>" name="feedback_<%= q.no %>"><%= q.feedback %></textarea>
+                        </div>
+                    <% } else if (q.feedback) { %>
+                        <div class="sw-note"><strong>Nhận xét của giáo viên</strong><p class="sw-prose"><%= q.feedback %></p></div>
+                    <% } %>
+                </article>
+            <% }) %>
+
+            <% if (canGrade) { %>
+                <article class="sw-card">
+                    <div class="sw-field">
+                        <label for="overall_feedback">Nhận xét chung</label>
+                        <textarea class="sw-textarea" id="overall_feedback" name="overall_feedback"><%= attempt.overall_feedback || '' %></textarea>
+                    </div>
+                </article>
+            <% } %>
+
+            <div class="sw-actions">
+                <% if (canGrade) { %>
+                    <button type="submit" class="sw-btn sw-btn-primary"><%= graded ? 'Cập nhật điểm' : 'Lưu điểm và báo cho học viên' %></button>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/grading">← Danh sách bài chấm</a>
+                <% } else { %>
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>#kho-de">Làm đề khác</a>
+                    <a class="sw-btn sw-btn-secondary" href="<%= root %>/history">Bài đã làm</a>
+                <% } %>
+            </div>
+        </section>
+        <% if (canGrade) { %></form><% } %>
+    </div>
+</div>

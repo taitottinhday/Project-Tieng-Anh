@@ -1,0 +1,72 @@
+<%- include('partials/sw-style') %>
+<%
+const root = (baseUrl || '') + '/toeic-sw';
+const grading = mode === 'grading';
+const fmt = (value) => value ? new Date(value).toLocaleString('vi-VN') : '—';
+const statuses = {
+    in_progress: { label: 'Đang làm', cls: 'is-muted' },
+    submitted: { label: 'Chờ chấm', cls: 'is-amber' },
+    graded: { label: 'Đã chấm', cls: 'is-green' }
+};
+%>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">TOEIC Speaking &amp; Writing</p>
+            <h1><%= grading ? 'Chấm bài học viên' : 'Bài đã làm' %></h1>
+            <p class="sw-lead"><%= grading ? 'Bài chờ chấm nằm trên cùng. Nghe bản thu hoặc đọc bài viết, cho điểm từng câu và gửi nhận xét.' : 'Theo dõi bài đang làm dở, bài chờ chấm và điểm giáo viên đã trả.' %></p>
+        </div>
+    </section>
+
+    <div class="sw-wrap">
+        <section class="sw-section">
+            <% if (attempts.length) { %>
+                <div class="sw-table-wrap">
+                    <table class="sw-table">
+                        <thead>
+                            <tr>
+                                <% if (grading) { %><th>Học viên</th><% } %>
+                                <th>Đề</th>
+                                <th>Kỹ năng</th>
+                                <th>Trạng thái</th>
+                                <th><%= grading ? 'Nộp lúc' : 'Bắt đầu lúc' %></th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% attempts.forEach((item) => { const st = statuses[item.status]; %>
+                                <tr>
+                                    <% if (grading) { %><td><strong><%= item.student_name %></strong><div class="sw-source"><%= item.student_email %></div></td><% } %>
+                                    <td><%= item.test_title %><div class="sw-source"><%= item.mode === 'exam' ? 'Thi thật' : 'Luyện tập' %></div></td>
+                                    <td><span class="sw-pill <%= item.skill === 'writing' ? 'is-writing' : '' %>"><%= item.skill === 'speaking' ? 'Speaking' : 'Writing' %></span></td>
+                                    <td><span class="sw-pill <%= st.cls %>"><%= st.label %></span></td>
+                                    <td><%= fmt(grading ? item.submitted_at : item.started_at) %></td>
+                                    <td>
+                                        <div class="sw-actions">
+                                            <% if (item.status === 'in_progress') { %>
+                                                <a class="sw-btn sw-btn-primary" href="<%= root %>/attempts/<%= item.id %>/take">Làm tiếp</a>
+                                            <% } else { %>
+                                                <a class="sw-btn <%= grading && item.status === 'submitted' ? 'sw-btn-primary' : 'sw-btn-secondary' %>" href="<%= root %>/attempts/<%= item.id %>"><%= grading && item.status === 'submitted' ? 'Chấm' : 'Xem' %></a>
+                                            <% } %>
+                                            <% if (!grading && item.status !== 'graded') { %>
+                                                <form method="POST" action="<%= root %>/attempts/<%= item.id %>/delete" onsubmit="return confirm('Xoá bài làm này? Bản thu và bài viết sẽ mất hẳn.')">
+                                                    <button type="submit" class="sw-btn sw-btn-danger">Xoá</button>
+                                                </form>
+                                            <% } %>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div class="sw-empty"><%= grading ? 'Chưa có học viên nào nộp bài.' : 'Bạn chưa làm bài Speaking hoặc Writing nào.' %></div>
+            <% } %>
+            <div class="sw-actions" style="margin-top:20px">
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>">← Speaking &amp; Writing</a>
+            </div>
+        </section>
+    </div>
+</div>
