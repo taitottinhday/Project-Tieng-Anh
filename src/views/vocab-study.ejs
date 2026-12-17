@@ -94,6 +94,9 @@
     .vs-legend span{display:inline-flex;align-items:center;gap:6px}
     .vs-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:12px 18px;border-radius:14px;background:#991b1b;color:#fff;font-weight:700;width:max-content;max-width:calc(100% - 32px)}
     .vs-empty{color:#58708f;text-align:center;line-height:1.7}
+    .vs-dup{margin:-4px 0 16px;padding:11px 16px;border-radius:14px;background:#eff6ff;color:#31506f;line-height:1.55}
+    .vs-dup a{color:#1d4ed8;font-weight:800;margin-left:6px;white-space:nowrap}
+    .vs-row .seen{margin-top:4px;color:#8aa0bd;font-size:.78rem}
 
     @media (max-width:820px){
         .vs-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -127,6 +130,15 @@
             <span class="sw-pill is-muted"><%= eyebrow %> · <%= words.length %> từ</span>
         </div>
 
+        <% const dup = locals.repeated; %>
+        <% if (dup && dup.count) { %>
+            <p class="vs-dup">
+                <% if (dup.count === dup.total) { %>Các từ trong bài này đều đã có ở bài khác. Học ở đâu web cũng tính chung tiến độ.
+                <% } else if (dup.showAll) { %>Đang hiện đủ <%= dup.total %> từ, trong đó <%= dup.count %> từ đã có ở bài khác.<a href="?">Ẩn từ trùng</a>
+                <% } else { %>Đã ẩn <%= dup.count %> từ trùng với bài khác.<a href="?all=1">Hiện đủ <%= dup.total %> từ</a><% } %>
+            </p>
+        <% } %>
+
         <% if (words.length) { %>
             <div class="vs-modes" role="tablist">
                 <button type="button" class="vs-mode" role="tab" data-mode="cards"><span>🃏</span>Thẻ ghi nhớ</button>
@@ -144,7 +156,7 @@
 </div>
 
 <% if (words.length) { %>
-<script type="application/json" id="vsData"><%- JSON.stringify({ words, deckKey, startMode, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
 <script>
 (() => {
     const data = JSON.parse(document.getElementById('vsData').textContent);
@@ -263,7 +275,7 @@
     function choices(word, field) {
         const seen = new Set([norm(word[field])]);
         const others = [];
-        for (const other of shuffle(words)) {
+        for (const other of [...shuffle(words), ...shuffle(data.pool)]) {
             const key = norm(other[field]);
             if (other.id === word.id || seen.has(key)) continue;
             seen.add(key);
@@ -765,6 +777,7 @@
             const left = el('div');
             left.append(el('b', '', word.term));
             if (meta(word)) left.append(el('small', '', meta(word)));
+            if (word.seenIn) left.append(el('small', 'seen', `Đã có ở: ${word.seenIn}`));
             const side = el('div', 'side');
             const dot = el('i', `vs-dot ${!word.studied ? '' : word.box >= 3 ? 'is-mastered' : 'is-learning'}`);
             side.append(dot);

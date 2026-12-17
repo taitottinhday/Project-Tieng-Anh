@@ -43,13 +43,19 @@ router.get("/", wrap(async (req, res) => {
 router.get("/decks/:id", wrap(async (req, res) => {
   const deck = idOf(req.params.id) ? await vocab.getDeck(idOf(req.params.id)) : null;
   if (!deck || (!deck.published && !isStaff(req.session.user))) return res.status(404).send("Không tìm thấy bộ từ.");
+  const all = await vocab.wordsOfDeck(deck.id, userIdOf(req));
+  const repeated = all.filter((word) => word.seenIn);
+  const showAll = req.query.all === "1" || repeated.length === all.length;
   return renderWithLayout(res, "vocab-study", {
     title: `${deck.title} - Từ vựng`,
     heading: deck.title,
     eyebrow: deck.group || "Từ vựng",
     deckKey: `deck-${deck.id}`,
     startMode: "cards",
-    words: await vocab.wordsOfDeck(deck.id, userIdOf(req)),
+    words: showAll ? all : all.filter((word) => !word.seenIn),
+    // Từ đang ẩn vẫn dùng làm phương án nhiễu cho câu trắc nghiệm, kẻo bài còn ít từ thì thiếu lựa chọn.
+    pool: showAll ? [] : repeated.map(({ id, term, meaning }) => ({ id, term, meaning })),
+    repeated: { count: repeated.length, total: all.length, showAll },
   });
 }));
 
@@ -122,7 +128,7 @@ router.get("/manage/:id/edit", requireStaff, wrap(async (req, res) => {
     title: "Sửa bộ từ",
     editing: true,
     deck,
-    words: await vocab.wordsOfDeck(deck.id, userIdOf(req)),
+    words: await vocab.wordsForEditing(deck.id),
     groups: [...new Set(decks.map((item) => item.group).filter(Boolean))],
   });
 }));

@@ -19,6 +19,7 @@
     .vh-group summary .info{color:#58708f;font-size:.88rem;font-weight:600;text-align:right}
     .vh-group .sw-grid{padding:16px}
     @media (max-width:560px){.vh-group summary{flex-wrap:wrap;gap:4px 12px;padding:14px}.vh-group summary .info{order:3;flex-basis:100%;text-align:left}.vh-group .sw-grid{padding:10px}}
+    .vh-repeats{margin:18px 4px 0;color:#58708f;font-size:.88rem;line-height:1.6}
     .vh-bar{height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
     .vh-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#16a34a)}
     .vh-meta{display:flex;justify-content:space-between;gap:10px;color:#58708f;font-size:.86rem}
@@ -81,32 +82,40 @@
                     <input class="sw-input" type="search" id="vhSearch" placeholder="Tìm bài, ví dụ: day 13" aria-label="Tìm bài từ vựng">
                     <% if (staff) { %><a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Quản lý bộ từ</a><% } %>
                 </div>
-                <% groups.forEach((group) => {
-                    const words = group.decks.reduce((sum, deck) => sum + deck.total, 0);
-                    const known = group.decks.reduce((sum, deck) => sum + deck.mastered, 0);
-                    const open = groups.length <= 3 || group.decks.some((deck) => deck.studied); %>
-                    <details class="vh-group" data-group <%= open ? 'open' : '' %>>
+                <% const isRepeat = (deck) => deck.words > 0 && !deck.total;
+                   const shownGroups = groups.filter((group) => !group.decks.every(isRepeat)).length;
+                   groups.forEach((group) => {
+                    const own = group.decks.filter((deck) => !isRepeat(deck));
+                    const words = own.reduce((sum, deck) => sum + deck.total, 0);
+                    const known = own.reduce((sum, deck) => sum + deck.mastered, 0);
+                    const open = own.length > 0 && (shownGroups <= 3 || own.some((deck) => deck.studied)); %>
+                    <details class="vh-group" data-group <%= open ? 'open' : '' %> <%= own.length ? '' : 'hidden' %>>
                         <summary>
                             <span class="name"><%= group.name %></span>
-                            <span class="info"><%= group.decks.length %> bài · <%= words %> từ<% if (known) { %> · thuộc <%= known %><% } %></span>
+                            <span class="info"><% if (own.length) { %><%= own.length %> bài · <%= words %> từ<% if (known) { %> · thuộc <%= known %><% } %><% } else { %>Trùng với bài khác<% } %></span>
                         </summary>
                         <div class="sw-grid">
                             <% group.decks.forEach((deck) => { const percent = deck.total ? Math.round(deck.mastered * 100 / deck.total) : 0; %>
-                                <a class="sw-card" href="<%= root %>/decks/<%= deck.id %>" data-deck data-search="<%= group.name %> <%= deck.title %>">
+                                <a class="sw-card" href="<%= root %>/decks/<%= deck.id %>" data-deck <%= isRepeat(deck) ? 'data-repeat hidden' : '' %> data-search="<%= group.name %> <%= deck.title %>">
                                     <div class="sw-pills">
-                                        <span class="sw-pill is-muted"><%= deck.total %> từ</span>
-                                        <% if (deck.due) { %><span class="sw-pill is-amber"><%= deck.due %> từ cần ôn</span>
+                                        <span class="sw-pill is-muted"><%= deck.total || deck.words %> từ</span>
+                                        <% if (isRepeat(deck)) { %><span class="sw-pill">Trùng với bài khác</span>
+                                        <% } else if (deck.due) { %><span class="sw-pill is-amber"><%= deck.due %> từ cần ôn</span>
                                         <% } else if (deck.total && deck.mastered === deck.total) { %><span class="sw-pill is-green">Đã thuộc hết</span>
                                         <% } else if (!deck.studied) { %><span class="sw-pill">Chưa học</span><% } %>
                                     </div>
                                     <h3><%= deck.title %></h3>
-                                    <div class="vh-bar"><i style="width:<%= percent %>%"></i></div>
-                                    <div class="vh-meta"><span>Thuộc <%= deck.mastered %>/<%= deck.total %></span><span><%= percent %>%</span></div>
+                                    <% if (!isRepeat(deck)) { %>
+                                        <div class="vh-bar"><i style="width:<%= percent %>%"></i></div>
+                                        <div class="vh-meta"><span>Thuộc <%= deck.mastered %>/<%= deck.total %></span><span><%= percent %>%</span></div>
+                                    <% } %>
                                 </a>
                             <% }) %>
                         </div>
                     </details>
                 <% }) %>
+                <% const repeats = decks.filter(isRepeat).length; %>
+                <% if (repeats) { %><p class="vh-repeats" id="vhRepeats">Từ trùng giữa các bài đã được lọc. <%= repeats %> bài không còn từ nào mới nên không hiện ở đây, gõ tên bài vào ô tìm nếu bạn vẫn muốn mở.</p><% } %>
                 <div class="sw-empty" id="vhNone" hidden style="margin-top:24px">Không có bài nào khớp với từ bạn tìm.</div>
             </section>
             <script>
@@ -120,7 +129,7 @@
                     document.querySelectorAll('[data-group]').forEach((group) => {
                         let any = false;
                         group.querySelectorAll('[data-deck]').forEach((card) => {
-                            const match = !query || fold(card.dataset.search).includes(query);
+                            const match = query ? fold(card.dataset.search).includes(query) : !('repeat' in card.dataset);
                             card.hidden = !match;
                             any = any || match;
                             shown += match ? 1 : 0;

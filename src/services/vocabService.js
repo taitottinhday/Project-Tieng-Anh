@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { findDuplicates } = require("./vocabDuplicates");
 
 const MAX_WORDS_PER_DECK = 500;
 // Ôn ngắt quãng kiểu hộp Leitner: nhớ đúng thì lên một hộp và lâu hơn mới hỏi lại, sai thì về hộp 0 và hỏi lại ngay.
@@ -31,10 +32,16 @@ function ensureSchema() {
         meaning VARCHAR(600) NOT NULL,
         image_url VARCHAR(600) NOT NULL DEFAULT '',
         sort_order INT NOT NULL DEFAULT 0,
+        dup_of INT NULL,
         KEY idx_vocab_words_deck (deck_id, sort_order),
+        KEY idx_vocab_words_dup (dup_of),
         CONSTRAINT fk_vocab_words_deck FOREIGN KEY (deck_id) REFERENCES vocab_decks(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
+    const [dupColumn] = await db.query("SHOW COLUMNS FROM vocab_words LIKE 'dup_of'");
+    if (!dupColumn.length) {
+      await db.query("ALTER TABLE vocab_words ADD COLUMN dup_of INT NULL, ADD KEY idx_vocab_words_dup (dup_of)");
+    }
     await db.query(`
       CREATE TABLE IF NOT EXISTS vocab_progress (
         user_id INT NOT NULL,
@@ -218,10 +225,111 @@ async function saveDeck(deckId, input, userId) {
       }
     }
     const removed = [...existing].filter((wordId) => !kept.has(wordId));
-    if (removed.length) await connection.query("DELETE FROM vocab_words WHERE id IN (?)", [removed]);
+    if (removed.length) {
+      await handOverProgress(connection, removed);
+      await connection.query("DELETE FROM vocab_words WHERE id IN (?)", [removed]);
+    }
 
     await connection.commit();
-    return id;
+    deckId = id;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await refreshDuplicates();
+  return deckId;
+}
+
+async function deleteDeck(deckId) {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.query("SELECT id FROM vocab_words WHERE deck_id = ?", [deckId]);
+    await handOverProgress(connection, rows.map((row) => row.id));
+    await connection.query("DELETE FROM vocab_decks WHERE id = ?", [deckId]);
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await refreshDuplicates();
+}
+
+/* ---------- Từ trùng giữa các bài ----------
+   Mỗi nhóm từ trùng giữ một bản gốc (dup_of = NULL), các bản còn lại trỏ về nó.
+   Tiến độ và dấu sao luôn nằm ở bản gốc, nên học từ đó ở bài nào cũng tính một lần. */
+
+async function mergeProgress(connection, row, targetId) {
+  await connection.query(
+    `INSERT INTO vocab_progress (user_id, word_id, box, due_at, correct_count, wrong_count, starred)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       due_at = IF(due_at IS NULL OR (VALUES(due_at) IS NOT NULL AND VALUES(box) > box), VALUES(due_at), due_at),
+       box = GREATEST(box, VALUES(box)),
+       correct_count = correct_count + VALUES(correct_count),
+       wrong_count = wrong_count + VALUES(wrong_count),
+       starred = GREATEST(starred, VALUES(starred))`,
+    [row.user_id, targetId, row.box, row.due_at, row.correct_count, row.wrong_count, row.starred]
+  );
+}
+
+// Trước khi xoá bản gốc: chuyển tiến độ sang một bản trùng còn lại, kẻo xoá theo.
+async function handOverProgress(connection, ids) {
+  if (!ids.length) return;
+  const [heirs] = await connection.query(
+    "SELECT dup_of AS gone, MIN(id) AS heir FROM vocab_words WHERE dup_of IN (?) AND id NOT IN (?) GROUP BY dup_of",
+    [ids, ids]
+  );
+  for (const { gone, heir } of heirs) {
+    const [rows] = await connection.query("SELECT * FROM vocab_progress WHERE word_id = ?", [gone]);
+    for (const row of rows) await mergeProgress(connection, row, heir);
+    await connection.query("UPDATE vocab_words SET dup_of = IF(id = ?, NULL, ?) WHERE dup_of = ?", [heir, heir, gone]);
+  }
+}
+
+async function recomputeDuplicates() {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.query(
+      `SELECT w.id, w.term, w.meaning, w.dup_of, w.sort_order,
+              d.id AS deck_id, d.title, d.group_name, d.is_published
+         FROM vocab_words w
+         JOIN vocab_decks d ON d.id = w.deck_id`
+    );
+    // Bài đứng trước trên trang danh sách thì giữ từ, bài đứng sau ẩn bản trùng.
+    rows.sort((a, b) => naturalOrder.compare(a.group_name, b.group_name)
+      || naturalOrder.compare(a.title, b.title)
+      || a.deck_id - b.deck_id || a.sort_order - b.sort_order || a.id - b.id);
+    const found = findDuplicates(rows.map((row) => ({ id: row.id, term: row.term, meaning: row.meaning, published: Boolean(row.is_published) })));
+
+    const changed = rows.filter((row) => row.dup_of !== found.get(row.id));
+    for (let at = 0; at < changed.length; at += 500) {
+      const chunk = changed.slice(at, at + 500);
+      await connection.query(
+        `UPDATE vocab_words SET dup_of = CASE id ${"WHEN ? THEN ? ".repeat(chunk.length)}END WHERE id IN (?)`,
+        [...chunk.flatMap((row) => [row.id, found.get(row.id)]), chunk.map((row) => row.id)]
+      );
+    }
+
+    const [stray] = await connection.query(
+      `SELECT p.*, w.dup_of AS target
+         FROM vocab_progress p
+         JOIN vocab_words w ON w.id = p.word_id
+        WHERE w.dup_of IS NOT NULL`
+    );
+    for (const row of stray) {
+      await mergeProgress(connection, row, row.target);
+      await connection.query("DELETE FROM vocab_progress WHERE user_id = ? AND word_id = ?", [row.user_id, row.word_id]);
+    }
+
+    await connection.commit();
+    const duplicates = rows.filter((row) => found.get(row.id) !== null).length;
+    return { words: rows.length, duplicates, unique: rows.length - duplicates };
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -230,8 +338,13 @@ async function saveDeck(deckId, input, userId) {
   }
 }
 
-async function deleteDeck(deckId) {
-  await db.query("DELETE FROM vocab_decks WHERE id = ?", [deckId]);
+// Bài đã lưu xong rồi; lọc trùng có lỗi thì ghi log, không báo lưu hỏng.
+async function refreshDuplicates() {
+  try {
+    await recomputeDuplicates();
+  } catch (error) {
+    console.error("[vocab] Chưa lọc lại được từ trùng:", error);
+  }
 }
 
 const naturalOrder = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
@@ -239,7 +352,8 @@ const naturalOrder = new Intl.Collator("vi", { numeric: true, sensitivity: "base
 async function listDecks(userId, { includeHidden = false } = {}) {
   const [rows] = await db.query(
     `SELECT d.id, d.title, d.group_name AS \`group\`, d.is_published AS published,
-            COUNT(w.id) AS total,
+            COUNT(w.id) AS words,
+            COALESCE(SUM(w.id IS NOT NULL AND w.dup_of IS NULL), 0) AS total,
             COALESCE(SUM(p.due_at IS NOT NULL AND p.box >= ?), 0) AS mastered,
             COALESCE(SUM(p.due_at IS NOT NULL), 0) AS studied,
             COALESCE(SUM(p.due_at <= NOW()), 0) AS due
@@ -254,6 +368,7 @@ async function listDecks(userId, { includeHidden = false } = {}) {
     .map((row) => ({
       ...row,
       published: Boolean(row.published),
+      words: Number(row.words),
       total: Number(row.total),
       mastered: Number(row.mastered),
       studied: Number(row.studied),
@@ -270,22 +385,37 @@ async function getDeck(deckId) {
   return rows[0] ? { ...rows[0], published: Boolean(rows[0].published) } : null;
 }
 
+// Bản gốc thiếu phiên âm hoặc hình thì mượn của bản trùng bên bài khác.
 const WORD_COLUMNS = `
-  w.id, w.term, w.ipa, w.pos, w.meaning, w.image_url AS image,
+  w.id, w.term, w.pos, w.meaning,
+  COALESCE(NULLIF(w.ipa, ''), (SELECT x.ipa FROM vocab_words x WHERE x.dup_of = w.id AND x.ipa <> '' ORDER BY x.id LIMIT 1), '') AS ipa,
+  COALESCE(NULLIF(w.image_url, ''), (SELECT x.image_url FROM vocab_words x WHERE x.dup_of = w.id AND x.image_url <> '' ORDER BY x.id LIMIT 1), '') AS image,
   COALESCE(p.box, 0) AS box, (p.due_at IS NOT NULL) AS studied,
   COALESCE(p.due_at <= NOW(), 0) AS due, COALESCE(p.starred, 0) AS starred`;
 const toWord = (row) => ({ ...row, box: Number(row.box), studied: Boolean(row.studied), due: Boolean(row.due), starred: Boolean(row.starred) });
 
+// Mọi từ của bài, từ nào trùng với bài khác thì có seenIn = tên bài đang giữ bản gốc.
 async function wordsOfDeck(deckId, userId) {
   const [rows] = await db.query(
-    `SELECT ${WORD_COLUMNS}
+    `SELECT ${WORD_COLUMNS}, cd.title AS seenIn
        FROM vocab_words w
-       LEFT JOIN vocab_progress p ON p.word_id = w.id AND p.user_id = ?
+       LEFT JOIN vocab_words c ON c.id = w.dup_of
+       LEFT JOIN vocab_decks cd ON cd.id = c.deck_id
+       LEFT JOIN vocab_progress p ON p.word_id = COALESCE(c.id, w.id) AND p.user_id = ?
       WHERE w.deck_id = ?
       ORDER BY w.sort_order, w.id`,
     [userId, deckId]
   );
   return rows.map(toWord);
+}
+
+// Cho trang sửa bài: đúng những gì đã lưu, đủ cả từ trùng.
+async function wordsForEditing(deckId) {
+  const [rows] = await db.query(
+    "SELECT id, term, ipa, pos, meaning, image_url AS image FROM vocab_words WHERE deck_id = ? ORDER BY sort_order, id",
+    [deckId]
+  );
+  return rows;
 }
 
 async function dueWords(userId, limit = 40) {
@@ -347,6 +477,16 @@ async function recordResults(userId, results) {
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
+    const [given] = await connection.query(
+      "SELECT id, COALESCE(dup_of, id) AS target FROM vocab_words WHERE id IN (?)",
+      [[...results.keys()]]
+    );
+    if (!given.length) {
+      await connection.rollback();
+      return 0;
+    }
+    const byTarget = new Map();
+    for (const { id, target } of given) byTarget.set(target, results.get(id) && byTarget.get(target) !== false);
     const [rows] = await connection.query(
       `SELECT w.id, p.box, p.due_at IS NOT NULL AS studied, p.due_at <= NOW() AS due
          FROM vocab_words w
@@ -354,11 +494,11 @@ async function recordResults(userId, results) {
         WHERE w.id IN (?)
         ORDER BY w.id
         FOR UPDATE`,
-      [userId, [...results.keys()]]
+      [userId, [...byTarget.keys()]]
     );
 
     for (const row of rows) {
-      const correct = results.get(row.id);
+      const correct = byTarget.get(row.id);
       let box = 0;
       // Trả lời đúng khi chưa tới hẹn ôn thì giữ nguyên lịch: làm lại mười lần trong một buổi không tính là thuộc.
       let reschedule = true;
@@ -391,7 +531,7 @@ async function recordResults(userId, results) {
 async function setStar(userId, wordId, starred) {
   const [result] = await db.query(
     `INSERT INTO vocab_progress (user_id, word_id, starred)
-     SELECT ?, id, ? FROM vocab_words WHERE id = ?
+     SELECT ?, COALESCE(dup_of, id), ? FROM vocab_words WHERE id = ?
      ON DUPLICATE KEY UPDATE starred = VALUES(starred)`,
     [userId, starred ? 1 : 0, wordId]
   );
@@ -408,10 +548,12 @@ module.exports = {
   getDeck,
   listDecks,
   parsePasted,
+  recomputeDuplicates,
   recordResults,
   saveDeck,
   setStar,
   starredWords,
   summaryFor,
+  wordsForEditing,
   wordsOfDeck,
 };

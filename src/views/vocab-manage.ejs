@@ -38,7 +38,7 @@
                         <article class="sw-card">
                             <div class="sw-pills">
                                 <% if (item.group) { %><span class="sw-pill"><%= item.group %></span><% } %>
-                                <span class="sw-pill is-muted"><%= item.total %> từ</span>
+                                <span class="sw-pill is-muted"><%= item.words %> từ<% if (item.words > item.total) { %> · <%= item.words - item.total %> trùng bài khác<% } %></span>
                                 <span class="sw-pill <%= item.published ? 'is-green' : 'is-amber' %>"><%= item.published ? 'Đang hiển thị' : 'Đang ẩn' %></span>
                             </div>
                             <h3><%= item.title %></h3>
