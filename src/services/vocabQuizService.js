@@ -11,7 +11,10 @@ const QUIZ_SIZES = [10, 20, 30, 50];
 const DEFAULT_SIZE = 20;
 const MAX_QUESTIONS = 50;
 const MAX_ANSWER_LENGTH = 300;
-const SCOPES = ["due", "deck", "retry", "hard"];
+const SCOPES = ["all", "due", "deck", "retry", "hard"];
+// Thẻ có "từ" dài cả câu (như câu hỏi trắc nghiệm) không hợp để gõ lại, nên không bốc ngẫu nhiên vào bài kiểm tra.
+const MAX_TERM_LENGTH = 60;
+const QUIZ_WORD = `w.dup_of IS NULL AND w.term <> '' AND w.meaning <> '' AND CHAR_LENGTH(w.term) <= ${MAX_TERM_LENGTH}`;
 
 class QuizInputError extends Error {}
 
@@ -104,42 +107,77 @@ async function dueList(userId, limit) {
   return rows.map(quizWord);
 }
 
-// Các bài (Day) đã học ít nhất một từ, để chọn kiểm tra lại cả bài.
-async function studiedDecks(userId) {
+// Mọi bài (Day) đã xuất bản, học rồi hay chưa đều kiểm tra được; kèm số từ đã học trong bài để người học biết.
+async function quizDecks(userId) {
   const [rows] = await db.query(
-    `SELECT d.id, d.title, d.group_name AS \`group\`, d.group_rank AS \`rank\`, COUNT(*) AS studied
-       FROM vocab_progress p
-       JOIN vocab_words w ON w.id = p.word_id AND w.dup_of IS NULL
-       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
-      WHERE p.user_id = ? AND p.due_at IS NOT NULL
+    `SELECT d.id, d.title, d.group_name AS \`group\`, d.group_rank AS \`rank\`,
+            COUNT(w.id) AS total, COALESCE(SUM(p.due_at IS NOT NULL), 0) AS studied
+       FROM vocab_decks d
+       JOIN vocab_words w ON w.deck_id = d.id AND ${QUIZ_WORD}
+       LEFT JOIN vocab_progress p ON p.word_id = w.id AND p.user_id = ?
+      WHERE d.is_published = 1
       GROUP BY d.id, d.title, d.group_name, d.group_rank`,
     [userId]
   );
   const order = new Intl.Collator("vi", { numeric: true, sensitivity: "base" });
   return rows
-    .map((row) => ({ id: row.id, title: row.title, group: row.group, rank: row.rank, studied: Number(row.studied) }))
+    .map((row) => ({ id: row.id, title: row.title, group: row.group, rank: row.rank, total: Number(row.total), studied: Number(row.studied) }))
     .sort((a, b) => a.rank - b.rank || order.compare(a.group, b.group) || order.compare(a.title, b.title));
 }
 
-async function pickWords(userId, { scope, deckId, from }, limit) {
-  if (scope === "due") return { words: await dueList(userId, limit), label: "Bài cũ đến hạn kiểm tra" };
+// Bốc ngẫu nhiên các từ chưa có trong bài, học rồi hay chưa đều được; ưu tiên cùng nhóm nếu cho `group`.
+async function randomWords(exclude, count, group = null) {
+  if (count <= 0) return [];
+  const [picked] = await db.query(
+    `SELECT w.id
+       FROM vocab_words w
+       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+      WHERE ${QUIZ_WORD} AND w.id NOT IN (?)${group ? " AND d.group_name = ?" : ""}
+      ORDER BY RAND()
+      LIMIT ?`,
+    group ? [exclude.length ? exclude : [0], group, count] : [exclude.length ? exclude : [0], count]
+  );
+  if (!picked.length) return [];
+  const [rows] = await db.query(
+    `SELECT w.id, w.term, w.meaning, w.pos, ${IPA_OF} AS ipa FROM vocab_words w WHERE w.id IN (?)`,
+    [picked.map((row) => row.id)]
+  );
+  return rows.map(quizWord);
+}
 
-  if (scope === "hard") {
-    const words = await vocab.hardWords(userId, limit);
-    return { words: words.map((word) => ({ id: word.id, term: word.term, meaning: word.meaning, pos: word.pos || "", ipa: word.ipa || "" })), label: "Từ hay sai" };
+// Cho đủ số từ người học đã chọn: thiếu thì bù thêm từ khác (cùng nhóm trước), không bắt phải học rồi mới được kiểm tra.
+async function fillUp(words, limit, group = null) {
+  let list = words.slice(0, limit);
+  if (list.length < limit && group) list = list.concat(await randomWords(list.map((word) => word.id), limit - list.length, group));
+  if (list.length < limit) list = list.concat(await randomWords(list.map((word) => word.id), limit - list.length));
+  return list;
+}
+
+// `fill`: người học đã chọn rõ số từ thì bù cho đủ; trang "Hôm nay" không chọn số từ nên chỉ hỏi đúng các từ đến hạn.
+async function pickWords(userId, { scope, deckId, from }, limit, fill = true) {
+  if (scope === "all") return { words: await randomWords([], limit), label: "Tất cả từ vựng" };
+
+  if (scope === "due" || scope === "hard") {
+    const own = scope === "due"
+      ? await dueList(userId, limit)
+      : (await vocab.hardWords(userId, limit)).map((word) => ({ id: word.id, term: word.term, meaning: word.meaning, pos: word.pos || "", ipa: word.ipa || "" }));
+    const base = scope === "due" ? "Bài cũ đến hạn kiểm tra" : "Từ hay sai";
+    if (!fill || own.length >= limit) return { words: own, label: base };
+    const words = await fillUp(own, limit);
+    return { words, label: words.length > own.length ? `${base} + từ khác` : base };
   }
 
   if (scope === "deck") {
-    const [[deck]] = await db.query("SELECT id, title FROM vocab_decks WHERE id = ? AND is_published = 1", [deckId]);
+    const [[deck]] = await db.query("SELECT id, title, group_name AS grp FROM vocab_decks WHERE id = ? AND is_published = 1", [deckId]);
     if (!deck) return { words: [], label: "" };
     const [rows] = await db.query(
-      `SELECT w.id, w.term, w.meaning, w.pos, ${IPA_OF} AS ipa
-         FROM vocab_progress p
-         JOIN vocab_words w ON w.id = p.word_id AND w.dup_of IS NULL
-        WHERE p.user_id = ? AND p.due_at IS NOT NULL AND w.deck_id = ?`,
-      [userId, deck.id]
+      `SELECT w.id, w.term, w.meaning, w.pos, ${IPA_OF} AS ipa FROM vocab_words w WHERE w.deck_id = ? AND ${QUIZ_WORD}`,
+      [deck.id]
     );
-    return { words: shuffle(rows.map(quizWord)).slice(0, limit), label: deck.title };
+    const own = shuffle(rows.map(quizWord)).slice(0, limit);
+    if (!fill || own.length >= limit) return { words: own, label: deck.title };
+    const words = await fillUp(own, limit, deck.grp);
+    return { words, label: words.length > own.length ? `${deck.title} + từ khác` : deck.title };
   }
 
   if (scope === "retry") {
@@ -158,9 +196,12 @@ async function pickWords(userId, { scope, deckId, from }, limit) {
 
 /** Số từ có thể kiểm tra theo từng cách chọn, cho trang chọn bài. */
 async function overview(userId) {
-  const [due, decks, [[hard]], [[open]]] = await Promise.all([
+  const [due, decks, [[all]], [[hard]], [[open]]] = await Promise.all([
     countDue(userId),
-    studiedDecks(userId),
+    quizDecks(userId),
+    db.query(
+      `SELECT COUNT(*) AS n FROM vocab_words w JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1 WHERE ${QUIZ_WORD}`
+    ),
     db.query(
       `SELECT COUNT(*) AS n FROM vocab_progress p
          JOIN vocab_words w ON w.id = p.word_id AND w.dup_of IS NULL
@@ -174,19 +215,20 @@ async function overview(userId) {
       [userId, new Date(Date.now() - 12 * 3600 * 1000)]
     ),
   ]);
-  return { due, decks, hard: Number(hard.n), open: open ? { id: open.id, total: open.total } : null };
+  return { all: Number(all.n), due, decks, hard: Number(hard.n), open: open ? { id: open.id, total: open.total } : null };
 }
 
 /* ---------- Làm bài ---------- */
 
 function cleanOptions(input = {}) {
-  const scope = SCOPES.includes(input.scope) ? input.scope : "due";
+  const scope = SCOPES.includes(input.scope) ? input.scope : "all";
   const direction = DIRECTIONS.includes(input.direction) ? input.direction : "mixed";
   const asked = Number.parseInt(input.count, 10);
-  const count = QUIZ_SIZES.includes(asked) ? asked : DEFAULT_SIZE;
+  const chosen = QUIZ_SIZES.includes(asked);
+  const count = chosen ? asked : DEFAULT_SIZE;
   const deckId = /^\d{1,9}$/.test(String(input.deck ?? "")) ? Number(input.deck) : 0;
   const from = /^\d{1,9}$/.test(String(input.from ?? "")) ? Number(input.from) : 0;
-  return { scope, direction, count, deckId, from };
+  return { scope, direction, count, chosen, deckId, from };
 }
 
 function directionsFor(direction, count) {
@@ -198,7 +240,7 @@ function directionsFor(direction, count) {
 async function startSession(userId, input) {
   await ensureSchema();
   const options = cleanOptions(input);
-  const { words, label } = await pickWords(userId, options, Math.min(options.count, MAX_QUESTIONS));
+  const { words, label } = await pickWords(userId, options, Math.min(options.count, MAX_QUESTIONS), options.chosen);
   if (!words.length) return null;
 
   const unique = [...new Map(words.map((word) => [word.id, word])).values()];
@@ -287,7 +329,19 @@ async function getSession(userId, id) {
   };
 }
 
-/** Nộp bài: chấm từng câu, lưu kết quả và cập nhật tiến độ ghi nhớ của các từ. */
+// Trong các từ này, những từ người học đã học (đã có lịch ôn).
+async function studiedAmong(userId, wordIds) {
+  if (!wordIds.length) return new Set();
+  const [rows] = await db.query(
+    `SELECT w.id FROM vocab_words w
+       JOIN vocab_progress p ON p.word_id = COALESCE(w.dup_of, w.id) AND p.user_id = ?
+      WHERE w.id IN (?) AND p.due_at IS NOT NULL`,
+    [userId, wordIds]
+  );
+  return new Set(rows.map((row) => row.id));
+}
+
+/** Nộp bài: chấm từng từ, lưu kết quả và cập nhật tiến độ ghi nhớ của các từ đã học. */
 async function submitSession(userId, id, answers) {
   await ensureSchema();
   const given = new Map();
@@ -335,7 +389,19 @@ async function submitSession(userId, id, answers) {
   // Tiến độ ghi nhớ cập nhật theo kết quả bài kiểm tra: đúng thì lâu hơn mới hỏi lại, sai thì hỏi lại sớm.
   const outcome = new Map();
   for (const result of results) outcome.set(result.wordId, result.correct && outcome.get(result.wordId) !== false);
+  // Từ chưa học thì kiểm tra chỉ để biết mình đang ở đâu: không ghi vào tiến độ ôn (kẻo kiểm tra mà tính là đã học từ mới),
+  // nhưng số từ đã trả lời vẫn được tính vào mục tiêu và chuỗi ngày hôm nay.
+  const studied = await studiedAmong(userId, [...outcome.keys()]);
+  const unstudied = [...outcome.keys()].filter((wordId) => !studied.has(wordId));
+  for (const wordId of unstudied) outcome.delete(wordId);
   await vocab.recordResults(userId, outcome);
+  if (unstudied.length) {
+    await db.query(
+      `INSERT INTO vocab_daily (user_id, study_day, answers, fresh) VALUES (?, ?, ?, 0)
+       ON DUPLICATE KEY UPDATE answers = answers + VALUES(answers)`,
+      [userId, vocab.vietnamDay(), unstudied.length]
+    );
+  }
   return { found: true, already: false };
 }
 

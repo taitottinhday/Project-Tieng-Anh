@@ -61,7 +61,7 @@
                     <div class="vr-counts">
                         <span class="ok" id="vrOk">✓ Đúng <%= session.correct %></span>
                         <span class="bad" id="vrBad">✕ Sai <%= session.wrong %></span>
-                        <span style="background:#eff6ff;color:#1d4ed8">Tổng <%= session.total %> câu</span>
+                        <span style="background:#eff6ff;color:#1d4ed8">Tổng <%= session.total %> từ</span>
                     </div>
                     <p class="vr-meta">
                         <%= session.label || 'Kiểm tra' %> · <%= dirName %> · ngày <%= dayText %><%= took ? ' · ' + took : '' %>
@@ -86,9 +86,9 @@
             </div>
         </article>
 
-        <div class="vr-filter" role="group" aria-label="Lọc câu">
+        <div class="vr-filter" role="group" aria-label="Lọc theo kết quả">
             <button type="button" class="is-on" data-filter="all">Tất cả (<%= items.length %>)</button>
-            <button type="button" data-filter="wrong" id="vrWrongTab">Câu sai (<%= wrongItems.length %>)</button>
+            <button type="button" data-filter="wrong" id="vrWrongTab">Từ sai (<%= wrongItems.length %>)</button>
         </div>
 
         <ol class="vr-items" id="vrItems">

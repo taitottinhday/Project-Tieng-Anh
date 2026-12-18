@@ -94,7 +94,7 @@
         <% } %>
 
         <section class="vq-stats" style="margin-top:16px" aria-label="Tổng quan">
-            <div class="vq-stat"><span>Bài kiểm tra</span><strong><%= stats.quizzes %></strong><small><%= stats.questions %> câu đã làm</small></div>
+            <div class="vq-stat"><span>Bài kiểm tra</span><strong><%= stats.quizzes %></strong><small><%= stats.questions %> từ đã làm</small></div>
             <div class="vq-stat"><span>Đúng trung bình</span><strong><%= stats.pct === null ? '–' : stats.pct + '%' %></strong><small>cao nhất <%= stats.best %>%</small></div>
             <div class="vq-stat"><span>Chuỗi ngày học</span><strong><%= stats.streak ? '🔥 ' + stats.streak : '0' %></strong><small>ngày liên tiếp</small></div>
             <div class="vq-stat"><span>Từ đã sửa được</span><strong><%= stats.fixed %></strong><small>từng sai, nay đã đúng</small></div>
@@ -103,7 +103,7 @@
         <% if (pts.length) { %>
             <article class="vq-card" style="margin-top:16px">
                 <h2>Điểm từng bài kiểm tra</h2>
-                <p>Tỉ lệ câu đúng của <%= pts.length === 1 ? 'bài kiểm tra đầu tiên' : pts.length + ' bài gần nhất' %>. Rê chuột hoặc chạm vào từng chấm để xem chi tiết.</p>
+                <p>Tỉ lệ từ đúng của <%= pts.length === 1 ? 'bài kiểm tra đầu tiên' : pts.length + ' bài gần nhất' %>. Rê chuột hoặc chạm vào từng chấm để xem chi tiết.</p>
                 <div class="vh-chart" id="vhChart">
                     <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Biểu đồ đường tỉ lệ đúng của <%= pts.length %> bài kiểm tra, bài mới nhất đúng <%= pts[pts.length - 1].pct %>%">
                         <% [0, 50, 100].forEach((v) => { %>
@@ -163,7 +163,7 @@
                             <% } %>
                             <% day.quizzes.forEach((quiz) => { %>
                                 <div class="vh-quiz">
-                                    <span class="grow"><b><%= quiz.label || 'Kiểm tra' %></b><small><%= hhmm(quiz.at) %> · <%= dirName[quiz.direction] || '' %> · <%= quiz.total %> câu</small></span>
+                                    <span class="grow"><b><%= quiz.label || 'Kiểm tra' %></b><small><%= hhmm(quiz.at) %> · <%= dirName[quiz.direction] || '' %> · <%= quiz.total %> từ</small></span>
                                     <span class="score <%= toneClass(quiz.pct) %>">Đúng <%= quiz.correct %> · Sai <%= quiz.wrong %> (<%= quiz.pct %>%)</span>
                                     <a href="<%= root %>/quiz/<%= quiz.id %>">Xem chi tiết</a>
                                 </div>

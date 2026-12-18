@@ -29,7 +29,7 @@
 <div class="sw-page">
     <div class="sw-wrap is-narrow" style="padding-top:26px">
         <div class="vt-top">
-            <span><a href="<%= root %>/today" style="color:#1d4ed8;font-weight:800;text-decoration:none" aria-label="Thoát, câu đã gõ vẫn được giữ lại">← Thoát</a> &nbsp; <b id="vtCount">Câu 1/<%= questions.length %></b></span>
+            <span><a href="<%= root %>/today" style="color:#1d4ed8;font-weight:800;text-decoration:none" aria-label="Thoát, các từ đã gõ vẫn được giữ lại">← Thoát</a> &nbsp; <b id="vtCount">Từ 1/<%= questions.length %></b></span>
             <span id="vtDone">Đã trả lời 0</span>
         </div>
         <div class="vq-bar" aria-hidden="true"><i id="vtBar" style="width:0%"></i></div>
@@ -40,16 +40,16 @@
             <p class="vt-sub" id="vtSub"></p>
             <input class="vt-box" id="vtBox" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="300" aria-label="Câu trả lời của bạn">
             <div class="vt-actions">
-                <button class="sw-btn sw-btn-secondary" id="vtPrev" type="button">← Câu trước</button>
-                <button class="sw-btn sw-btn-primary" id="vtNext" type="button">Câu sau →</button>
+                <button class="sw-btn sw-btn-secondary" id="vtPrev" type="button">← Từ trước</button>
+                <button class="sw-btn sw-btn-primary" id="vtNext" type="button">Từ sau →</button>
             </div>
-            <div class="vt-dots" id="vtDots" role="group" aria-label="Chuyển nhanh giữa các câu"></div>
+            <div class="vt-dots" id="vtDots" role="group" aria-label="Chuyển nhanh giữa các từ"></div>
         </section>
 
         <section class="vt-card vt-review" id="vtReview" hidden>
             <h2>Sẵn sàng nộp bài?</h2>
             <p class="vq-muted" id="vtSummary"></p>
-            <div class="vt-dots" id="vtDots2" role="group" aria-label="Các câu"></div>
+            <div class="vt-dots" id="vtDots2" role="group" aria-label="Các từ"></div>
             <div class="vt-error" id="vtError" role="alert" hidden></div>
             <div class="vt-actions">
                 <button class="sw-btn sw-btn-secondary" id="vtBack" type="button">← Quay lại sửa</button>
@@ -84,7 +84,7 @@
             b.type = 'button';
             b.className = 'vt-dot' + ((answers[q.id] || '').trim() ? ' is-done' : '') + (i === current ? ' is-now' : '');
             b.textContent = String(i + 1);
-            b.setAttribute('aria-label', 'Câu ' + (i + 1) + ((answers[q.id] || '').trim() ? ', đã trả lời' : ', chưa trả lời'));
+            b.setAttribute('aria-label', 'Từ ' + (i + 1) + ((answers[q.id] || '').trim() ? ', đã trả lời' : ', chưa trả lời'));
             b.addEventListener('click', () => jump(i));
             host.append(b);
         });
@@ -95,7 +95,7 @@
         const q = data.questions[index];
         $('vtReview').hidden = true;
         $('vtAsk').hidden = false;
-        $('vtCount').textContent = 'Câu ' + (index + 1) + '/' + total;
+        $('vtCount').textContent = 'Từ ' + (index + 1) + '/' + total;
         $('vtDone').textContent = 'Đã trả lời ' + answered();
         $('vtBar').style.width = Math.round(answered() * 100 / total) + '%';
         const toVi = q.dir === 'en2vi';
@@ -111,7 +111,7 @@
         box.lang = toVi ? 'vi' : 'en';
         box.placeholder = toVi ? 'Gõ nghĩa tiếng Việt…' : 'Gõ từ tiếng Anh…';
         $('vtPrev').disabled = index === 0;
-        $('vtNext').textContent = index === total - 1 ? 'Xem lại và nộp bài →' : 'Câu sau →';
+        $('vtNext').textContent = index === total - 1 ? 'Xem lại và nộp bài →' : 'Từ sau →';
         dots($('vtDots'), (i2) => { store(); show(i2); }, index);
         keep();
         if (focus) box.focus({ preventScroll: true });
@@ -128,7 +128,7 @@
         $('vtAsk').hidden = true;
         $('vtReview').hidden = false;
         const blank = data.questions.map((q, i) => ((answers[q.id] || '').trim() ? 0 : i + 1)).filter(Boolean);
-        $('vtSummary').textContent = 'Bạn đã trả lời ' + answered() + '/' + total + ' câu.' + (blank.length ? ' Còn trống: câu ' + blank.join(', ') + ' (câu để trống tính là sai).' : ' Kiểm tra lại nếu muốn, rồi nộp bài.');
+        $('vtSummary').textContent = 'Bạn đã trả lời ' + answered() + '/' + total + ' từ.' + (blank.length ? ' Còn trống: từ số ' + blank.join(', ') + ' (để trống tính là sai).' : ' Kiểm tra lại nếu muốn, rồi nộp bài.');
         $('vtCount').textContent = 'Xem lại';
         $('vtDone').textContent = 'Đã trả lời ' + answered();
         $('vtBar').style.width = '100%';
