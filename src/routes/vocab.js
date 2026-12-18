@@ -29,6 +29,27 @@ async function requireStaff(req, res, next) {
   }
 }
 
+// Từ mới nên lấy ở nhóm nào: nhóm đang học dở (đã học nhiều từ nhất mà còn từ chưa học), không có thì nhóm đầu tiên còn từ chưa học.
+function planFor(decks) {
+  const groups = new Map();
+  for (const deck of decks) {
+    const group = groups.get(deck.group) || { name: deck.group, total: 0, studied: 0 };
+    group.total += deck.total;
+    group.studied += deck.studied;
+    groups.set(deck.group, group);
+  }
+  const open = [...groups.values()].filter((group) => group.studied < group.total);
+  const pick = open.filter((group) => group.studied > 0).sort((a, b) => b.studied - a.studied)[0] || open[0] || null;
+  const left = (group) => group.total - group.studied;
+  return {
+    group: pick ? pick.name : null,
+    label: pick ? pick.name || "Bộ từ khác" : "",
+    next: pick ? Math.min(vocab.NEW_PER_SESSION, left(pick)) : 0,
+    remaining: pick ? left(pick) : 0,
+    byGroup: Object.fromEntries(open.map((group) => [group.name, left(group)])),
+  };
+}
+
 router.get("/", wrap(async (req, res) => {
   const userId = userIdOf(req);
   const [decks, summary] = await Promise.all([vocab.listDecks(userId), vocab.summaryFor(userId)]);
@@ -36,8 +57,41 @@ router.get("/", wrap(async (req, res) => {
     title: "Ôn từ vựng",
     decks,
     summary,
+    plan: planFor(decks),
     staff: isStaff(req.session.user),
   });
+}));
+
+router.get("/new", wrap(async (req, res) => {
+  const group = typeof req.query.group === "string" ? req.query.group : null;
+  const { words } = await vocab.newWords(userIdOf(req), group);
+  if (!words.length) return res.redirect(url(res));
+  return renderWithLayout(res, "vocab-study", {
+    title: "Từ mới hôm nay - Từ vựng",
+    heading: "Từ mới hôm nay",
+    eyebrow: group || "Các từ kế tiếp bạn chưa học",
+    deckKey: `new-${group ?? "all"}`,
+    startMode: "cards",
+    words,
+  });
+}));
+
+router.get("/hard", wrap(async (req, res) => {
+  const words = await vocab.hardWords(userIdOf(req));
+  if (!words.length) return res.redirect(url(res));
+  return renderWithLayout(res, "vocab-study", {
+    title: "Từ hay sai - Từ vựng",
+    heading: "Từ hay sai",
+    eyebrow: "Những từ bạn làm sai nhiều lần",
+    deckKey: "hard",
+    startMode: "learn",
+    words,
+  });
+}));
+
+router.get("/api/search", wrap(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, results: await vocab.searchWords(req.query.q) });
 }));
 
 router.get("/decks/:id", wrap(async (req, res) => {
@@ -106,6 +160,13 @@ router.get("/manage", requireStaff, wrap(async (req, res) => {
     title: "Bộ từ vựng",
     editing: false,
     decks: await vocab.listDecks(userIdOf(req), { includeHidden: true }),
+  });
+}));
+
+router.get("/manage/progress", requireStaff, wrap(async (req, res) => {
+  renderWithLayout(res, "vocab-progress", {
+    title: "Tiến độ từ vựng",
+    students: await vocab.studentOverview(),
   });
 }));
 

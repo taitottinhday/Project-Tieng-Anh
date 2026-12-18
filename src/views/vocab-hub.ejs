@@ -20,6 +20,26 @@
     .vh-group .sw-grid{padding:16px}
     @media (max-width:560px){.vh-group summary{flex-wrap:wrap;gap:4px 12px;padding:14px}.vh-group summary .info{order:3;flex-basis:100%;text-align:left}.vh-group .sw-grid{padding:10px}}
     .vh-repeats{margin:18px 4px 0;color:#58708f;font-size:.88rem;line-height:1.6}
+    .vh-streak .vh-bar{margin:4px 0 2px}
+    .vh-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+    .vh-tile{display:flex;flex-direction:column;gap:4px;padding:16px 20px;border-radius:18px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 10px 24px rgba(15,23,42,.04);color:inherit;text-decoration:none}
+    .vh-tile:hover{border-color:rgba(37,99,235,.30);color:inherit}
+    .vh-tile b{font-size:1.02rem;color:#173f73}
+    .vh-tile small{color:#58708f;line-height:1.5}
+    .vh-tile.is-new{background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border-color:rgba(22,163,74,.25)}
+    .vh-groupbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:14px 16px 0;color:#58708f;font-size:.88rem}
+    .vh-words{margin-top:16px;padding:6px 16px 12px;border-radius:20px;background:#fff;border:1px solid rgba(37,99,235,.14)}
+    .vh-words h3{margin:12px 0 4px;font-size:1rem;color:#173f73}
+    .vh-word{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #eef2f8}
+    .vh-word:first-of-type{border-top:0}
+    .vh-word b{overflow-wrap:anywhere;color:#102a43}
+    .vh-word small{display:block;color:#7b8da5;overflow-wrap:anywhere}
+    .vh-word .def{color:#243b53;overflow-wrap:anywhere}
+    .vh-word .side{display:flex;align-items:center;gap:10px}
+    .vh-icon{display:inline-grid;place-items:center;width:40px;height:40px;border:0;border-radius:999px;background:#eff6ff;color:#1d4ed8;font-size:1.1rem;cursor:pointer}
+    .vh-icon:hover{background:#dbeafe}
+    .vh-open{color:#1d4ed8;font-weight:800;text-decoration:none;white-space:nowrap}
+    @media (max-width:560px){.vh-word{grid-template-columns:minmax(0,1fr) auto}.vh-word .def{grid-column:1/-1;grid-row:2}}
     .vh-bar{height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
     .vh-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#16a34a)}
     .vh-meta{display:flex;justify-content:space-between;gap:10px;color:#58708f;font-size:.86rem}
@@ -62,25 +82,45 @@
                     <strong><%= summary.mastered %></strong>
                     <small>trên <%= decks.reduce((sum, deck) => sum + deck.total, 0) %> từ</small>
                 </div>
-                <% if (summary.starred) { %>
-                    <a class="vh-stat" href="<%= root %>/starred">
-                        <span>Từ đã gắn sao</span>
-                        <strong><%= summary.starred %></strong>
-                        <small>Mở danh sách để học riêng →</small>
-                    </a>
-                <% } else { %>
-                    <div class="vh-stat">
-                        <span>Từ đã gắn sao</span>
-                        <strong>0</strong>
-                        <small>Bấm ☆ ở từ khó để gom lại học riêng.</small>
-                    </div>
-                <% } %>
+                <div class="vh-stat vh-streak">
+                    <span>Chuỗi ngày học</span>
+                    <strong><%= summary.streak ? '🔥 ' + summary.streak + ' ngày' : 'Chưa có chuỗi' %></strong>
+                    <div class="vh-bar"><i style="width:<%= Math.min(100, Math.round(summary.today * 100 / summary.goal)) %>%"></i></div>
+                    <small><% if (summary.today >= summary.goal) { %>Đã đủ mục tiêu hôm nay 🎉<% } else { %>Hôm nay <%= summary.today %>/<%= summary.goal %> từ<% if (summary.streak && !summary.today) { %> · học ngay để giữ chuỗi<% } %><% } %></small>
+                </div>
             </section>
+
+            <% if (plan.group !== null || summary.hard || summary.starred) { %>
+                <div class="vh-quick">
+                    <% if (plan.group !== null) { %>
+                        <a class="vh-tile is-new" href="<%= root %>/new?group=<%= encodeURIComponent(plan.group) %>">
+                            <b>🌱 Học <%= plan.next %> từ mới</b>
+                            <small><%= plan.label %> · còn <%= plan.remaining %> từ chưa học</small>
+                        </a>
+                    <% } %>
+                    <% if (summary.hard) { %>
+                        <a class="vh-tile" href="<%= root %>/hard">
+                            <b>🎯 Ôn từ hay sai</b>
+                            <small><%= summary.hard %> từ bạn làm sai nhiều lần</small>
+                        </a>
+                    <% } %>
+                    <% if (summary.starred) { %>
+                        <a class="vh-tile" href="<%= root %>/starred">
+                            <b>⭐ Từ đã gắn sao</b>
+                            <small><%= summary.starred %> từ · học riêng</small>
+                        </a>
+                    <% } %>
+                </div>
+            <% } %>
 
             <section class="sw-section" style="padding-top:28px">
                 <div class="sw-filters" style="margin-bottom:0">
-                    <input class="sw-input" type="search" id="vhSearch" placeholder="Tìm bài, ví dụ: day 13" aria-label="Tìm bài từ vựng">
+                    <input class="sw-input" type="search" id="vhSearch" placeholder="Tìm bài hoặc tìm từ, ví dụ: day 13, invoice, hóa đơn" aria-label="Tìm bài hoặc tìm từ vựng">
                     <% if (staff) { %><a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">Quản lý bộ từ</a><% } %>
+                </div>
+                <div class="vh-words" id="vhWords" hidden>
+                    <h3>Từ tìm thấy</h3>
+                    <div id="vhWordList"></div>
                 </div>
                 <% const isRepeat = (deck) => deck.words > 0 && !deck.total;
                    const shownGroups = groups.filter((group) => !group.decks.every(isRepeat)).length;
@@ -94,6 +134,13 @@
                             <span class="name"><%= group.name %></span>
                             <span class="info"><% if (own.length) { %><%= own.length %> bài · <%= words %> từ<% if (known) { %> · thuộc <%= known %><% } %><% } else { %>Trùng với bài khác<% } %></span>
                         </summary>
+                        <% const rawGroup = group.decks[0].group; const left = plan.byGroup[rawGroup] || 0; %>
+                        <% if (left) { %>
+                            <div class="vh-groupbar">
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/new?group=<%= encodeURIComponent(rawGroup) %>">🌱 Học <%= Math.min(left, 10) %> từ mới của nhóm này</a>
+                                <span>còn <%= left %> từ chưa học</span>
+                            </div>
+                        <% } %>
                         <div class="sw-grid">
                             <% group.decks.forEach((deck) => { const percent = deck.total ? Math.round(deck.mastered * 100 / deck.total) : 0; %>
                                 <a class="sw-card" href="<%= root %>/decks/<%= deck.id %>" data-deck <%= isRepeat(deck) ? 'data-repeat hidden' : '' %> data-search="<%= group.name %> <%= deck.title %>">
@@ -118,8 +165,10 @@
                 <% if (repeats) { %><p class="vh-repeats" id="vhRepeats">Từ trùng giữa các bài đã được lọc. <%= repeats %> bài không còn từ nào mới nên không hiện ở đây, gõ tên bài vào ô tìm nếu bạn vẫn muốn mở.</p><% } %>
                 <div class="sw-empty" id="vhNone" hidden style="margin-top:24px">Không có bài nào khớp với từ bạn tìm.</div>
             </section>
+            <script src="<%= (baseUrl || '') %>/js/vocab-speech.js"></script>
             <script>
             (() => {
+                const root = <%- JSON.stringify(root) %>;
                 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
                 const input = document.getElementById('vhSearch');
                 const openedAtFirst = new Map([...document.querySelectorAll('[data-group]')].map((group) => [group, group.open]));
@@ -137,8 +186,71 @@
                         group.hidden = !any;
                         group.open = query ? any : openedAtFirst.get(group);
                     });
-                    document.getElementById('vhNone').hidden = shown > 0;
+                    decksShown = shown;
+                    showNone();
+                    lookup(input.value.trim());
                 });
+
+                // Tìm từ: gõ chữ Anh hoặc nghĩa tiếng Việt, có dấu hay không đều được.
+                let decksShown = 1;
+                let wordsShown = 0;
+                let timer = null;
+                let ticket = 0;
+                const none = document.getElementById('vhNone');
+                const box = document.getElementById('vhWords');
+                const list = document.getElementById('vhWordList');
+                const speech = window.VocabSpeech;
+                const showNone = () => { none.hidden = decksShown > 0 || wordsShown > 0; };
+                const make = (tag, cls, text) => {
+                    const node = document.createElement(tag);
+                    if (cls) node.className = cls;
+                    if (text !== undefined) node.textContent = text;
+                    return node;
+                };
+                function lookup(text) {
+                    clearTimeout(timer);
+                    ticket += 1;
+                    const mine = ticket;
+                    if (text.length < 2) {
+                        wordsShown = 0;
+                        box.hidden = true;
+                        list.replaceChildren();
+                        showNone();
+                        return;
+                    }
+                    timer = setTimeout(async () => {
+                        try {
+                            const response = await fetch(root + '/api/search?q=' + encodeURIComponent(text));
+                            if (!response.ok) return;
+                            const { results } = await response.json();
+                            if (mine !== ticket) return;
+                            list.replaceChildren(...results.map((word) => {
+                                const row = make('div', 'vh-word');
+                                const term = make('div');
+                                term.append(make('b', '', word.term));
+                                if (word.ipa) term.append(make('small', '', word.ipa));
+                                const meaning = make('div', 'def', word.meaning);
+                                meaning.append(make('small', '', (word.group || 'Bộ từ khác') + ' · ' + word.deck));
+                                const side = make('div', 'side');
+                                if (speech && speech.canSpeak) {
+                                    const speak = make('button', 'vh-icon', '🔊');
+                                    speak.type = 'button';
+                                    speak.setAttribute('aria-label', 'Nghe phát âm');
+                                    speak.addEventListener('click', () => speech.say(word.term));
+                                    side.append(speak);
+                                }
+                                const open = make('a', 'vh-open', 'Mở bài');
+                                open.href = root + '/decks/' + word.deckId;
+                                side.append(open);
+                                row.append(term, meaning, side);
+                                return row;
+                            }));
+                            wordsShown = results.length;
+                            box.hidden = !results.length;
+                            showNone();
+                        } catch {}
+                    }, 250);
+                }
             })();
             </script>
         <% } else { %>

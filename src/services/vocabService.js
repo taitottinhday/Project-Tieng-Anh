@@ -6,8 +6,12 @@ const MAX_WORDS_PER_DECK = 500;
 const INTERVAL_DAYS = [0, 1, 3, 7, 14, 30];
 const MAX_BOX = INTERVAL_DAYS.length - 1;
 const MASTERED_BOX = 3;
+const DAILY_GOAL = 15; // số từ làm xong mỗi ngày
+const NEW_PER_SESSION = 10;
+const HARD_AFTER_WRONG = 2;
 
 let schemaPromise = null;
+let lexicon = { at: 0, rows: [] };
 
 function ensureSchema() {
   schemaPromise ||= (async () => {
@@ -59,6 +63,15 @@ function ensureSchema() {
         PRIMARY KEY (user_id, word_id),
         KEY idx_vocab_progress_due (user_id, due_at),
         CONSTRAINT fk_vocab_progress_word FOREIGN KEY (word_id) REFERENCES vocab_words(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS vocab_daily (
+        user_id INT NOT NULL,
+        study_day DATE NOT NULL,
+        answers INT NOT NULL DEFAULT 0,
+        fresh INT NOT NULL DEFAULT 0,
+        PRIMARY KEY (user_id, study_day)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
   })().catch((error) => {
@@ -337,6 +350,7 @@ async function recomputeDuplicates() {
     }
 
     await connection.commit();
+    lexicon.at = 0;
     const duplicates = rows.filter((row) => found.get(row.id) !== null).length;
     return { words: rows.length, duplicates, unique: rows.length - duplicates };
   } catch (error) {
@@ -459,14 +473,21 @@ async function summaryFor(userId) {
   const [[row]] = await db.query(
     `SELECT COALESCE(SUM(p.due_at <= NOW()), 0) AS due,
             COALESCE(SUM(p.due_at IS NOT NULL AND p.box >= ?), 0) AS mastered,
-            COALESCE(SUM(p.starred), 0) AS starred
+            COALESCE(SUM(p.starred), 0) AS starred,
+            COALESCE(SUM(p.due_at IS NOT NULL AND p.wrong_count >= ? AND p.box < ?), 0) AS hard
        FROM vocab_progress p
        JOIN vocab_words w ON w.id = p.word_id
        JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
       WHERE p.user_id = ?`,
-    [MASTERED_BOX, userId]
+    [MASTERED_BOX, HARD_AFTER_WRONG, MASTERED_BOX, userId]
   );
-  return { due: Number(row.due), mastered: Number(row.mastered), starred: Number(row.starred) };
+  return {
+    due: Number(row.due),
+    mastered: Number(row.mastered),
+    starred: Number(row.starred),
+    hard: Number(row.hard),
+    ...(await activityFor(userId)),
+  };
 }
 
 /* ---------- Tiến độ ---------- */
@@ -527,6 +548,11 @@ async function recordResults(userId, results) {
         [userId, row.id, box, INTERVAL_DAYS[box], correct ? 1 : 0, correct ? 0 : 1]
       );
     }
+    await connection.query(
+      `INSERT INTO vocab_daily (user_id, study_day, answers, fresh) VALUES (?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE answers = answers + VALUES(answers), fresh = fresh + VALUES(fresh)`,
+      [userId, vietnamDay(), rows.length, rows.filter((row) => !Number(row.studied)).length]
+    );
     await connection.commit();
     return rows.length;
   } catch (error) {
@@ -547,21 +573,178 @@ async function setStar(userId, wordId, starred) {
   return result.affectedRows > 0;
 }
 
+/* ---------- Mỗi ngày: chuỗi ngày học, từ mới, từ hay sai ---------- */
+
+// Ngày tính theo giờ Việt Nam, không phụ thuộc múi giờ của máy chủ.
+const vietnamDay = (offset = 0) => new Date(Date.now() + 7 * 3600 * 1000 + offset * 86400000).toISOString().slice(0, 10);
+
+function streakOf(days) {
+  // Hôm nay chưa học thì chuỗi vẫn còn nếu hôm qua có học.
+  let cursor = days.has(vietnamDay()) ? 0 : -1;
+  let streak = 0;
+  while (days.has(vietnamDay(cursor))) {
+    streak += 1;
+    cursor -= 1;
+  }
+  return streak;
+}
+
+async function activityFor(userId) {
+  const [rows] = await db.query(
+    "SELECT DATE_FORMAT(study_day, '%Y-%m-%d') AS day, answers FROM vocab_daily WHERE user_id = ? AND answers > 0 ORDER BY study_day DESC LIMIT 400",
+    [userId]
+  );
+  const today = rows.find((row) => row.day === vietnamDay());
+  return { streak: streakOf(new Set(rows.map((row) => row.day))), today: today ? Number(today.answers) : 0, goal: DAILY_GOAL };
+}
+
+// Từ đã làm sai nhiều lần mà chưa thuộc.
+async function hardWords(userId, limit = 40) {
+  const [rows] = await db.query(
+    `SELECT ${WORD_COLUMNS}
+       FROM vocab_progress p
+       JOIN vocab_words w ON w.id = p.word_id
+       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+      WHERE p.user_id = ? AND p.due_at IS NOT NULL AND p.wrong_count >= ? AND p.box < ? AND w.dup_of IS NULL
+      ORDER BY p.wrong_count DESC, p.correct_count, w.id
+      LIMIT ?`,
+    [userId, HARD_AFTER_WRONG, MASTERED_BOX, limit]
+  );
+  return rows.map(toWord);
+}
+
+// Những từ kế tiếp học viên chưa học, theo đúng thứ tự nhóm và bài trên trang danh sách.
+async function newWords(userId, group, limit = NEW_PER_SESSION) {
+  const [rows] = await db.query(
+    `SELECT ${WORD_COLUMNS}, d.group_rank AS lane, d.group_name AS grp, d.title AS deckTitle, d.id AS deckId, w.sort_order AS slot
+       FROM vocab_words w
+       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+       LEFT JOIN vocab_progress p ON p.word_id = w.id AND p.user_id = ?
+      WHERE w.dup_of IS NULL AND (p.word_id IS NULL OR p.due_at IS NULL)${group === null ? "" : " AND d.group_name = ?"}`,
+    group === null ? [userId] : [userId, group]
+  );
+  rows.sort((a, b) => a.lane - b.lane
+    || naturalOrder.compare(a.grp, b.grp)
+    || naturalOrder.compare(a.deckTitle, b.deckTitle)
+    || a.deckId - b.deckId || a.slot - b.slot || a.id - b.id);
+  return {
+    words: rows.slice(0, limit).map(({ lane, grp, deckTitle, deckId, slot, ...word }) => toWord(word)),
+    remaining: rows.length,
+  };
+}
+
+/* ---------- Tra từ ---------- */
+
+const fold = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
+
+async function loadLexicon() {
+  if (lexicon.rows.length && Date.now() - lexicon.at < 60000) return lexicon.rows;
+  const [rows] = await db.query(
+    `SELECT w.id, w.term, w.meaning,
+            COALESCE(NULLIF(w.ipa, ''), (SELECT x.ipa FROM vocab_words x WHERE x.dup_of = w.id AND x.ipa <> '' ORDER BY x.id LIMIT 1), '') AS ipa,
+            d.id AS deckId, d.title, d.group_name AS grp
+       FROM vocab_words w
+       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+      WHERE w.dup_of IS NULL
+      ORDER BY d.group_rank, d.id, w.sort_order`
+  );
+  lexicon = { at: Date.now(), rows: rows.map((row) => ({ ...row, t: fold(row.term), m: fold(row.meaning) })) };
+  return lexicon.rows;
+}
+
+// Gõ không dấu cũng tìm ra; tìm theo từ tiếng Anh hoặc theo nghĩa tiếng Việt.
+async function searchWords(text, limit = 30) {
+  const query = fold(clean(text));
+  if (query.length < 2) return [];
+  const hits = [];
+  for (const row of await loadLexicon()) {
+    let rank = 9;
+    if (row.t === query) rank = 0;
+    else if (row.t.startsWith(query)) rank = 1;
+    else if (` ${row.t} `.includes(` ${query} `)) rank = 2;
+    else if (row.t.includes(query)) rank = 3;
+    else if (` ${row.m} `.includes(` ${query} `)) rank = 4;
+    else if (row.m.includes(query)) rank = 5;
+    if (rank < 9) hits.push([rank, row]);
+  }
+  hits.sort((a, b) => a[0] - b[0] || a[1].term.length - b[1].term.length);
+  return hits.slice(0, limit).map(([, row]) => ({
+    id: row.id, term: row.term, ipa: row.ipa, meaning: row.meaning, deckId: row.deckId, deck: row.title, group: row.grp,
+  }));
+}
+
+/* ---------- Giáo viên xem tiến độ cả lớp ---------- */
+
+async function studentOverview() {
+  const [rows] = await db.query(
+    `SELECT u.id, u.username, u.email,
+            COUNT(*) AS studied,
+            SUM(p.box >= ?) AS mastered,
+            SUM(p.due_at <= NOW()) AS due,
+            SUM(p.correct_count) AS correct,
+            SUM(p.wrong_count) AS wrong
+       FROM vocab_progress p
+       JOIN users u ON u.id = p.user_id
+       JOIN vocab_words w ON w.id = p.word_id
+       JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+      WHERE p.due_at IS NOT NULL AND COALESCE(u.role, 'user') NOT IN ('admin', 'teacher')
+      GROUP BY u.id, u.username, u.email
+      LIMIT 500`,
+    [MASTERED_BOX]
+  );
+  if (!rows.length) return [];
+  const [days] = await db.query(
+    "SELECT user_id, DATE_FORMAT(study_day, '%Y-%m-%d') AS day, answers FROM vocab_daily WHERE answers > 0 AND user_id IN (?) AND study_day >= ?",
+    [rows.map((row) => row.id), vietnamDay(-400)]
+  );
+  const byUser = new Map();
+  for (const { user_id: id, day, answers } of days) {
+    const entry = byUser.get(id) || { days: new Set(), last: "", today: 0 };
+    entry.days.add(day);
+    if (day > entry.last) entry.last = day;
+    if (day === vietnamDay()) entry.today = Number(answers);
+    byUser.set(id, entry);
+  }
+  return rows
+    .map((row) => {
+      const entry = byUser.get(row.id) || { days: new Set(), last: "", today: 0 };
+      const answers = Number(row.correct) + Number(row.wrong);
+      return {
+        id: row.id,
+        name: row.username,
+        email: row.email,
+        studied: Number(row.studied),
+        mastered: Number(row.mastered),
+        due: Number(row.due),
+        accuracy: answers ? Math.round((Number(row.correct) * 100) / answers) : null,
+        streak: streakOf(entry.days),
+        today: entry.today,
+        last: entry.last,
+      };
+    })
+    .sort((a, b) => b.last.localeCompare(a.last) || b.studied - a.studied);
+}
+
 module.exports = {
   InputError,
+  NEW_PER_SESSION,
   cleanDeckInput,
   cleanResults,
   deleteDeck,
   dueWords,
   ensureSchema,
   getDeck,
+  hardWords,
   listDecks,
+  newWords,
   parsePasted,
   recomputeDuplicates,
   recordResults,
   saveDeck,
+  searchWords,
   setStar,
   starredWords,
+  studentOverview,
   summaryFor,
   wordsForEditing,
   wordsOfDeck,

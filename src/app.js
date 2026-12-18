@@ -181,7 +181,15 @@ app.get(baseUrl || '/', ensureSchemaReady, async (req, res) => {
   const isStudent = role && role !== 'admin' && role !== 'teacher';
 
   if (isStudent) {
-    return renderWithLayout(res, 'student-home', { title: 'Trang chủ học viên' });
+    let vocabToday = null;
+    try {
+      const vocab = require("./services/vocabService");
+      await vocab.ensureSchema();
+      vocabToday = await vocab.summaryFor(Number(req.session.user.id));
+    } catch (error) {
+      console.error("student home vocab summary error:", error);
+    }
+    return renderWithLayout(res, 'student-home', { title: 'Trang chủ học viên', vocabToday });
     try {
       const userId = Number(req.session?.user?.id || 0);
       const [notifications, unreadCount] = await Promise.all([

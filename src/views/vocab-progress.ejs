@@ -1,0 +1,50 @@
+<%- include('partials/sw-style') %>
+<style>
+    .vp-wrap{overflow-x:auto;border-radius:18px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 16px 34px rgba(15,23,42,.05)}
+    .vp-table{width:100%;min-width:760px;border-collapse:collapse}
+    .vp-table th{padding:14px 16px;text-align:left;font-size:.82rem;letter-spacing:.02em;text-transform:uppercase;color:#58708f;background:#f8fafc;white-space:nowrap}
+    .vp-table td{padding:13px 16px;border-top:1px solid #eef2f8;color:#243b53;vertical-align:middle}
+    .vp-table td small{display:block;color:#7b8da5}
+    .vp-table .num{text-align:right;font-variant-numeric:tabular-nums}
+    .vp-due{color:#b45309;font-weight:800}
+</style>
+<% const root = (baseUrl || '') + '/vocab'; %>
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Giáo viên · Từ vựng</p>
+            <h1>Tiến độ từ vựng của học viên</h1>
+            <p class="sw-lead">Những học viên đã học ít nhất một từ. Xếp theo lần học gần nhất, ai lâu chưa vào học sẽ nằm cuối bảng.</p>
+        </div>
+    </section>
+    <div class="sw-wrap">
+        <section class="sw-section sw-stack">
+            <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/manage">← Bộ từ vựng</a></div>
+            <% if (students.length) { %>
+                <div class="vp-wrap">
+                    <table class="vp-table">
+                        <thead>
+                            <tr><th>Học viên</th><th class="num">Đã học</th><th class="num">Đã thuộc</th><th class="num">Cần ôn</th><th class="num">Tỉ lệ đúng</th><th class="num">Chuỗi ngày</th><th class="num">Hôm nay</th><th>Học gần nhất</th></tr>
+                        </thead>
+                        <tbody>
+                            <% students.forEach((student) => { %>
+                                <tr>
+                                    <td><b><%= student.name %></b><small><%= student.email %></small></td>
+                                    <td class="num"><%= student.studied %></td>
+                                    <td class="num"><%= student.mastered %></td>
+                                    <td class="num <%= student.due ? 'vp-due' : '' %>"><%= student.due %></td>
+                                    <td class="num"><%= student.accuracy === null ? '-' : student.accuracy + '%' %></td>
+                                    <td class="num"><%= student.streak ? '🔥 ' + student.streak : '-' %></td>
+                                    <td class="num"><%= student.today %></td>
+                                    <td><%= student.last ? student.last.split('-').reverse().join('/') : '-' %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <div class="sw-empty">Chưa có học viên nào học từ vựng.</div>
+            <% } %>
+        </section>
+    </div>
+</div>
