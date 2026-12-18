@@ -1,4 +1,11 @@
 <%- include('partials/vq-style') %>
+<style>
+    .vt-cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+    .vt-cta>*{flex:1 1 230px;display:flex;margin:0}
+    .vt-cta .sw-btn{min-height:56px;font-size:1.02rem;justify-content:center;text-align:center}
+    .vt-cta form .sw-btn{flex:1}
+    @media (max-width:600px){.vt-lead{display:none}.sw-hero{padding-bottom:6px}}
+</style>
 <% const root = (baseUrl || '') + '/vocab';
    const m = snap.mission;
    const pathGroups = snap.path.groups;
@@ -12,7 +19,7 @@
         <div class="sw-wrap">
             <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
             <h1>Hôm nay học gì?</h1>
-            <p class="sw-lead">Mỗi ngày học từ mới theo lộ trình, ngày hôm sau kiểm tra lại bằng cách gõ. Kết quả được lưu để bạn xem mình có tiến bộ hay không.</p>
+            <p class="sw-lead vt-lead">Mỗi ngày học từ mới theo lộ trình, ngày hôm sau kiểm tra lại bằng cách gõ. Kết quả được lưu để bạn xem mình có tiến bộ hay không.</p>
         </div>
     </section>
 
@@ -24,6 +31,22 @@
             <a href="<%= root %>/reminders">Nhắc học<%= snap.reminder.enabled ? ' · ' + snap.reminder.time : '' %></a>
             <a href="<%= root %>">Tất cả bài</a>
         </nav>
+
+        <% if ((m.need > 0 && !m.finishedPath) || snap.due > 0) { %>
+            <section class="vt-cta" aria-label="Việc cần làm hôm nay">
+                <% if (m.need > 0 && !m.finishedPath) { %>
+                    <a class="sw-btn sw-btn-primary" href="<%= root %>/today/learn">🃏 Học <%= m.need %> từ mới</a>
+                <% } %>
+                <% if (snap.due > 0) { %>
+                    <form method="post" action="<%= root %>/quiz/start">
+                        <input type="hidden" name="scope" value="due">
+                        <input type="hidden" name="direction" value="mixed">
+                        <input type="hidden" name="count" value="20">
+                        <button class="sw-btn sw-btn-secondary" type="submit">📝 Kiểm tra <%= Math.min(20, snap.due) %> từ bài cũ</button>
+                    </form>
+                <% } %>
+            </section>
+        <% } %>
 
         <section class="vq-stats" aria-label="Tóm tắt hôm nay">
             <div class="vq-stat"><span>Chuỗi ngày học</span><strong><%= snap.streak ? '🔥 ' + snap.streak : '0' %></strong><small><%= snap.streak ? 'ngày liên tiếp' : 'Học hôm nay để bắt đầu chuỗi' %></small></div>
@@ -76,11 +99,12 @@
                     <div class="vq-big"><%= m.need %> từ</div>
                     <p>Theo lộ trình <b><%= m.items[0].groupLabel %></b>. Đã học <%= m.freshToday %>/<%= m.target %> từ mới hôm nay.</p>
                     <div class="vq-bar" style="margin-top:12px"><i style="width:<%= pctOf(m.freshToday, m.target) %>%"></i></div>
+                    <div class="sw-actions" style="margin-top:14px"><a class="sw-btn sw-btn-primary" href="<%= root %>/today/learn">🃏 Học <%= m.need %> thẻ ngay</a></div>
                     <ul class="vq-list">
                         <% m.items.forEach((item) => { %>
                             <li class="vq-row">
                                 <span class="grow"><b><%= item.title %></b><br><small><%= item.whole ? item.count + ' từ chưa học' : item.count + ' trong ' + item.deckLeft + ' từ chưa học' %><%= item.group !== m.items[0].group ? ' · ' + item.groupLabel : '' %></small></span>
-                                <a class="sw-btn sw-btn-primary" href="<%= root %>/decks/<%= item.deckId %>">Học</a>
+                                <a class="sw-btn sw-btn-secondary" href="<%= root %>/decks/<%= item.deckId %>">Mở bài</a>
                             </li>
                         <% }) %>
                     </ul>

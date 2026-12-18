@@ -1,5 +1,6 @@
 <%- include('partials/sw-style') %>
 <style>
+    .sw-page{overflow-x:hidden;overflow-x:clip}
     .vs-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px;padding:26px 0 18px}
     .vs-head h1{margin:4px 0 0;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:clamp(1.5rem,3vw,2.2rem);line-height:1.2;letter-spacing:-.03em;color:#102a43}
     .vs-back{color:#1d4ed8;font-weight:700;text-decoration:none}
@@ -14,34 +15,43 @@
     .vs-progress .track{flex:1;height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
     .vs-progress .track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#60a5fa,#2563eb);transition:width .25s ease}
 
-    .vs-card{position:relative;perspective:1400px;min-height:360px;touch-action:pan-y}
-    .vs-card-inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s ease;cursor:pointer}
-    .vs-card.is-flipped .vs-card-inner{transform:rotateX(180deg)}
-    .vs-card.no-anim .vs-card-inner{transition:none}
-    .vs-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:30px;padding:56px 28px 28px;border-radius:24px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 18px 38px rgba(15,23,42,.08);backface-visibility:hidden;-webkit-backface-visibility:hidden;text-align:center;overflow-y:auto}
-    .vs-face.is-back{transform:rotateX(180deg)}
+    .vs-card{position:relative;height:clamp(300px,calc(100vh - 460px),440px);height:clamp(300px,calc(100svh - 460px),440px);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+    .vs-drag{position:absolute;inset:0;perspective:1200px;cursor:pointer;touch-action:pan-y;outline:none}
+    .vs-drag.is-snap{transition:transform .22s ease}
+    .vs-drag.is-fly{transition:transform .2s ease-in,opacity .2s ease-in}
+    .vs-drag:focus-visible .vs-face{box-shadow:0 0 0 3px rgba(37,99,235,.45),0 18px 38px rgba(15,23,42,.08)}
+    .vs-turn{position:absolute;inset:0;touch-action:pan-y}
+    .vs-face{position:absolute;inset:0;display:flex;padding:56px 24px 24px;border-radius:24px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 18px 38px rgba(15,23,42,.08);text-align:center;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+    .vs-face.is-back{background:#f6faff}
+    .vs-face-body{margin:auto;display:flex;align-items:center;justify-content:center;gap:30px;max-width:100%;min-width:0}
     .vs-face .txt{display:grid;gap:10px;min-width:0}
     .vs-face .big{font-size:clamp(1.8rem,4.2vw,2.9rem);font-weight:700;color:#102a43;line-height:1.25;overflow-wrap:anywhere}
     .vs-face .mid{font-size:clamp(1.3rem,2.8vw,2rem);font-weight:600;color:#243b53;line-height:1.35;overflow-wrap:anywhere}
+    .vs-face .mid.is-long{font-size:clamp(1.05rem,2.2vw,1.45rem)}
     .vs-face .sub{color:#58708f;font-size:1.05rem}
-    .vs-face img{max-width:42%;max-height:250px;border-radius:16px;object-fit:contain}
-    .vs-face .hint{position:absolute;left:22px;top:18px;color:#8aa0bd;font-size:.84rem;font-weight:700}
-    .vs-corner{position:absolute;right:14px;top:10px;z-index:2;display:flex;gap:6px}
-    .vs-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:999px;border:0;background:#eff6ff;color:#1d4ed8;font-size:1.15rem;line-height:1;cursor:pointer}
+    .vs-face img{max-width:min(42vw,260px);max-height:230px;border-radius:16px;object-fit:contain}
+    .vs-face .hint{position:absolute;left:20px;top:20px;color:#8aa0bd;font-size:.84rem;font-weight:700;pointer-events:none}
+    .vs-stamp{position:absolute;top:68px;z-index:3;padding:6px 14px;border:3px solid;border-radius:12px;font-weight:900;font-size:1.02rem;letter-spacing:.02em;text-transform:uppercase;opacity:0;pointer-events:none}
+    .vs-stamp.is-yes{left:16px;color:#15803d;border-color:#16a34a;background:rgba(240,253,244,.94);transform:rotate(-8deg)}
+    .vs-stamp.is-no{right:16px;color:#b91c1c;border-color:#ef4444;background:rgba(254,242,242,.94);transform:rotate(8deg)}
+    .vs-corner{position:absolute;right:12px;top:10px;z-index:2;display:flex;gap:6px}
+    .vs-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:999px;border:0;background:#eff6ff;color:#1d4ed8;font-size:1.15rem;line-height:1;cursor:pointer;touch-action:manipulation}
     .vs-icon:hover{background:#dbeafe}
     .vs-icon.is-on{background:#fef3c7;color:#d97706}
     .vs-audio{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
     .vs-noaudio{margin:0;padding:11px 16px;border-radius:14px;background:#fff7ed;color:#9a3412;line-height:1.55;text-align:center}
     .vs-fb-term{display:flex;align-items:center;justify-content:center;gap:10px}
-    .vs-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-top:16px}
-    .vs-controls .mid{display:flex;align-items:center;gap:10px}
-    .vs-controls .count{min-width:70px;text-align:center;font-weight:800;color:#31506f}
-    .vs-controls .right{display:flex;justify-content:flex-end;gap:8px}
     .vs-know{display:flex;justify-content:center;gap:12px;margin-top:14px}
-    .vs-know .sw-btn{flex:1 1 0;max-width:220px}
+    .vs-know .sw-btn{flex:1 1 0;max-width:260px;min-height:52px;font-size:1rem;touch-action:manipulation}
+    .vs-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px}
+    .vs-nav .count{min-width:72px;text-align:center;font-weight:800;color:#31506f}
+    .vs-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:12px}
+    .vs-tools .vs-audio{margin-top:0}
+    .vs-swipehint{display:none;margin-top:10px;text-align:center;color:#7b8da5;font-size:.8rem;line-height:1.5}
     .vs-btn-no{background:#fef2f2;color:#b91c1c}
     .vs-btn-yes{background:#dcfce7;color:#15803d}
     .vs-keys{margin-top:12px;text-align:center;color:#8aa0bd;font-size:.82rem}
+    .vs-mode .short{display:none}
     .vs-chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(37,99,235,.16);background:#fff;color:#31506f;font:inherit;font-weight:700;cursor:pointer}
     .vs-chip.is-on{background:#eff6ff;border-color:#2563eb;color:#1d4ed8}
 
@@ -106,16 +116,32 @@
         .vs-match{grid-template-columns:repeat(3,minmax(0,1fr))}
     }
     @media (max-width:600px){
-        .vs-mode{flex-direction:column;gap:4px;font-size:.8rem;min-height:62px;padding:6px 4px;border-radius:14px}
+        .vs-head{flex-direction:column;align-items:flex-start;gap:0;padding:12px 0 10px}
+        .vs-head h1{margin:2px 0 0;font-size:1.3rem}
+        .vs-head .sw-pill{min-height:0;margin-top:2px;padding:0;background:none;color:#58708f;font-size:.8rem;font-weight:700}
+        .vs-modes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+        .vs-mode{flex-direction:column;gap:2px;font-size:.7rem;min-height:52px;padding:4px 2px;border-radius:12px;line-height:1.2}
+        .vs-mode .full{display:none}
+        .vs-mode .short{display:inline}
+        .vs-stage{margin-top:10px}
+        .vs-progress{margin-bottom:10px}
         .vs-panel{padding:18px 14px}
-        .vs-face{flex-direction:column;gap:16px;padding:58px 16px 20px;justify-content:safe center}
-        .vs-face img{max-width:80%;max-height:150px}
+        .vs-card{height:clamp(230px,calc(100vh - 430px),420px);height:clamp(230px,calc(100svh - 430px),420px)}
+        .vs-face{padding:54px 14px 16px;border-radius:22px}
+        .vs-face-body{flex-direction:column;gap:14px}
+        .vs-face img{max-width:min(70vw,240px);max-height:34%}
+        .vs-know{gap:10px;margin-top:12px}
+        .vs-know .sw-btn{max-width:none;min-height:56px}
+        .vs-tools{gap:8px}
+        .vs-tools .vs-audio{display:contents}
+        .vs-tools .vs-audio .sw-btn-primary{display:none}
+        .vs-tools .vs-audio .sw-btn{min-height:42px;padding:0 14px;font-size:.86rem}
+        .vs-tools .vs-audio .vs-noaudio{flex-basis:100%}
+        .vs-chip{font-size:.86rem;padding:0 12px}
         .vs-options{grid-template-columns:1fr}
         .vs-audio{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .vs-audio .sw-btn,.vs-audio .vs-chip{min-width:0;padding-left:8px;padding-right:8px}
         .vs-audio .vs-noaudio{grid-column:1/-1}
-        .vs-controls{grid-template-columns:1fr}
-        .vs-controls .mid,.vs-controls .right{justify-content:center}
         .vs-form{flex-direction:column}
         .vs-match{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
         .vs-tile{min-height:78px;padding:8px;font-size:.92rem}
@@ -123,14 +149,18 @@
         .vs-row .def{grid-column:1/-1;grid-row:2}
         .vs-keys{display:none}
     }
-    @media (prefers-reduced-motion:reduce){.vs-card-inner{transition:none}}
+    @media (hover:none) and (pointer:coarse){
+        .vs-swipehint{display:block}
+        .vs-keys{display:none}
+    }
+    @media (prefers-reduced-motion:reduce){.vs-drag.is-snap,.vs-drag.is-fly{transition:none}}
 </style>
 
 <div class="sw-page">
     <div class="sw-wrap is-narrow">
         <div class="vs-head">
             <div>
-                <a class="vs-back" href="<%= (baseUrl || '') + '/vocab' %>">← Tất cả bài từ vựng</a>
+                <a class="vs-back" href="<%= locals.backHref || ((baseUrl || '') + '/vocab') %>"><%= locals.backText || '← Tất cả bài từ vựng' %></a>
                 <h1><%= heading %></h1>
             </div>
             <span class="sw-pill is-muted"><%= eyebrow %> · <%= words.length %> từ</span>
@@ -147,7 +177,7 @@
 
         <% if (words.length) { %>
             <div class="vs-modes" role="tablist">
-                <button type="button" class="vs-mode" role="tab" data-mode="cards"><span>🃏</span>Thẻ ghi nhớ</button>
+                <button type="button" class="vs-mode" role="tab" data-mode="cards"><span>🃏</span><span class="full">Thẻ ghi nhớ</span><span class="short">Thẻ</span></button>
                 <button type="button" class="vs-mode" role="tab" data-mode="learn"><span>🎯</span>Học</button>
                 <button type="button" class="vs-mode" role="tab" data-mode="listen"><span>🎧</span>Nghe viết</button>
                 <button type="button" class="vs-mode" role="tab" data-mode="match"><span>🧩</span>Ghép thẻ</button>
@@ -162,7 +192,7 @@
 </div>
 
 <% if (words.length) { %>
-<script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, back: locals.backHref || null, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
 <script src="<%= (baseUrl || '') %>/js/vocab-speech.js"></script>
 <script>
 (() => {
@@ -389,6 +419,11 @@
             if (wrong.length) actions.append(button('sw-btn sw-btn-primary', `Học lại ${wrong.length} từ chưa thuộc`, () => { order = shuffle(wrong); index = 0; answers = new Map(); render(); }));
             actions.append(button('sw-btn sw-btn-secondary', 'Xem lại từ đầu', () => { order = words.slice(); index = 0; answers = new Map(); render(); }));
             actions.append(button('sw-btn sw-btn-secondary', 'Chuyển sang Học', () => open('learn')));
+            if (data.back) {
+                const home = el('a', 'sw-btn sw-btn-secondary', 'Về trang Hôm nay');
+                home.href = data.back;
+                actions.append(home);
+            }
             box.append(actions);
             stage.replaceChildren(box);
         }
@@ -407,7 +442,8 @@
             move(1);
         }
         function face(word, back) {
-            const node = el('div', `vs-face ${back ? 'is-back' : ''}`);
+            const node = el('div', `vs-face${back ? ' is-back' : ''}`);
+            const body = el('div', 'vs-face-body');
             const english = back === vietnameseFirst;
             const txt = el('div', 'txt');
             if (english) {
@@ -415,65 +451,150 @@
                 if (back && meta(word)) txt.append(el('div', 'sub', meta(word)));
             } else {
                 if (back && meta(word)) txt.append(el('div', 'sub', meta(word)));
-                txt.append(el('div', 'mid', word.meaning));
+                txt.append(el('div', `mid${word.meaning.length > 60 ? ' is-long' : ''}`, word.meaning));
             }
-            node.append(txt);
+            body.append(txt);
             const picture = back || vietnameseFirst ? image(word) : null;
-            if (picture) node.append(picture);
-            if (!back) node.append(el('span', 'hint', 'Bấm vào thẻ để lật'));
+            if (picture) body.append(picture);
+            node.append(body);
+            if (!back) node.append(el('span', 'hint', 'Chạm để lật'));
             return node;
         }
-        function flip() {
-            flipped = !flipped;
-            stage.querySelector('.vs-card').classList.toggle('is-flipped', flipped);
-            if (flipped && vietnameseFirst) autoSay(order[index].term);
-        }
         function render() {
+            let busy = false; // đang lật hoặc đang bay khỏi màn hình thì bỏ qua thao tác mới
             const word = order[index];
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const card = el('div', 'vs-card');
-            const inner = el('div', 'vs-card-inner');
-            inner.append(face(word, false), face(word, true));
+            card.dataset.term = word.term;
+            const drag = el('div', 'vs-drag');
+            drag.tabIndex = 0;
+            drag.setAttribute('role', 'button');
+            drag.setAttribute('aria-label', 'Thẻ từ vựng. Chạm để lật, vuốt phải nếu đã thuộc, vuốt trái nếu chưa thuộc');
+            const turn = el('div', 'vs-turn');
+            const paint = () => turn.replaceChildren(face(word, flipped));
+            paint();
+            const yes = el('span', 'vs-stamp is-yes', '✓ Đã thuộc');
+            const no = el('span', 'vs-stamp is-no', '✕ Chưa thuộc');
             const corner = el('div', 'vs-corner');
             const speak = speakButton(word);
             if (speak) corner.append(speak);
             corner.append(starButton(word));
-            card.append(inner, corner);
+            drag.append(turn, yes, no, corner);
+            card.append(drag);
 
-            let startX = null;
-            let swiped = false;
-            inner.addEventListener('pointerdown', (event) => { startX = event.clientX; swiped = false; });
-            inner.addEventListener('pointerup', (event) => {
-                if (startX === null || event.pointerType === 'mouse') return;
-                const dx = event.clientX - startX;
-                startX = null;
-                if (Math.abs(dx) > 60) { swiped = true; move(dx < 0 ? 1 : -1); }
+            // Lật hai nửa: xoay tới cạnh, đổi mặt, xoay ra. Không dùng mặt sau ẩn của 3D nên Safari iPhone không bị lỗi hiển thị.
+            function flip() {
+                if (busy) return;
+                busy = true;
+                const swap = () => {
+                    flipped = !flipped;
+                    paint();
+                    if (flipped && vietnameseFirst) autoSay(word.term);
+                };
+                if (reduced || !turn.animate) { swap(); busy = false; return; }
+                const first = turn.animate([{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }], { duration: 110, easing: 'ease-in', fill: 'forwards' });
+                first.onfinish = () => {
+                    swap();
+                    const second = turn.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(0deg)' }], { duration: 110, easing: 'ease-out' });
+                    second.onfinish = () => { first.cancel(); busy = false; };
+                    second.oncancel = () => { busy = false; };
+                };
+                first.oncancel = () => { busy = false; };
+            }
+
+            // Vuốt kiểu Quizlet: phải = đã thuộc, trái = chưa thuộc. Chạm nhẹ thì lật.
+            let startX = 0;
+            let startY = 0;
+            let dx = 0;
+            let tracking = false;
+            let moved = false;
+            let ignoreClick = false;
+            const follow = () => {
+                drag.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+                const strength = Math.min(1, Math.abs(dx) / 90);
+                yes.style.opacity = dx > 0 ? strength : 0;
+                no.style.opacity = dx < 0 ? strength : 0;
+            };
+            const snapBack = () => {
+                dx = 0;
+                busy = true;
+                drag.classList.add('is-snap');
+                drag.style.transform = '';
+                yes.style.opacity = 0;
+                no.style.opacity = 0;
+                setTimeout(() => { drag.classList.remove('is-snap'); busy = false; }, reduced ? 0 : 230);
+            };
+            const flyOff = (correct) => {
+                busy = true;
+                drag.classList.add('is-fly');
+                drag.style.transform = `translateX(${correct ? 130 : -130}%) rotate(${correct ? 18 : -18}deg)`;
+                drag.style.opacity = '0';
+                (correct ? yes : no).style.opacity = 1;
+                setTimeout(() => mark(correct), reduced ? 0 : 190);
+            };
+            drag.addEventListener('pointerdown', (event) => {
+                if (busy || event.pointerType === 'mouse') return;
+                tracking = true;
+                moved = false;
+                startX = event.clientX;
+                startY = event.clientY;
+                dx = 0;
             });
-            inner.addEventListener('click', () => { if (!swiped) flip(); });
+            drag.addEventListener('pointermove', (event) => {
+                if (!tracking) return;
+                const mx = event.clientX - startX;
+                const my = event.clientY - startY;
+                if (!moved) {
+                    if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(my) * 1.2) return;
+                    moved = true;
+                    try { drag.setPointerCapture(event.pointerId); } catch { /* không sao */ }
+                }
+                dx = mx;
+                follow();
+            });
+            drag.addEventListener('pointerup', () => {
+                if (!tracking) return;
+                tracking = false;
+                if (!moved) return; // chạm nhẹ: để sự kiện click lật thẻ
+                ignoreClick = true;
+                setTimeout(() => { ignoreClick = false; }, 350);
+                if (Math.abs(dx) > Math.min(110, drag.offsetWidth * 0.28)) flyOff(dx > 0);
+                else snapBack();
+            });
+            drag.addEventListener('pointercancel', () => {
+                if (tracking && moved) snapBack();
+                tracking = false;
+            });
+            drag.addEventListener('click', () => { if (!ignoreClick) flip(); });
+            drag.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); flip(); } });
 
-            const controls = el('div', 'vs-controls');
-            const side = button('vs-chip', vietnameseFirst ? 'Mặt trước: Tiếng Việt' : 'Mặt trước: Tiếng Anh', () => { vietnameseFirst = !vietnameseFirst; flipped = false; render(); });
-            const mid = el('div', 'mid');
+            const know = el('div', 'vs-know');
+            know.append(button('sw-btn vs-btn-no', '✕ Chưa thuộc', () => { if (!busy) mark(false); }), button('sw-btn vs-btn-yes', '✓ Đã thuộc', () => { if (!busy) mark(true); }));
+
+            const nav = el('div', 'vs-nav');
             const prev = button('vs-icon', '←', () => move(-1));
             prev.setAttribute('aria-label', 'Thẻ trước');
             prev.disabled = index === 0;
             const next = button('vs-icon', '→', () => move(1));
             next.setAttribute('aria-label', 'Thẻ sau');
-            mid.append(prev, el('span', 'count', `${index + 1} / ${order.length}`), next);
-            const right = el('div', 'right');
-            right.append(button('vs-chip', '🔀 Trộn thẻ', () => { order = shuffle(order); index = 0; flipped = false; render(); if (!vietnameseFirst) autoSay(order[0].term); }));
-            controls.append(side, mid, right);
+            nav.append(prev, el('span', 'count', `${index + 1} / ${order.length}`), next);
 
-            const know = el('div', 'vs-know');
-            know.append(button('sw-btn vs-btn-no', '✕ Chưa thuộc', () => mark(false)), button('sw-btn vs-btn-yes', '✓ Đã thuộc', () => mark(true)));
+            const tools = el('div', 'vs-tools');
+            tools.append(
+                button('vs-chip', vietnameseFirst ? 'Mặt trước: Tiếng Việt' : 'Mặt trước: Tiếng Anh', () => { vietnameseFirst = !vietnameseFirst; flipped = false; render(); }),
+                button('vs-chip', '🔀 Trộn thẻ', () => { order = shuffle(order); index = 0; flipped = false; render(); if (!vietnameseFirst) autoSay(order[0].term); }),
+                audioBar(word),
+            );
 
-            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, audioBar(word), controls, know,
+            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, know, nav, tools,
+                el('div', 'vs-swipehint', 'Chạm vào thẻ để lật · Vuốt phải: đã thuộc · Vuốt trái: chưa thuộc'),
                 el('div', 'vs-keys', 'Phím tắt: Space lật thẻ · ← → chuyển thẻ · 1 chưa thuộc · 2 đã thuộc · S nghe'));
             keyHandler = (event) => {
                 if (event.code === 'Space') { event.preventDefault(); flip(); }
                 else if (event.key === 'ArrowRight') move(1);
                 else if (event.key === 'ArrowLeft') move(-1);
-                else if (event.key === '1') mark(false);
-                else if (event.key === '2') mark(true);
+                else if (event.key === '1') { if (!busy) mark(false); }
+                else if (event.key === '2') { if (!busy) mark(true); }
                 else if (event.key.toLowerCase() === 's') say(word.term);
             };
         }
@@ -843,9 +964,9 @@
     }
     function syncCardStar(word) {
         if (mode !== 'cards') return;
-        const corner = stage.querySelector('.vs-corner');
-        const current = stage.querySelector('.vs-face:not(.is-back) .big, .vs-face.is-back .big');
-        if (!corner || !current || current.textContent !== word.term) return;
+        const card = stage.querySelector('.vs-card');
+        const corner = card && card.querySelector('.vs-corner');
+        if (!corner || card.dataset.term !== word.term) return;
         corner.lastElementChild.replaceWith(starButton(word));
     }
 

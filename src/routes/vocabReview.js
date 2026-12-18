@@ -7,6 +7,7 @@ const renderWithLayout = require("../utils/renderHelper");
 const quiz = require("../services/vocabQuizService");
 const push = require("../services/pushService");
 const daily = require("../services/vocabDaily");
+const vocab = require("../services/vocabService");
 const { NEW_PER_DAY_CHOICES } = require("../services/vocabPlan");
 
 const router = express.Router();
@@ -26,6 +27,25 @@ router.use(wrap(async (req, res, next) => {
 router.get("/today", wrap(async (req, res) => {
   const snap = await daily.snapshot(userIdOf(req));
   renderWithLayout(res, "vocab-today", { title: "Hôm nay - Từ vựng", snap });
+}));
+
+// Đúng những từ mới còn thiếu của hôm nay, hiện thành thẻ lật để học ngay trên điện thoại.
+router.get("/today/learn", wrap(async (req, res) => {
+  const userId = userIdOf(req);
+  const { mission } = await daily.snapshot(userId);
+  if (mission.finishedPath || mission.need <= 0) return res.redirect(url(res, "/today"));
+  const { words } = await vocab.newWords(userId, null, mission.need);
+  if (!words.length) return res.redirect(url(res, "/today"));
+  return renderWithLayout(res, "vocab-study", {
+    title: "Từ mới hôm nay - Từ vựng",
+    heading: `Học ${words.length} từ mới`,
+    eyebrow: `Hôm nay · ${mission.items[0].groupLabel}`,
+    deckKey: "today",
+    startMode: "cards",
+    backHref: url(res, "/today"),
+    backText: "← Hôm nay",
+    words,
+  });
 }));
 
 /* ---------- Kiểm tra bài cũ ---------- */
