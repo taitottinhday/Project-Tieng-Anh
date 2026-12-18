@@ -173,6 +173,7 @@ const systemFacts = [
 <style>
   .admin-profile-page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 8px 0 28px;
   }
@@ -223,6 +224,7 @@ const systemFacts = [
   }
 
   .admin-profile-avatar {
+    flex: none;
     width: 78px;
     height: 78px;
     border-radius: 24px;
@@ -281,6 +283,8 @@ const systemFacts = [
     gap: 8px;
     min-height: 38px;
     padding: 8px 14px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     border-radius: 999px;
     background: rgba(123, 159, 218, 0.12);
     color: #38547a;
@@ -516,12 +520,12 @@ const systemFacts = [
     }
 
     .admin-profile-facts {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-profile-chip-row,
     .admin-profile-actions {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .admin-profile-action {
