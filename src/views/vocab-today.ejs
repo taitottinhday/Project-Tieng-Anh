@@ -14,7 +14,8 @@
    const when = (day) => day === snap.day ? 'hôm nay' : 'ngày ' + day.slice(8, 10) + '/' + day.slice(5, 7);
    const pctOf = (done, total) => total ? Math.round(done * 100 / total) : 0; %>
 
-<div class="sw-page">
+<%- include('partials/vx-style') %>
+<div class="sw-page vx">
     <section class="sw-hero">
         <div class="sw-wrap">
             <p class="sw-eyebrow">Góc học tập · Từ vựng</p>

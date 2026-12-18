@@ -26,7 +26,8 @@
 <% const root = (baseUrl || '') + '/vocab';
    const data = { id: session.id, total: questions.length, submit: root + '/quiz/' + session.id + '/submit', questions }; %>
 
-<div class="sw-page">
+<%- include('partials/vx-style') %>
+<div class="sw-page vx">
     <div class="sw-wrap is-narrow" style="padding-top:26px">
         <div class="vt-top">
             <span><a href="<%= root %>/today" style="color:#1d4ed8;font-weight:800;text-decoration:none" aria-label="Thoát, các từ đã gõ vẫn được giữ lại">← Thoát</a> &nbsp; <b id="vtCount">Từ 1/<%= questions.length %></b></span>

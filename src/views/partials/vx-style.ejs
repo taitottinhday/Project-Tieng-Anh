@@ -1,0 +1,173 @@
+<%# Giao diện chung của khu từ vựng, làm theo hướng Quizlet: nền sáng phẳng, thẻ trắng, một màu xanh chủ đạo, nút bo tròn có "cạnh dày" bên dưới khi bấm được, màu đúng/sai rõ ràng.
+    Chỉ áp dụng trong .vx nên Speaking/Writing và các trang khác của web không bị ảnh hưởng. Đặt SAU css riêng của từng trang. %>
+<style>
+    .vx{
+        --vx-primary:#4255ff;--vx-primary-edge:#2c3dd6;--vx-primary-deep:#2434b8;--vx-tint:#edefff;--vx-tint-line:#c9cffd;
+        --vx-ink:#282e3e;--vx-strong:#1a2038;--vx-muted:#586380;--vx-soft:#8a93ad;
+        --vx-line:#dfe3ee;--vx-line-strong:#c4cadc;--vx-bg:#f6f7fb;--vx-card:#fff;
+        --vx-ok:#1fa971;--vx-ok-edge:#168457;--vx-ok-tint:#e3f6ec;--vx-ok-deep:#0f6f48;
+        --vx-bad:#e5484d;--vx-bad-edge:#b93438;--vx-bad-tint:#fdecec;--vx-bad-deep:#a82226;
+        --vx-warn:#ffcd1f;--vx-warn-tint:#fff6d1;--vx-warn-deep:#7a5b00;
+        --vx-shadow:0 2px 8px rgba(40,46,62,.06);
+        background:var(--vx-bg);color:var(--vx-ink);
+    }
+    body:has(.vx){background:#f6f7fb}
+
+    /* Đầu trang */
+    .vx .sw-hero{background:#fff;border-bottom:2px solid var(--vx-line)}
+    .vx .sw-hero h1,.vx .vs-head h1{color:var(--vx-strong)}
+    .vx .sw-eyebrow,.vx .vs-back{color:var(--vx-primary)}
+    .vx .sw-hero p.sw-lead{color:var(--vx-muted)}
+    .vx .sw-section-head h2,.vx .vq-card h2,.vx .vq-card h3,.vx .vs-list h2,.vx .vs-summary h2{color:var(--vx-strong)}
+    .vx .sw-section-head p,.vx .vq-card p,.vx .vs-label,.vx .vs-qsub,.vx .vs-summary p,.vx .vq-muted{color:var(--vx-muted)}
+
+    /* Nút: bo tròn, màu đặc, có cạnh dày bên dưới; bấm thì lún xuống */
+    .vx .sw-btn{min-height:50px;padding:0 26px;border:2px solid transparent;border-radius:999px;font-weight:800;font-size:1rem;letter-spacing:.01em;
+        transition:transform .08s ease,box-shadow .08s ease,background-color .15s ease,border-color .15s ease;
+        -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .vx .sw-btn:hover{transform:translateY(-1px)}
+    .vx .sw-btn:active{transform:translateY(3px)}
+    .vx .sw-btn:disabled{opacity:.55;cursor:default;transform:none}
+    .vx .sw-btn:focus-visible,.vx .vs-chip:focus-visible,.vx .vs-mode:focus-visible,.vx .vs-option:focus-visible,.vx .vs-tile:focus-visible,.vx .vs-icon:focus-visible{outline:3px solid var(--vx-tint-line);outline-offset:2px}
+    .vx .sw-btn-primary{background:var(--vx-primary);border-color:var(--vx-primary);color:#fff;box-shadow:0 4px 0 var(--vx-primary-edge)}
+    .vx .sw-btn-primary:hover{background:#5565ff;border-color:#5565ff;box-shadow:0 5px 0 var(--vx-primary-edge);color:#fff}
+    .vx .sw-btn-primary:active{box-shadow:0 1px 0 var(--vx-primary-edge)}
+    .vx .sw-btn-secondary{background:#fff;border-color:var(--vx-line-strong);color:var(--vx-primary);box-shadow:0 4px 0 var(--vx-line-strong)}
+    .vx .sw-btn-secondary:hover{border-color:var(--vx-primary);box-shadow:0 5px 0 var(--vx-tint-line);background:var(--vx-tint)}
+    .vx .sw-btn-secondary:active{box-shadow:0 1px 0 var(--vx-line-strong)}
+    .vx .sw-btn-danger{background:#fff;border-color:#f3b9bb;color:var(--vx-bad-deep);box-shadow:0 4px 0 #f3b9bb}
+    .vx .sw-btn-danger:active{box-shadow:0 1px 0 #f3b9bb}
+    .vx .sw-btn:not(.sw-btn-primary):not(.sw-btn-secondary):not(.sw-btn-danger){background:#fff;border-color:var(--vx-line-strong);color:var(--vx-primary);box-shadow:0 4px 0 var(--vx-line-strong)}
+    .vx .vq-card.is-main .sw-btn,.vx .vh-stat.is-due .sw-btn{background:#fff;border-color:#fff;color:var(--vx-primary);box-shadow:0 4px 0 rgba(0,0,0,.22)}
+    .vx .vq-card.is-main .sw-btn:active,.vx .vh-stat.is-due .sw-btn:active{box-shadow:0 1px 0 rgba(0,0,0,.22)}
+    .vx .vq-row .sw-btn,.vx .vh-word .sw-btn,.vx .vr-side .sw-btn{min-height:42px;padding:0 18px;font-size:.92rem;box-shadow:0 3px 0 var(--vx-line-strong)}
+    .vx .vq-row .sw-btn-primary{box-shadow:0 3px 0 var(--vx-primary-edge)}
+
+    /* Nút nhỏ (chip), nút tròn (loa, sao), thanh chế độ học */
+    .vx .vs-chip,.vx .vq-nav a,.vx .vr-filter button,.vx .sw-tab{min-height:44px;padding:0 16px;border:2px solid var(--vx-line);border-radius:999px;background:#fff;color:var(--vx-muted);font-weight:800;box-shadow:0 3px 0 var(--vx-line);text-decoration:none;transition:transform .08s ease,box-shadow .08s ease,border-color .15s ease,background-color .15s ease}
+    .vx .vs-chip:hover,.vx .vq-nav a:hover,.vx .vr-filter button:hover{border-color:var(--vx-primary);color:var(--vx-primary);background:#fff}
+    .vx .vs-chip:active,.vx .vq-nav a:active,.vx .vr-filter button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--vx-line)}
+    .vx .vs-chip.is-on,.vx .vq-nav a.is-here,.vx .vr-filter button.is-on{background:var(--vx-primary);border-color:var(--vx-primary);color:#fff;box-shadow:0 3px 0 var(--vx-primary-edge)}
+    .vx .vq-nav a{min-height:42px}
+    .vx .vs-icon,.vx .vt-speak,.vx .vh-icon{display:inline-grid;place-items:center;width:46px;height:46px;border:2px solid var(--vx-line);border-radius:999px;background:#fff;color:var(--vx-primary);box-shadow:0 3px 0 var(--vx-line);transition:transform .08s ease,box-shadow .08s ease,border-color .15s ease}
+    .vx .vs-icon:hover,.vx .vt-speak:hover,.vx .vh-icon:hover{border-color:var(--vx-primary);background:var(--vx-tint)}
+    .vx .vs-icon:active,.vx .vt-speak:active,.vx .vh-icon:active{transform:translateY(2px);box-shadow:0 1px 0 var(--vx-line)}
+    .vx .vs-icon:disabled{opacity:.4;box-shadow:0 3px 0 var(--vx-line);transform:none}
+    .vx .vs-icon.is-on{background:var(--vx-warn-tint);border-color:var(--vx-warn);color:#b78103;box-shadow:0 3px 0 #ecc13a}
+    .vx .vs-nav .count{color:var(--vx-muted);font-weight:800}
+
+    .vx .vs-mode{min-height:54px;border:2px solid var(--vx-line);border-radius:18px;background:#fff;color:var(--vx-muted);font-weight:800;box-shadow:0 3px 0 var(--vx-line);transition:transform .08s ease,box-shadow .08s ease,border-color .15s ease}
+    .vx .vs-mode:hover{border-color:var(--vx-primary);color:var(--vx-primary)}
+    .vx .vs-mode:active{transform:translateY(2px);box-shadow:0 1px 0 var(--vx-line)}
+    .vx .vs-mode.is-active{background:var(--vx-primary);border-color:var(--vx-primary);color:#fff;box-shadow:0 3px 0 var(--vx-primary-edge)}
+
+    /* Thẻ và khung nội dung: trắng, viền mảnh, bóng nhẹ */
+    .vx .vs-panel,.vx .vq-card,.vx .vq-stat,.vx .vh-stat,.vx .vh-tile,.vx .vh-group,.vx .vt-card,.vx .vr-score,.vx .vr-item,.vx .vh-eval,.vx .vh-day,.vx .vm-state,.vx .sw-card,.vx .sw-fact{background:var(--vx-card);border:1px solid var(--vx-line);border-radius:20px;box-shadow:var(--vx-shadow)}
+    .vx .vs-panel{border-radius:24px}
+    .vx .vq-stat strong,.vx .vh-stat strong{color:var(--vx-strong)}
+    .vx .vq-stat span,.vx .vh-stat span{color:var(--vx-muted)}
+    /* Ô bấm được ở trang chủ từ vựng: cạnh dày, rê chuột hoặc chạm thì viền xanh */
+    .vx a.vh-tile,.vx .vh-tile{box-shadow:0 4px 0 var(--vx-line);transition:transform .08s ease,box-shadow .08s ease,border-color .15s ease}
+    .vx a.vh-tile:hover{border-color:var(--vx-primary);transform:translateY(-1px)}
+    .vx a.vh-tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--vx-line)}
+    .vx .vh-tile.is-new{background:var(--vx-ok-tint);border-color:#9fd8bb;box-shadow:0 4px 0 #9fd8bb}
+    .vx .vh-tile.is-new b{color:var(--vx-ok-deep)}
+    .vx .vh-group summary{background:#fff}
+    .vx .vh-open{color:var(--vx-primary)}
+    .vx .vq-row,.vx .vq-path li,.vx .vh-word,.vx .vs-row{background:#fff;border:1px solid var(--vx-line);border-radius:16px}
+    .vx .vq-card.is-main,.vx .vh-stat.is-due{background:var(--vx-primary);border:0;color:#fff;box-shadow:0 6px 0 var(--vx-primary-edge)}
+    .vx .vq-card.is-main h2,.vx .vq-card.is-main h3,.vx .vh-stat.is-due strong{color:#fff}
+    .vx .vq-card.is-main p,.vx .vh-stat.is-due span,.vx .vh-stat.is-due small{color:#dfe3ff}
+    .vx .vq-card.is-done{background:var(--vx-ok-tint);border:1px solid #b7e3cc}
+    .vx .vq-path li.is-now{background:var(--vx-tint);border-color:var(--vx-primary)}
+    .vx .vq-path li.is-done .dot{background:var(--vx-ok)}
+    .vx .vq-path li.is-now .dot{background:var(--vx-primary)}
+    .vx .sw-pill{border-radius:999px;background:var(--vx-tint);color:var(--vx-primary-deep)}
+    .vx .sw-pill.is-green,.vx .vq-tag.is-green{background:var(--vx-ok-tint);color:var(--vx-ok-deep)}
+    .vx .sw-pill.is-amber,.vx .vq-tag.is-amber{background:var(--vx-warn-tint);color:var(--vx-warn-deep)}
+    .vx .vq-tag{background:var(--vx-tint);color:var(--vx-primary-deep)}
+    .vx .vq-tag.is-red{background:var(--vx-bad-tint);color:var(--vx-bad-deep)}
+    .vx .vq-ok{color:var(--vx-ok-deep)}
+    .vx .vq-bad{color:var(--vx-bad-deep)}
+
+    /* Thẻ ghi nhớ */
+    .vx .vs-face{background:#fff;border:1px solid var(--vx-line);border-radius:24px;box-shadow:0 8px 26px rgba(66,85,255,.12),0 2px 0 var(--vx-line)}
+    .vx .vs-face.is-back{background:#f8f9ff}
+    .vx .vs-face .big,.vx .vs-question{color:var(--vx-strong)}
+    .vx .vs-face .mid{color:var(--vx-ink)}
+    .vx .vs-face .sub,.vx .vs-ex .vi{color:var(--vx-muted)}
+    .vx .vs-face .hint{color:var(--vx-soft)}
+    .vx .vs-ex{border-top:2px dashed var(--vx-line)}
+    .vx .vs-ex .en{color:var(--vx-ink)}
+    .vx .vs-drag:focus-visible .vs-face{box-shadow:0 0 0 4px var(--vx-tint-line),0 8px 26px rgba(66,85,255,.12)}
+
+    /* Thanh tiến độ */
+    .vx .vs-progress .track,.vx .vq-bar,.vx .vh-bar{height:10px;border-radius:999px;background:#e6e9f5}
+    .vx .vs-progress .track i,.vx .vq-bar i,.vx .vh-bar i{background:var(--vx-primary);border-radius:999px}
+    .vx .vq-bar.is-green i{background:var(--vx-ok)}
+    .vx .vs-progress{color:var(--vx-muted)}
+
+    /* Đáp án: bấm được nên cũng có cạnh dày; đúng xanh lá, sai đỏ */
+    .vx .vs-option,.vx .vs-tile,.vx .vq-opt,.vx .sw-choice{border:2px solid var(--vx-line-strong);border-radius:18px;background:#fff;color:var(--vx-ink);font-weight:700;box-shadow:0 4px 0 var(--vx-line);transition:transform .08s ease,box-shadow .08s ease,border-color .15s ease,background-color .15s ease,opacity .25s ease}
+    .vx .vs-option:hover:not(:disabled),.vx .vs-tile:hover,.vx .vq-opt:hover{border-color:var(--vx-primary);background:#fbfbff}
+    .vx .vs-option:active:not(:disabled),.vx .vs-tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--vx-line)}
+    .vx .vs-option b{border-radius:10px;border:2px solid var(--vx-line);background:#fff;color:var(--vx-muted)}
+    .vx .vq-opt b,.vx .vh-tile b{color:var(--vx-strong)}
+    .vx .vq-opt input{accent-color:var(--vx-primary)}
+    .vx .vq-opt.is-off{box-shadow:none;background:#f1f3f9}
+    .vx .vs-option.is-picked,.vx .vs-tile.is-picked,.vx .vq-opt:has(input:checked),.vx .sw-choice:has(input:checked){border-color:var(--vx-primary);background:var(--vx-tint);box-shadow:0 4px 0 var(--vx-tint-line)}
+    .vx .vs-option.is-right{border-color:var(--vx-ok);background:var(--vx-ok-tint);box-shadow:0 4px 0 var(--vx-ok-edge);color:var(--vx-ok-deep)}
+    .vx .vs-option.is-right b{background:var(--vx-ok);border-color:var(--vx-ok);color:#fff}
+    .vx .vs-option.is-wrong,.vx .vs-tile.is-wrong{border-color:var(--vx-bad);background:var(--vx-bad-tint);box-shadow:0 4px 0 var(--vx-bad-edge);color:var(--vx-bad-deep)}
+    .vx .vs-option.is-wrong b{background:var(--vx-bad);border-color:var(--vx-bad);color:#fff}
+    .vx .vs-option:disabled:not(.is-right):not(.is-wrong){opacity:.6;box-shadow:0 4px 0 var(--vx-line)}
+    .vx .vq-size span{min-height:46px;padding:0 20px;border:2px solid var(--vx-line-strong);border-radius:999px;background:#fff;color:var(--vx-muted);font-weight:800;box-shadow:0 3px 0 var(--vx-line)}
+    .vx .vq-size input:checked + span{background:var(--vx-primary);border-color:var(--vx-primary);color:#fff;box-shadow:0 3px 0 var(--vx-primary-edge)}
+    .vx .vq-size input:focus-visible + span{outline:3px solid var(--vx-tint-line);outline-offset:2px}
+
+    /* Phản hồi đúng / sai */
+    .vx .vs-feedback{border:2px solid transparent;border-radius:18px;font-weight:600}
+    .vx .vs-feedback.is-right{background:var(--vx-ok-tint);border-color:var(--vx-ok);color:var(--vx-ok-deep)}
+    .vx .vs-feedback.is-wrong{background:var(--vx-bad-tint);border-color:var(--vx-bad);color:var(--vx-bad-deep)}
+    .vx .vs-review div{border-radius:14px;background:#fff;border:1px solid var(--vx-line);border-left:5px solid var(--vx-ok)}
+    .vx .vs-review div.is-wrong{border-left-color:var(--vx-bad);background:#fff}
+    .vx .vs-score,.vx .vq-big{color:var(--vx-primary)}
+    .vx .vs-timer{color:var(--vx-primary)}
+    .vx .vs-toast{background:var(--vx-bad-deep);border-radius:999px}
+    .vx .vs-dup,.vx .sw-note{background:var(--vx-tint);border:1px solid var(--vx-tint-line);border-radius:16px;color:var(--vx-ink)}
+    .vx .vs-noaudio{background:var(--vx-warn-tint);color:var(--vx-warn-deep);border-radius:16px}
+    .vx .vs-dot.is-learning{background:var(--vx-warn)}
+    .vx .vs-dot.is-mastered{background:var(--vx-ok)}
+
+    /* Ô nhập */
+    .vx .sw-input,.vx .sw-select,.vx .sw-textarea,.vx .vt-box,.vx .vm-field input[type=time],.vx .vm-field select{min-height:52px;border:2px solid var(--vx-line-strong);border-radius:16px;background:#fff;color:var(--vx-ink)}
+    .vx .sw-input:focus,.vx .sw-select:focus,.vx .sw-textarea:focus,.vx .vt-box:focus,.vx .vm-field input:focus,.vx .vm-field select:focus{border-color:var(--vx-primary);box-shadow:0 0 0 4px rgba(66,85,255,.16);outline:none}
+
+    /* Làm bài kiểm tra: số thứ tự, kết quả */
+    .vx .vt-dot{border:2px solid var(--vx-line-strong);background:#fff;color:var(--vx-muted);font-weight:800}
+    .vx .vt-dot.is-done{background:var(--vx-tint);border-color:var(--vx-tint-line);color:var(--vx-primary-deep)}
+    .vx .vt-dot.is-now{background:var(--vx-primary);border-color:var(--vx-primary);color:#fff}
+    .vx .vt-dir{background:var(--vx-tint);color:var(--vx-primary-deep)}
+    .vx .vt-dir.is-vi{background:var(--vx-warn-tint);color:var(--vx-warn-deep)}
+    .vx .vr-item.is-wrong{border-color:#f3b9bb;background:#fff}
+    .vx .vr-item .n{background:var(--vx-ok);color:#fff}
+    .vx .vr-item.is-wrong .n{background:var(--vx-bad)}
+    .vx .vr-counts .ok{color:var(--vx-ok-deep)}
+    .vx .vr-counts .bad{color:var(--vx-bad-deep)}
+
+    /* Công tắc nhắc học */
+    .vx .vm-switch input:checked + span{background:var(--vx-primary)}
+
+    .vx .vt-top a{color:var(--vx-primary)}
+    .vx .vt-top b{color:var(--vx-strong)}
+    @media (max-width:600px){
+        .vx .vh-stat strong{font-size:1.5rem;line-height:1.25}
+        .vx .vs-head .sw-pill{min-height:0;padding:0;background:none;color:var(--vx-muted)}
+        .vx .sw-btn{min-height:52px}
+        .vx .vs-mode{border-radius:14px}
+        .vx .vs-panel{border-radius:22px}
+    }
+    @media (prefers-reduced-motion:reduce){
+        .vx .sw-btn,.vx .vs-chip,.vx .vs-mode,.vx .vs-option,.vx .vs-tile,.vx .vs-icon{transition:none}
+    }
+</style>

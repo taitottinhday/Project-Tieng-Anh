@@ -59,7 +59,8 @@
    const path = pts.map((p, i) => (i ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(p.pct).toFixed(1)).join(' ');
    const tickIdx = pts.length <= 3 ? pts.map((p, i) => i) : [0, Math.floor((pts.length - 1) / 2), pts.length - 1]; %>
 
-<div class="sw-page">
+<%- include('partials/vx-style') %>
+<div class="sw-page vx">
     <section class="sw-hero">
         <div class="sw-wrap">
             <p class="sw-eyebrow">Góc học tập · Từ vựng</p>

@@ -44,7 +44,8 @@
    const dayText = session.day.slice(8, 10) + '/' + session.day.slice(5, 7) + '/' + session.day.slice(0, 4);
    const delta = previous && previous.pct !== null ? pct - previous.pct : null; %>
 
-<div class="sw-page">
+<%- include('partials/vx-style') %>
+<div class="sw-page vx">
     <div class="sw-wrap is-narrow" style="padding-top:26px">
         <nav class="vq-nav" aria-label="Từ vựng">
             <a href="<%= root %>/today">Hôm nay</a>
