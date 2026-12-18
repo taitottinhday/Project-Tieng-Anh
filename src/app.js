@@ -66,8 +66,11 @@ const sessionConfig = {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
-    maxAge: 1000 * 60 * 60 * 24
-  } // 1 day
+    // Học viên mở web từ Màn hình chính iPhone là một "trình duyệt" riêng, đăng nhập một lần rồi dùng hằng ngày:
+    // giữ phiên 30 ngày và gia hạn mỗi lần vào, để thông báo nhắc học mở ra là học được ngay.
+    maxAge: 1000 * 60 * 60 * 24 * (Number(process.env.SESSION_MAX_AGE_DAYS) > 0 ? Number(process.env.SESSION_MAX_AGE_DAYS) : 30)
+  },
+  rolling: true
 };
 
 if (sessionStore) {

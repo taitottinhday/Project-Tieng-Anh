@@ -1,0 +1,244 @@
+<%- include('partials/vq-style') %>
+<style>
+    .vm-state{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+    .vm-state .icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#f1f5f9;font-size:1.7rem}
+    .vm-state.is-on .icon{background:#dcfce7}
+    .vm-state.is-warn .icon{background:#fef3c7}
+    .vm-state.is-off .icon{background:#fee2e2}
+    .vm-state h2{margin:0 0 2px}
+    .vm-steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:step;display:grid;gap:12px;line-height:1.65;color:#31506f}
+    .vm-steps li{position:relative;padding-left:40px;counter-increment:step}
+    .vm-steps li::before{content:counter(step);position:absolute;left:0;top:1px;display:grid;place-items:center;width:28px;height:28px;border-radius:999px;background:#2563eb;color:#fff;font-weight:800;font-size:.9rem}
+    .vm-steps b{color:#173f73}
+    .vm-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid #e8eef7}
+    .vm-field:first-of-type{border-top:0}
+    .vm-field b{display:block;color:#173f73}
+    .vm-field small{display:block;color:#58708f;line-height:1.5;margin-top:2px}
+    .vm-field input[type=time],.vm-field select{min-height:44px;padding:0 12px;border:1px solid rgba(37,99,235,.2);border-radius:12px;background:#fff;color:#102a43;font:inherit;font-weight:700}
+    .vm-switch{position:relative;width:52px;height:30px;flex:0 0 auto}
+    .vm-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+    .vm-switch span{position:absolute;inset:0;border-radius:999px;background:#cbd5e1;transition:.2s}
+    .vm-switch span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.25);transition:.2s}
+    .vm-switch input:checked + span{background:#2563eb}
+    .vm-switch input:checked + span::after{transform:translateX(22px)}
+    .vm-switch input:focus-visible + span{outline:3px solid rgba(37,99,235,.35)}
+    .vm-msg{min-height:1.4em;margin-top:12px;font-weight:700}
+    .vm-msg.ok{color:#15803d}
+    .vm-msg.bad{color:#b91c1c}
+    .vm-sample{margin-top:12px;padding:14px 16px;border-radius:18px;background:#1e293b;color:#fff;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;max-width:420px}
+    .vm-sample img{width:40px;height:40px;border-radius:10px}
+    .vm-sample b{display:block;font-size:.95rem}
+    .vm-sample span{display:block;margin-top:2px;color:#cbd5e1;font-size:.9rem;line-height:1.45}
+    [hidden]{display:none!important}
+</style>
+<% const root = (baseUrl || '') + '/vocab'; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
+            <h1>Nhắc học hằng ngày</h1>
+            <p class="sw-lead">Mỗi ngày điện thoại sẽ báo hôm nay bạn cần học bao nhiêu từ mới và bao nhiêu từ cần kiểm tra bài cũ. Chạm vào thông báo là mở thẳng trang học.</p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow" style="padding-top:22px">
+        <nav class="vq-nav" aria-label="Từ vựng">
+            <a href="<%= root %>/today">Hôm nay</a>
+            <a href="<%= root %>/quiz">Kiểm tra bài cũ</a>
+            <a href="<%= root %>/history">Lịch sử học</a>
+            <a class="is-here" href="<%= root %>/reminders">Nhắc học</a>
+            <a href="<%= root %>">Tất cả bài</a>
+        </nav>
+
+        <article class="vq-card vm-state" id="vmState" data-key="<%= key %>" data-root="<%= root %>" aria-live="polite">
+            <div class="icon" id="vmIcon" aria-hidden="true">🔔</div>
+            <div>
+                <h2 id="vmTitle">Đang kiểm tra thiết bị…</h2>
+                <p id="vmText"></p>
+                <div class="sw-actions" id="vmActions" hidden>
+                    <button class="sw-btn sw-btn-primary" type="button" id="vmEnable" hidden>Bật thông báo trên máy này</button>
+                    <button class="sw-btn sw-btn-secondary" type="button" id="vmTest" hidden>Gửi thử một thông báo</button>
+                    <button class="sw-btn sw-btn-secondary" type="button" id="vmDisable" hidden>Tắt trên máy này</button>
+                </div>
+                <div class="vm-msg" id="vmMsg" role="status"></div>
+            </div>
+        </article>
+
+        <article class="vq-card" id="vmIosGuide" style="margin-top:16px" hidden>
+            <h2>Cài web vào Màn hình chính của iPhone</h2>
+            <p>iPhone chỉ cho web gửi thông báo khi bạn đã thêm nó vào Màn hình chính (cần iOS 16.4 trở lên). Làm một lần như sau:</p>
+            <ol class="vm-steps">
+                <li>Mở trang web này bằng <b>Safari</b> (đừng mở trong Zalo hay Messenger).</li>
+                <li>Bấm nút <b>Chia sẻ</b> (hình vuông có mũi tên hướng lên) ở thanh dưới, chọn <b>Thêm vào Màn hình chính</b>, rồi bấm <b>Thêm</b>.</li>
+                <li>Mở ứng dụng <b>Thầy Tài Toeic</b> từ Màn hình chính, đăng nhập, vào lại trang <b>Nhắc học</b> này.</li>
+                <li>Bấm <b>Bật thông báo trên máy này</b> và chọn <b>Cho phép</b>.</li>
+            </ol>
+        </article>
+
+        <form class="vq-card" id="vmForm" style="margin-top:16px" novalidate>
+            <h2>Cài đặt nhắc học</h2>
+            <p>Áp dụng cho mọi thiết bị đã bật thông báo của tài khoản này.</p>
+            <div class="vm-field">
+                <div><b>Nhắc học mỗi ngày</b><small>Tắt đi nếu bạn không muốn nhận thông báo, các thiết bị vẫn được giữ lại.</small></div>
+                <label class="vm-switch"><input type="checkbox" id="fEnabled" <%= reminder.exists ? (reminder.enabled ? 'checked' : '') : 'checked' %> aria-label="Bật nhắc học mỗi ngày"><span></span></label>
+            </div>
+            <div class="vm-field">
+                <div><b>Giờ nhắc</b><small>Giờ Việt Nam. Thông báo gồm số từ mới cần học và số từ cần kiểm tra bài cũ.</small></div>
+                <input type="time" id="fTime" value="<%= reminder.time %>" required aria-label="Giờ nhắc">
+            </div>
+            <div class="vm-field">
+                <div><b>Số từ mới mỗi ngày</b><small>Hệ thống lấy lần lượt theo lộ trình: học hết nhóm này rồi mới sang nhóm kế.</small></div>
+                <select id="fPerDay" aria-label="Số từ mới mỗi ngày">
+                    <% perDayChoices.forEach((n) => { %><option value="<%= n %>" <%= n === reminder.newPerDay ? 'selected' : '' %>><%= n %> từ</option><% }) %>
+                </select>
+            </div>
+            <div class="vm-field">
+                <div><b>Nhắc lại buổi tối</b><small>Chỉ nhắc thêm một lần lúc 21:00 nếu hôm nay bạn chưa học gì, để giữ chuỗi ngày học.</small></div>
+                <label class="vm-switch"><input type="checkbox" id="fFollow" <%= reminder.followup ? 'checked' : '' %> aria-label="Nhắc lại buổi tối nếu chưa học"><span></span></label>
+            </div>
+            <div class="sw-actions" style="margin-top:8px"><button class="sw-btn sw-btn-primary" type="submit" id="fSave">Lưu cài đặt</button></div>
+            <div class="vm-msg" id="fMsg" role="status"></div>
+            <div class="vm-sample" aria-label="Thông báo mẫu">
+                <img src="<%= (baseUrl || '') %>/icons/icon-192.png" alt="">
+                <div><b>Hôm nay: từ mới và bài cũ</b><span>Học 25 từ mới (DAY 3 - Tập Sự) và kiểm tra bài cũ 18 từ.</span></div>
+            </div>
+        </form>
+
+        <% if (devices.length) { %>
+            <article class="vq-card" style="margin-top:16px">
+                <h2>Thiết bị đang nhận thông báo</h2>
+                <ul class="vq-list">
+                    <% devices.forEach((name) => { %><li class="vq-row"><span class="grow"><b><%= name %></b></span><span class="vq-tag is-green">Đang bật</span></li><% }) %>
+                </ul>
+            </article>
+        <% } %>
+    </div>
+</div>
+
+<script>
+(() => {
+    const $ = (id) => document.getElementById(id);
+    const state = $('vmState');
+    const root = state.dataset.root;
+    const KEY = state.dataset.key;
+    const ua = navigator.userAgent;
+    const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    let registration = null;
+    let subscription = null;
+
+    const post = async (path, body) => {
+        const res = await fetch(root + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && !data.message) data.message = 'Có lỗi, thử lại sau nhé.';
+        return { ok: res.ok && data.ok !== false, data };
+    };
+    const say = (text, kind) => { const m = $('vmMsg'); m.textContent = text || ''; m.className = 'vm-msg' + (kind ? ' ' + kind : ''); };
+
+    function paint(kind, icon, title, text, buttons) {
+        state.className = 'vq-card vm-state is-' + kind;
+        $('vmIcon').textContent = icon;
+        $('vmTitle').textContent = title;
+        $('vmText').textContent = text;
+        for (const id of ['vmEnable', 'vmTest', 'vmDisable']) $(id).hidden = !(buttons || []).includes(id);
+        $('vmActions').hidden = !(buttons && buttons.length);
+    }
+
+    const keyBytes = (text) => {
+        const pad = '='.repeat((4 - (text.length % 4)) % 4);
+        const raw = atob((text + pad).replace(/-/g, '+').replace(/_/g, '/'));
+        return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    };
+
+    async function refresh() {
+        if (isIOS && !standalone) {
+            $('vmIosGuide').hidden = false;
+            return paint('warn', '📲', 'Cần thêm web vào Màn hình chính', 'Trên iPhone, thông báo chỉ hoạt động khi bạn mở web từ biểu tượng trên Màn hình chính. Làm theo các bước bên dưới.');
+        }
+        if (!canPush) {
+            return paint('off', '🚫', 'Máy này chưa hỗ trợ thông báo', isIOS ? 'iPhone cần iOS 16.4 trở lên và phải mở web từ Màn hình chính.' : 'Hãy thử bằng Chrome, Edge, Firefox hoặc Safari bản mới.');
+        }
+        if (Notification.permission === 'denied') {
+            return paint('off', '🔕', 'Thông báo đang bị chặn', isIOS
+                ? 'Vào Cài đặt của iPhone → Thông báo → Thầy Tài Toeic, bật Cho phép thông báo, rồi quay lại đây.'
+                : 'Bấm vào biểu tượng ổ khóa cạnh địa chỉ web, đổi mục Thông báo sang Cho phép, rồi tải lại trang.');
+        }
+        try {
+            registration = registration || await navigator.serviceWorker.ready;
+            subscription = await registration.pushManager.getSubscription();
+        } catch (error) {
+            return paint('off', '⚠️', 'Chưa khởi động được thông báo', 'Tải lại trang rồi thử lại. Nếu vẫn lỗi, hãy mở bằng trình duyệt khác.');
+        }
+        if (subscription && Notification.permission === 'granted') {
+            // Máy chủ có thể đã quên thiết bị này (đăng ký lại cho chắc).
+            const check = await post('/push/check', { endpoint: subscription.endpoint });
+            if (check.ok && !check.data.subscribed) await post('/push/subscribe', { subscription: subscription.toJSON() });
+            return paint('on', '✅', 'Đã bật thông báo trên máy này', 'Đến giờ nhắc, máy sẽ báo hôm nay cần học bao nhiêu từ mới và kiểm tra bao nhiêu từ cũ.', ['vmTest', 'vmDisable']);
+        }
+        return paint('', '🔔', 'Chưa bật thông báo trên máy này', 'Bấm nút bên dưới và chọn Cho phép khi máy hỏi.', ['vmEnable']);
+    }
+
+    $('vmEnable').addEventListener('click', async () => {
+        say('');
+        $('vmEnable').disabled = true;
+        try {
+            // Hỏi quyền ngay trong lúc bấm nút: iPhone chỉ cho hỏi khi có thao tác của người dùng.
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') { say('Bạn chưa cho phép thông báo nên chưa bật được.', 'bad'); return; }
+            registration = registration || await navigator.serviceWorker.ready;
+            let sub = await registration.pushManager.getSubscription();
+            if (sub && sub.options && sub.options.applicationServerKey) {
+                const same = new Uint8Array(sub.options.applicationServerKey).join() === keyBytes(KEY).join();
+                if (!same) { await sub.unsubscribe(); sub = null; }
+            }
+            sub = sub || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(KEY) });
+            const saved = await post('/push/subscribe', { subscription: sub.toJSON() });
+            if (!saved.ok) { say(saved.data.message || 'Chưa lưu được thiết bị này.', 'bad'); return; }
+            say('Đã bật! Bấm "Gửi thử" để xem thông báo ngay.', 'ok');
+        } catch (error) {
+            say('Chưa bật được: ' + (error && error.message ? error.message : 'lỗi không rõ') + '. Hãy thử lại.', 'bad');
+        } finally {
+            $('vmEnable').disabled = false;
+            await refresh();
+        }
+    });
+
+    $('vmTest').addEventListener('click', async () => {
+        $('vmTest').disabled = true;
+        say('Đang gửi…');
+        const result = await post('/push/test');
+        say(result.data.message || (result.ok ? 'Đã gửi.' : 'Chưa gửi được.'), result.ok ? 'ok' : 'bad');
+        setTimeout(() => { $('vmTest').disabled = false; }, 3000);
+    });
+
+    $('vmDisable').addEventListener('click', async () => {
+        say('');
+        try {
+            if (subscription) {
+                await post('/push/unsubscribe', { endpoint: subscription.endpoint });
+                await subscription.unsubscribe();
+            }
+            say('Đã tắt thông báo trên máy này.', 'ok');
+        } catch (error) {
+            say('Chưa tắt được, thử lại nhé.', 'bad');
+        }
+        await refresh();
+    });
+
+    $('vmForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const msg = $('fMsg');
+        msg.className = 'vm-msg';
+        if (!$('fTime').value) { msg.textContent = 'Hãy chọn giờ nhắc.'; msg.classList.add('bad'); return; }
+        $('fSave').disabled = true;
+        const result = await post('/reminders', { enabled: $('fEnabled').checked, time: $('fTime').value, followup: $('fFollow').checked, newPerDay: Number($('fPerDay').value) });
+        $('fSave').disabled = false;
+        msg.textContent = result.ok ? 'Đã lưu. Nhắc lúc ' + result.data.reminder.time + ' mỗi ngày.' : (result.data.message || 'Chưa lưu được.');
+        msg.classList.add(result.ok ? 'ok' : 'bad');
+    });
+
+    refresh();
+})();
+</script>

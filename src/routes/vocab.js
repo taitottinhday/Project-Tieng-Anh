@@ -17,6 +17,8 @@ router.use(wrap(async (req, res, next) => {
   next();
 }));
 router.use(isLoggedIn);
+// Trang Hôm nay, kiểm tra bài cũ, lịch sử học và nhắc học bằng thông báo.
+router.use(require("./vocabReview"));
 
 async function requireStaff(req, res, next) {
   try {
@@ -29,7 +31,7 @@ async function requireStaff(req, res, next) {
   }
 }
 
-// Từ mới nên lấy ở nhóm nào: nhóm đang học dở (đã học nhiều từ nhất mà còn từ chưa học), không có thì nhóm đầu tiên còn từ chưa học.
+// Từ mới lấy ở nhóm nào: đi hết nhóm trước rồi mới sang nhóm sau, theo thứ tự nhóm giáo viên sắp (ví dụ Tập Sự của cô Phạm Linh trước, rồi mới tới TOEIC A).
 function planFor(decks) {
   const groups = new Map();
   for (const deck of decks) {
@@ -39,7 +41,7 @@ function planFor(decks) {
     groups.set(deck.group, group);
   }
   const open = [...groups.values()].filter((group) => group.studied < group.total);
-  const pick = open.filter((group) => group.studied > 0).sort((a, b) => b.studied - a.studied)[0] || open[0] || null;
+  const pick = open[0] || null;
   const left = (group) => group.total - group.studied;
   return {
     group: pick ? pick.name : null,

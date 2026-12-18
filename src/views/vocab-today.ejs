@@ -1,0 +1,126 @@
+<%- include('partials/vq-style') %>
+<% const root = (baseUrl || '') + '/vocab';
+   const m = snap.mission;
+   const pathGroups = snap.path.groups;
+   const currentName = snap.path.current ? snap.path.current.name : null;
+   const reachedCurrent = (group) => pathGroups.indexOf(group) >= pathGroups.indexOf(snap.path.current);
+   const when = (day) => day === snap.day ? 'hôm nay' : 'ngày ' + day.slice(8, 10) + '/' + day.slice(5, 7);
+   const pctOf = (done, total) => total ? Math.round(done * 100 / total) : 0; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
+            <h1>Hôm nay học gì?</h1>
+            <p class="sw-lead">Mỗi ngày học từ mới theo lộ trình, ngày hôm sau kiểm tra lại bằng cách gõ. Kết quả được lưu để bạn xem mình có tiến bộ hay không.</p>
+        </div>
+    </section>
+
+    <div class="sw-wrap" style="padding-top:22px">
+        <nav class="vq-nav" aria-label="Từ vựng">
+            <a class="is-here" href="<%= root %>/today">Hôm nay</a>
+            <a href="<%= root %>/quiz">Kiểm tra bài cũ</a>
+            <a href="<%= root %>/history">Lịch sử học</a>
+            <a href="<%= root %>/reminders">Nhắc học<%= snap.reminder.enabled ? ' · ' + snap.reminder.time : '' %></a>
+            <a href="<%= root %>">Tất cả bài</a>
+        </nav>
+
+        <section class="vq-stats" aria-label="Tóm tắt hôm nay">
+            <div class="vq-stat"><span>Chuỗi ngày học</span><strong><%= snap.streak ? '🔥 ' + snap.streak : '0' %></strong><small><%= snap.streak ? 'ngày liên tiếp' : 'Học hôm nay để bắt đầu chuỗi' %></small></div>
+            <div class="vq-stat"><span>Đã làm hôm nay</span><strong><%= snap.answersToday %></strong><small>lượt trả lời · mục tiêu <%= snap.goal %></small></div>
+            <div class="vq-stat"><span>Bài cũ cần kiểm tra</span><strong><%= snap.due %></strong><small>từ đến hạn</small></div>
+            <div class="vq-stat"><span>Từ mới hôm nay</span><strong><%= m.freshToday %>/<%= m.target %></strong><small>đã học / mục tiêu</small></div>
+        </section>
+
+        <section class="vq-grid sw-section" style="padding-top:22px">
+            <% if (snap.due > 0) { %>
+                <article class="vq-card is-main">
+                    <h2>Kiểm tra bài cũ</h2>
+                    <div class="vq-big"><%= snap.due %> từ</div>
+                    <p>đã đến hạn kiểm tra. Hệ thống hiện từ tiếng Anh để bạn gõ nghĩa, hoặc hiện nghĩa để bạn gõ từ tiếng Anh.</p>
+                    <div class="sw-actions">
+                        <form method="post" action="<%= root %>/quiz/start">
+                            <input type="hidden" name="scope" value="due">
+                            <input type="hidden" name="direction" value="mixed">
+                            <input type="hidden" name="count" value="20">
+                            <button class="sw-btn" type="submit">Bắt đầu kiểm tra (<%= Math.min(20, snap.due) %> câu)</button>
+                        </form>
+                        <a class="sw-btn" style="background:rgba(255,255,255,.18);color:#fff" href="<%= root %>/quiz">Tuỳ chọn</a>
+                    </div>
+                </article>
+            <% } else if (snap.quizzesToday > 0 && snap.lastQuiz) { %>
+                <article class="vq-card is-done">
+                    <h2>Kiểm tra bài cũ</h2>
+                    <div class="vq-big vq-ok">✓ Xong</div>
+                    <p>Hôm nay bạn đã làm xong bài kiểm tra: đúng <%= snap.lastQuiz.correct %>/<%= snap.lastQuiz.total %> (<%= snap.lastQuiz.pct %>%).</p>
+                    <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/quiz/<%= snap.lastQuiz.id %>">Xem lại kết quả</a><a class="sw-btn sw-btn-secondary" href="<%= root %>/quiz">Kiểm tra thêm</a></div>
+                </article>
+            <% } else { %>
+                <article class="vq-card">
+                    <h2>Kiểm tra bài cũ</h2>
+                    <div class="vq-big vq-muted">0 từ</div>
+                    <p>Chưa có bài cũ nào đến hạn. Học từ mới hôm nay, từ <b>ngày mai</b> hệ thống sẽ nhắc bạn kiểm tra lại chúng.</p>
+                    <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/quiz">Tự chọn bài để kiểm tra</a></div>
+                </article>
+            <% } %>
+
+            <% if (m.finishedPath) { %>
+                <article class="vq-card is-done">
+                    <h2>Từ mới</h2>
+                    <div class="vq-big vq-ok">Hết lộ trình</div>
+                    <p>Bạn đã học qua toàn bộ từ trong lộ trình. Tiếp tục kiểm tra bài cũ để nhớ lâu hơn.</p>
+                </article>
+            <% } else if (m.need > 0) { %>
+                <article class="vq-card">
+                    <h2>Từ mới hôm nay</h2>
+                    <div class="vq-big"><%= m.need %> từ</div>
+                    <p>Theo lộ trình <b><%= m.items[0].groupLabel %></b>. Đã học <%= m.freshToday %>/<%= m.target %> từ mới hôm nay.</p>
+                    <div class="vq-bar" style="margin-top:12px"><i style="width:<%= pctOf(m.freshToday, m.target) %>%"></i></div>
+                    <ul class="vq-list">
+                        <% m.items.forEach((item) => { %>
+                            <li class="vq-row">
+                                <span class="grow"><b><%= item.title %></b><br><small><%= item.whole ? item.count + ' từ chưa học' : item.count + ' trong ' + item.deckLeft + ' từ chưa học' %><%= item.group !== m.items[0].group ? ' · ' + item.groupLabel : '' %></small></span>
+                                <a class="sw-btn sw-btn-primary" href="<%= root %>/decks/<%= item.deckId %>">Học</a>
+                            </li>
+                        <% }) %>
+                    </ul>
+                </article>
+            <% } else { %>
+                <article class="vq-card is-done">
+                    <h2>Từ mới hôm nay</h2>
+                    <div class="vq-big vq-ok">✓ Đủ rồi</div>
+                    <p>Bạn đã học <%= m.freshToday %> từ mới, đạt mục tiêu <%= m.target %> từ của hôm nay. 🎉</p>
+                    <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/new<%= currentName === null ? '' : '?group=' + encodeURIComponent(currentName) %>">Học thêm 10 từ nữa</a></div>
+                </article>
+            <% } %>
+        </section>
+
+        <section class="sw-section" style="padding-top:22px">
+            <article class="vq-card">
+                <h2>Lộ trình học</h2>
+                <p>Học hết nhóm này rồi mới sang nhóm kế. Mỗi ngày bạn học tiếp từ chỗ đang dừng.</p>
+                <ol class="vq-path">
+                    <% pathGroups.forEach((group, index) => {
+                        const finished = group.left === 0;
+                        const now = group === snap.path.current; %>
+                        <li class="<%= finished ? 'is-done' : now ? 'is-now' : '' %>">
+                            <span class="dot"><%= finished ? '✓' : index + 1 %></span>
+                            <span class="name"><%= group.label %><% if (now) { %> <span class="vq-tag">Đang học</span><% } else if (!finished && snap.path.current && reachedCurrent(group)) { %> <span class="vq-tag is-amber">Tiếp theo</span><% } %></span>
+                            <span class="info"><%= group.studied %>/<%= group.total %> từ</span>
+                            <div class="vq-bar <%= finished ? 'is-green' : '' %>"><i style="width:<%= pctOf(group.studied, group.total) %>%"></i></div>
+                        </li>
+                    <% }) %>
+                </ol>
+            </article>
+        </section>
+
+        <% if (!snap.reminder.exists) { %>
+            <section class="sw-section" style="padding-top:22px">
+                <div class="sw-note">
+                    🔔 <b>Muốn được nhắc mỗi ngày?</b> Bật thông báo để điện thoại báo hôm nay cần học bao nhiêu từ mới và bao nhiêu từ cần kiểm tra.
+                    <a href="<%= root %>/reminders"><b>Bật nhắc học</b></a>
+                </div>
+            </section>
+        <% } %>
+    </div>
+</div>

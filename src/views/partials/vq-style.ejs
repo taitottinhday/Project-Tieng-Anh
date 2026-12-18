@@ -1,0 +1,50 @@
+<%- include('sw-style') %>
+<style>
+    .vq-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+    .vq-nav a{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;background:#fff;border:1px solid rgba(37,99,235,.14);color:#1d4ed8;font-weight:700;font-size:.92rem;text-decoration:none}
+    .vq-nav a:hover{background:#eff6ff}
+    .vq-nav a.is-here{background:#2563eb;border-color:#2563eb;color:#fff}
+    .vq-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+    .vq-stat{padding:16px 18px;border-radius:18px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 10px 24px rgba(15,23,42,.04)}
+    .vq-stat span{display:block;color:#58708f;font-size:.86rem;font-weight:700}
+    .vq-stat strong{display:block;margin-top:2px;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.7rem;line-height:1.2;color:#173f73}
+    .vq-stat small{display:block;margin-top:2px;color:#7b8da5;line-height:1.4}
+    .vq-card{padding:22px;border-radius:22px;background:#fff;border:1px solid rgba(37,99,235,.10);box-shadow:0 16px 34px rgba(15,23,42,.05)}
+    .vq-card h2{margin:0 0 4px;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.3rem;letter-spacing:-.02em;color:#173f73}
+    .vq-card h3{margin:0 0 6px;font-size:1.05rem;color:#173f73}
+    .vq-card p{margin:0;color:#58708f;line-height:1.65}
+    .vq-card .sw-actions{margin-top:14px}
+    .vq-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+    .vq-card.is-main{background:linear-gradient(135deg,#3b82f6 0%,#1d4ed8 100%);border:0;color:#fff}
+    .vq-card.is-main h2,.vq-card.is-main h3{color:#fff}
+    .vq-card.is-main p{color:#dbeafe}
+    .vq-card.is-main .sw-btn{background:#fff;color:#1d4ed8;box-shadow:none}
+    .vq-card.is-done{background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);border-color:rgba(22,163,74,.25)}
+    .vq-big{font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:2.6rem;font-weight:800;line-height:1.1;letter-spacing:-.03em}
+    .vq-bar{height:8px;border-radius:999px;background:#e8eef7;overflow:hidden}
+    .vq-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#60a5fa,#2563eb)}
+    .vq-bar.is-green i{background:linear-gradient(90deg,#34d399,#16a34a)}
+    .vq-list{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+    .vq-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border-radius:14px;background:#f6f9ff;border:1px solid rgba(37,99,235,.08)}
+    .vq-row b{color:#173f73}
+    .vq-row small{color:#58708f}
+    .vq-row .grow{flex:1 1 180px;min-width:0}
+    .vq-row .sw-btn{min-height:38px;padding:0 16px}
+    .vq-muted{color:#58708f}
+    .vq-ok{color:#15803d}
+    .vq-bad{color:#b91c1c}
+    .vq-path{display:grid;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+    .vq-path li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:14px;background:#f6f9ff;border:1px solid rgba(37,99,235,.08)}
+    .vq-path .dot{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;background:#e2e8f0;color:#475569;font-size:.8rem;font-weight:800}
+    .vq-path li.is-done .dot{background:#16a34a;color:#fff}
+    .vq-path li.is-now{background:#eff6ff;border-color:rgba(37,99,235,.35)}
+    .vq-path li.is-now .dot{background:#2563eb;color:#fff}
+    .vq-path .name{font-weight:700;color:#173f73;overflow-wrap:anywhere}
+    .vq-path .info{color:#58708f;font-size:.86rem;white-space:nowrap}
+    .vq-path .vq-bar{grid-column:2/-1}
+    .vq-tag{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:.78rem;font-weight:800}
+    .vq-tag.is-green{background:#dcfce7;color:#15803d}
+    .vq-tag.is-red{background:#fee2e2;color:#b91c1c}
+    .vq-tag.is-amber{background:#fef3c7;color:#b45309}
+    @media (max-width:760px){.vq-grid{grid-template-columns:1fr}.vq-big{font-size:2.2rem}.vq-card{padding:18px}}
+</style>

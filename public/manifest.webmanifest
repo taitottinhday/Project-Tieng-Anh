@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Thầy Tài Toeic - Ôn từ vựng",
+  "short_name": "Thầy Tài Toeic",
+  "description": "Học từ mới mỗi ngày, kiểm tra bài cũ và xem tiến bộ của bạn.",
+  "lang": "vi",
+  "start_url": "./vocab/today?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e8eeff",
+  "theme_color": "#2f78ed",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

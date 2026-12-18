@@ -1,0 +1,200 @@
+<%- include('partials/vq-style') %>
+<style>
+    .vh-eval{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
+    .vh-eval .icon{display:grid;place-items:center;width:64px;height:64px;border-radius:20px;font-size:1.9rem;font-weight:800}
+    .vh-eval.up .icon{background:#dcfce7;color:#15803d}
+    .vh-eval.flat .icon{background:#dbeafe;color:#1d4ed8}
+    .vh-eval.down .icon{background:#fee2e2;color:#b91c1c}
+    .vh-eval.muted .icon{background:#f1f5f9;color:#64748b}
+    .vh-eval h2{margin:0 0 4px}
+    .vh-cmp{display:grid;gap:8px;margin-top:14px}
+    .vh-cmp div{display:grid;grid-template-columns:120px 1fr 52px;gap:10px;align-items:center;font-size:.9rem;color:#58708f}
+    .vh-cmp b{color:#173f73;text-align:right}
+    .vh-cmp .vq-bar{height:10px}
+    .vh-chart{position:relative;margin-top:12px;max-width:640px}
+    .vh-chart svg{display:block;width:100%;height:auto;overflow:visible}
+    .vh-chart .grid{stroke:#e2e8f0;stroke-width:1}
+    .vh-chart .axis{fill:#6b7f99;font-size:14px;font-family:inherit}
+    .vh-chart .line{fill:none;stroke:#2563eb;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+    .vh-chart .pt{cursor:pointer;outline:none}
+    .vh-chart .pt circle.dot{fill:#2563eb;stroke:#fff;stroke-width:2}
+    .vh-chart .pt:hover circle.dot,.vh-chart .pt:focus circle.dot{r:9}
+    .vh-chart .hit{fill:transparent}
+    .vh-chart .end{fill:#173f73;font-size:15px;font-weight:800}
+    .vh-tip{position:absolute;z-index:3;pointer-events:none;padding:8px 12px;border-radius:12px;background:#102a43;color:#fff;font-size:.84rem;line-height:1.5;white-space:nowrap;transform:translate(-50%,-110%)}
+    .vh-days{display:grid;gap:10px;margin-top:14px}
+    .vh-day{border-radius:16px;background:#f6f9ff;border:1px solid rgba(37,99,235,.08)}
+    .vh-day summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:14px 16px;cursor:pointer;list-style:none}
+    .vh-day summary::-webkit-details-marker{display:none}
+    .vh-day summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2.5px solid #1d4ed8;border-bottom:2.5px solid #1d4ed8;transform:rotate(45deg);transition:transform .2s}
+    .vh-day[open] summary::after{transform:rotate(225deg)}
+    .vh-day .when{min-width:110px;font-weight:800;color:#173f73}
+    .vh-day .facts{color:#58708f;font-size:.9rem}
+    .vh-day .score{font-weight:800}
+    .vh-quiz{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 16px;padding:12px 0;border-top:1px solid #e3ebf7}
+    .vh-quiz:last-child{margin-bottom:4px}
+    .vh-quiz .grow{flex:1 1 200px;min-width:0;color:#243b53}
+    .vh-quiz small{display:block;color:#7b8da5}
+    .vh-quiz a{font-weight:800;color:#1d4ed8;text-decoration:none;white-space:nowrap}
+    .vh-hard{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+    .vh-hard li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 14px;border-radius:12px;background:#fff7f7;border:1px solid #fde2e2}
+    .vh-hard b{color:#102a43}
+    .vh-hard span:not(.vq-tag){color:#58708f;flex:1 1 140px}
+    .vh-hard .vq-tag{flex:0 0 auto}
+    @media (max-width:560px){.vh-eval{grid-template-columns:1fr}.vh-cmp div{grid-template-columns:96px 1fr 46px}}
+</style>
+<% const root = (baseUrl || '') + '/vocab';
+   const ev = report.evaluation, stats = report.stats;
+   const icon = { up: '▲', flat: '▶', down: '▼', muted: '📊' }[ev.tone] || '📊';
+   const hhmm = (at) => new Date(at).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
+   const dirName = { mixed: 'Xen kẽ', en2vi: 'Anh → Việt', vi2en: 'Việt → Anh' };
+   const toneClass = (pct) => pct >= 80 ? 'vq-ok' : pct < 50 ? 'vq-bad' : '';
+   const shortDay = (day) => day.slice(8, 10) + '/' + day.slice(5, 7);
+
+   // Biểu đồ đường: mỗi bài kiểm tra một điểm, trục dọc 0-100%.
+   const pts = report.trend;
+   const W = 520, H = 240, L = 46, R = 62, T = 20, B = 38;
+   const xAt = (i) => pts.length === 1 ? (L + (W - R)) / 2 : L + (i * (W - R - L)) / (pts.length - 1);
+   const yAt = (pct) => T + (H - T - B) * (1 - pct / 100);
+   const path = pts.map((p, i) => (i ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(p.pct).toFixed(1)).join(' ');
+   const tickIdx = pts.length <= 3 ? pts.map((p, i) => i) : [0, Math.floor((pts.length - 1) / 2), pts.length - 1]; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
+            <h1>Lịch sử học</h1>
+            <p class="sw-lead">Mỗi bài kiểm tra bài cũ được lưu lại theo từng ngày để bạn xem lại và so sánh xem mình có tiến bộ hay không.</p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow" style="padding-top:22px">
+        <nav class="vq-nav" aria-label="Từ vựng">
+            <a href="<%= root %>/today">Hôm nay</a>
+            <a href="<%= root %>/quiz">Kiểm tra bài cũ</a>
+            <a class="is-here" href="<%= root %>/history">Lịch sử học</a>
+            <a href="<%= root %>/reminders">Nhắc học</a>
+            <a href="<%= root %>">Tất cả bài</a>
+        </nav>
+
+        <article class="vq-card vh-eval <%= ev.tone %>">
+            <div class="icon" aria-hidden="true"><%= icon %></div>
+            <div>
+                <h2><%= ev.label %></h2>
+                <p><%= ev.detail %></p>
+            </div>
+        </article>
+        <% if (ev.status === 'ok') { %>
+            <div class="vq-card" style="margin-top:14px;padding-top:16px;padding-bottom:16px">
+                <div class="vh-cmp" aria-label="So sánh tỉ lệ đúng">
+                    <div><span><%= ev.basis === 'week' ? '7 ngày qua' : 'Bài mới nhất' %></span><span class="vq-bar is-green"><i style="width:<%= ev.current.pct %>%"></i></span><b><%= ev.current.pct %>%</b></div>
+                    <div><span><%= ev.basis === 'week' ? '7 ngày trước đó' : 'Bài trước đó' %></span><span class="vq-bar"><i style="width:<%= ev.previous.pct %>%"></i></span><b><%= ev.previous.pct %>%</b></div>
+                </div>
+            </div>
+        <% } %>
+
+        <section class="vq-stats" style="margin-top:16px" aria-label="Tổng quan">
+            <div class="vq-stat"><span>Bài kiểm tra</span><strong><%= stats.quizzes %></strong><small><%= stats.questions %> câu đã làm</small></div>
+            <div class="vq-stat"><span>Đúng trung bình</span><strong><%= stats.pct === null ? '–' : stats.pct + '%' %></strong><small>cao nhất <%= stats.best %>%</small></div>
+            <div class="vq-stat"><span>Chuỗi ngày học</span><strong><%= stats.streak ? '🔥 ' + stats.streak : '0' %></strong><small>ngày liên tiếp</small></div>
+            <div class="vq-stat"><span>Từ đã sửa được</span><strong><%= stats.fixed %></strong><small>từng sai, nay đã đúng</small></div>
+        </section>
+
+        <% if (pts.length) { %>
+            <article class="vq-card" style="margin-top:16px">
+                <h2>Điểm từng bài kiểm tra</h2>
+                <p>Tỉ lệ câu đúng của <%= pts.length === 1 ? 'bài kiểm tra đầu tiên' : pts.length + ' bài gần nhất' %>. Rê chuột hoặc chạm vào từng chấm để xem chi tiết.</p>
+                <div class="vh-chart" id="vhChart">
+                    <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Biểu đồ đường tỉ lệ đúng của <%= pts.length %> bài kiểm tra, bài mới nhất đúng <%= pts[pts.length - 1].pct %>%">
+                        <% [0, 50, 100].forEach((v) => { %>
+                            <line class="grid" x1="<%= L %>" x2="<%= W - R %>" y1="<%= yAt(v).toFixed(1) %>" y2="<%= yAt(v).toFixed(1) %>"></line>
+                            <text class="axis" x="<%= L - 8 %>" y="<%= (yAt(v) + 5).toFixed(1) %>" text-anchor="end"><%= v %>%</text>
+                        <% }) %>
+                        <% if (pts.length > 1) { %><path class="line" d="<%= path %>"></path><% } %>
+                        <% pts.forEach((p, i) => { %>
+                            <g class="pt" tabindex="0" data-tip="<%= shortDay(p.day) %> · đúng <%= p.correct %>/<%= p.total %> (<%= p.pct %>%)" aria-label="<%= shortDay(p.day) %>: đúng <%= p.correct %> trên <%= p.total %>, <%= p.pct %> phần trăm">
+                                <circle class="hit" cx="<%= xAt(i).toFixed(1) %>" cy="<%= yAt(p.pct).toFixed(1) %>" r="20"></circle>
+                                <circle class="dot" cx="<%= xAt(i).toFixed(1) %>" cy="<%= yAt(p.pct).toFixed(1) %>" r="7"></circle>
+                            </g>
+                        <% }) %>
+                        <% tickIdx.forEach((i) => { %>
+                            <text class="axis" x="<%= xAt(i).toFixed(1) %>" y="<%= H - 10 %>" text-anchor="middle"><%= shortDay(pts[i].day) %></text>
+                        <% }) %>
+                        <text class="end" x="<%= (xAt(pts.length - 1) + 12).toFixed(1) %>" y="<%= (yAt(pts[pts.length - 1].pct) + 5).toFixed(1) %>"><%= pts[pts.length - 1].pct %>%</text>
+                    </svg>
+                    <div class="vh-tip" id="vhTip" hidden></div>
+                </div>
+            </article>
+        <% } %>
+
+        <% if (report.hardest.length) { %>
+            <article class="vq-card" style="margin-top:16px">
+                <h2>Từ hay sai nhất</h2>
+                <p>Những từ bạn làm sai nhiều nhất trong 90 ngày qua. Ôn kỹ các từ này trước.</p>
+                <ul class="vh-hard">
+                    <% report.hardest.forEach((word) => { %>
+                        <li><b><%= word.term %></b><span><%= word.gloss %></span><span class="vq-tag is-red">sai <%= word.wrong %>/<%= word.asked %> lần</span></li>
+                    <% }) %>
+                </ul>
+                <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/hard">Ôn từ hay sai</a></div>
+            </article>
+        <% } %>
+
+        <article class="vq-card" style="margin-top:16px">
+            <h2>Theo từng ngày</h2>
+            <% if (!report.days.length) { %>
+                <p>Chưa có ngày học nào. Học một bài hoặc làm bài kiểm tra đầu tiên, kết quả sẽ hiện ở đây.</p>
+                <div class="sw-actions"><a class="sw-btn sw-btn-primary" href="<%= root %>/today">Về trang Hôm nay</a></div>
+            <% } else { %>
+                <div class="vh-days">
+                    <% report.days.forEach((day, index) => { %>
+                        <details class="vh-day" <%= index < 3 && day.quizzes.length ? 'open' : '' %>>
+                            <summary>
+                                <span class="when"><%= day.label %></span>
+                                <span class="facts">
+                                    <%= day.fresh ? 'Từ mới ' + day.fresh : 'Không học từ mới' %> ·
+                                    <%= day.answers %> lượt luyện ·
+                                    <%= day.quizzes.length ? day.quizzes.length + ' bài kiểm tra' : 'chưa kiểm tra' %>
+                                </span>
+                                <% if (day.total) { %><span class="score <%= toneClass(day.pct) %>">Đúng <%= day.correct %> · Sai <%= day.wrong %> (<%= day.pct %>%)</span><% } %>
+                            </summary>
+                            <% if (!day.quizzes.length) { %>
+                                <div class="vh-quiz"><span class="grow vq-muted">Hôm đó bạn chỉ học và luyện, chưa làm bài kiểm tra.</span></div>
+                            <% } %>
+                            <% day.quizzes.forEach((quiz) => { %>
+                                <div class="vh-quiz">
+                                    <span class="grow"><b><%= quiz.label || 'Kiểm tra' %></b><small><%= hhmm(quiz.at) %> · <%= dirName[quiz.direction] || '' %> · <%= quiz.total %> câu</small></span>
+                                    <span class="score <%= toneClass(quiz.pct) %>">Đúng <%= quiz.correct %> · Sai <%= quiz.wrong %> (<%= quiz.pct %>%)</span>
+                                    <a href="<%= root %>/quiz/<%= quiz.id %>">Xem chi tiết</a>
+                                </div>
+                            <% }) %>
+                        </details>
+                    <% }) %>
+                </div>
+            <% } %>
+        </article>
+    </div>
+</div>
+<script>
+(() => {
+    const host = document.getElementById('vhChart');
+    if (!host) return;
+    const tip = document.getElementById('vhTip');
+    const show = (node) => {
+        const svg = host.querySelector('svg').getBoundingClientRect();
+        const dot = node.querySelector('.dot').getBoundingClientRect();
+        tip.textContent = node.dataset.tip;
+        tip.hidden = false;
+        const x = dot.left + dot.width / 2 - svg.left;
+        tip.style.left = Math.min(Math.max(x, 60), svg.width - 60) + 'px';
+        tip.style.top = dot.top - svg.top + 'px';
+    };
+    host.querySelectorAll('.pt').forEach((node) => {
+        node.addEventListener('mouseenter', () => show(node));
+        node.addEventListener('focus', () => show(node));
+        node.addEventListener('click', () => show(node));
+        node.addEventListener('mouseleave', () => { tip.hidden = true; });
+        node.addEventListener('blur', () => { tip.hidden = true; });
+    });
+})();
+</script>

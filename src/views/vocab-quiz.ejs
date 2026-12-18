@@ -1,0 +1,107 @@
+<%- include('partials/vq-style') %>
+<style>
+    .vq-opts{display:grid;gap:10px;margin:12px 0 0}
+    .vq-opt{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:16px;background:#f6f9ff;border:2px solid transparent;cursor:pointer}
+    .vq-opt:hover{background:#eef5ff}
+    .vq-opt input{margin-top:4px;width:18px;height:18px;accent-color:#2563eb;flex:0 0 auto}
+    .vq-opt:has(input:checked){border-color:#2563eb;background:#eff6ff}
+    .vq-opt.is-off{opacity:.5;cursor:not-allowed}
+    .vq-opt b{display:block;color:#173f73}
+    .vq-opt small{display:block;margin-top:2px;color:#58708f;line-height:1.5}
+    .vq-opt .sw-select{margin-top:8px;width:100%}
+    .vq-sizes{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .vq-size{position:relative}
+    .vq-size input{position:absolute;opacity:0;inset:0;cursor:pointer}
+    .vq-size span{display:inline-flex;align-items:center;justify-content:center;min-width:64px;min-height:44px;padding:0 16px;border-radius:999px;background:#f6f9ff;border:2px solid transparent;font-weight:800;color:#173f73}
+    .vq-size input:checked + span{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+    .vq-size input:focus-visible + span{outline:3px solid rgba(37,99,235,.35)}
+</style>
+<% const root = (baseUrl || '') + '/vocab';
+   const firstScope = defaults.scope === 'due' && info.due === 0 ? (info.decks.length ? 'deck' : 'hard') : defaults.scope; %>
+
+<div class="sw-page">
+    <section class="sw-hero">
+        <div class="sw-wrap">
+            <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
+            <h1>Kiểm tra bài cũ</h1>
+            <p class="sw-lead">Che nghĩa tiếng Việt và gõ lại, hoặc che từ tiếng Anh và gõ lại. Làm xong bạn sẽ thấy số câu đúng, số câu sai và kết quả được lưu vào lịch sử.</p>
+        </div>
+    </section>
+
+    <div class="sw-wrap is-narrow" style="padding-top:22px">
+        <nav class="vq-nav" aria-label="Từ vựng">
+            <a href="<%= root %>/today">Hôm nay</a>
+            <a class="is-here" href="<%= root %>/quiz">Kiểm tra bài cũ</a>
+            <a href="<%= root %>/history">Lịch sử học</a>
+            <a href="<%= root %>/reminders">Nhắc học</a>
+            <a href="<%= root %>">Tất cả bài</a>
+        </nav>
+
+        <% if (info.open) { %>
+            <div class="sw-note" style="margin-bottom:16px">
+                Bạn đang làm dở một bài kiểm tra <%= info.open.total %> câu. <a href="<%= root %>/quiz/<%= info.open.id %>"><b>Làm tiếp</b></a>
+            </div>
+        <% } %>
+        <% if (empty) { %>
+            <div class="sw-note" style="margin-bottom:16px;background:#fef3c7;border-color:#fcd34d;color:#78350f">
+                Chưa có từ nào để kiểm tra theo lựa chọn đó. Hãy học từ mới trước, hoặc chọn cách kiểm tra khác bên dưới.
+            </div>
+        <% } %>
+
+        <form class="vq-card" method="post" action="<%= root %>/quiz/start" id="quizForm">
+            <h2>1. Kiểm tra những từ nào?</h2>
+            <div class="vq-opts">
+                <label class="vq-opt <%= info.due ? '' : 'is-off' %>">
+                    <input type="radio" name="scope" value="due" <%= firstScope === 'due' ? 'checked' : '' %> <%= info.due ? '' : 'disabled' %>>
+                    <span><b>Bài cũ đến hạn · <%= info.due %> từ</b><small>Những từ bạn đã học ở các ngày trước và đến lúc cần nhớ lại.</small></span>
+                </label>
+                <label class="vq-opt <%= info.hard ? '' : 'is-off' %>">
+                    <input type="radio" name="scope" value="hard" <%= firstScope === 'hard' ? 'checked' : '' %> <%= info.hard ? '' : 'disabled' %>>
+                    <span><b>Từ hay sai · <%= info.hard %> từ</b><small>Những từ bạn đã làm sai từ hai lần trở lên mà chưa thuộc.</small></span>
+                </label>
+                <label class="vq-opt <%= info.decks.length ? '' : 'is-off' %>">
+                    <input type="radio" name="scope" value="deck" <%= firstScope === 'deck' ? 'checked' : '' %> <%= info.decks.length ? '' : 'disabled' %>>
+                    <span style="flex:1;min-width:0"><b>Kiểm tra lại một bài (Day) đã học</b><small>Các từ bạn đã học trong bài đó, kể cả khi chưa đến hạn.</small>
+                        <% if (info.decks.length) { %>
+                            <select class="sw-select" name="deck" id="deckPick" aria-label="Chọn bài">
+                                <% info.decks.forEach((deck) => { %>
+                                    <option value="<%= deck.id %>" <%= String(deck.id) === String(defaults.deckId) ? 'selected' : '' %>><%= deck.title %> · <%= deck.group || 'Bộ từ khác' %> (<%= deck.studied %> từ)</option>
+                                <% }) %>
+                            </select>
+                        <% } %>
+                    </span>
+                </label>
+            </div>
+
+            <h2 style="margin-top:26px">2. Cách hỏi</h2>
+            <div class="vq-opts">
+                <label class="vq-opt"><input type="radio" name="direction" value="mixed" <%= defaults.direction === 'mixed' ? 'checked' : '' %>><span><b>Xen kẽ (khuyên dùng)</b><small>Một nửa số câu hiện từ tiếng Anh, một nửa hiện nghĩa tiếng Việt.</small></span></label>
+                <label class="vq-opt"><input type="radio" name="direction" value="en2vi" <%= defaults.direction === 'en2vi' ? 'checked' : '' %>><span><b>Anh → Việt</b><small>Hiện <i>borrow</i>, bạn gõ nghĩa <i>mượn</i>.</small></span></label>
+                <label class="vq-opt"><input type="radio" name="direction" value="vi2en" <%= defaults.direction === 'vi2en' ? 'checked' : '' %>><span><b>Việt → Anh</b><small>Hiện <i>mượn</i>, bạn gõ từ <i>borrow</i>.</small></span></label>
+            </div>
+
+            <h2 style="margin-top:26px">3. Số câu</h2>
+            <div class="vq-sizes" role="radiogroup" aria-label="Số câu">
+                <% sizes.forEach((size) => { %>
+                    <label class="vq-size"><input type="radio" name="count" value="<%= size %>" <%= defaults.count === size ? 'checked' : '' %>><span><%= size %> câu</span></label>
+                <% }) %>
+            </div>
+
+            <div class="sw-actions" style="margin-top:26px">
+                <button class="sw-btn sw-btn-primary" type="submit" <%= (info.due || info.hard || info.decks.length) ? '' : 'disabled' %>>Bắt đầu kiểm tra</button>
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>/today">Về trang Hôm nay</a>
+            </div>
+            <% if (!info.due && !info.hard && !info.decks.length) { %>
+                <p style="margin-top:14px">Bạn chưa học từ nào. Hãy học một bài trong <a href="<%= root %>">danh sách bài</a> rồi quay lại đây.</p>
+            <% } %>
+        </form>
+    </div>
+</div>
+<script>
+    (() => {
+        const pick = document.getElementById('deckPick');
+        if (!pick) return;
+        pick.addEventListener('focus', () => { const radio = document.querySelector('input[name=scope][value=deck]'); if (radio && !radio.disabled) radio.checked = true; });
+        pick.addEventListener('change', () => { const radio = document.querySelector('input[name=scope][value=deck]'); if (radio && !radio.disabled) radio.checked = true; });
+    })();
+</script>

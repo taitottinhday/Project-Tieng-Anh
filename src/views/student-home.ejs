@@ -645,12 +645,12 @@ const feedbackChannels = [
       </div>
     </div>
     <div class="h-today-grid">
-      <a class="h-today-item is-main" href="<%= safeBaseUrl %>/vocab<%= vocabToday.due ? '/review' : '' %>">
+      <a class="h-today-item is-main" href="<%= safeBaseUrl %>/vocab/today">
         <strong><%= vocabToday.due %></strong>
         <span>từ đến hẹn ôn lại</span>
-        <em><%= vocabToday.due ? 'Ôn ngay →' : 'Học từ mới →' %></em>
+        <em><%= vocabToday.due ? 'Kiểm tra bài cũ →' : 'Xem việc hôm nay →' %></em>
       </a>
-      <a class="h-today-item" href="<%= safeBaseUrl %>/vocab">
+      <a class="h-today-item" href="<%= safeBaseUrl %>/vocab/history">
         <strong><%= vocabToday.streak ? '🔥 ' + vocabToday.streak : '0' %></strong>
         <span>ngày học liên tiếp</span>
         <em><%= vocabToday.today >= vocabToday.goal ? 'Đã đủ mục tiêu hôm nay 🎉' : 'Hôm nay ' + vocabToday.today + '/' + vocabToday.goal + ' từ' %></em>

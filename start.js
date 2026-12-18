@@ -82,6 +82,13 @@ async function startServer() {
   const app = require('./src/app');
   await listen(app, PORT);
 
+  // Nhắc học từ vựng hằng ngày bằng thông báo đẩy (tắt bằng VOCAB_REMINDERS=off).
+  if (String(process.env.VOCAB_REMINDERS || '').toLowerCase() !== 'off') {
+    const { startScheduler } = require('./src/services/pushService');
+    const { buildReminder } = require('./src/services/vocabDaily');
+    startScheduler(buildReminder);
+  }
+
   console.log(`Server running on internal port ${PORT}`);
 }
 

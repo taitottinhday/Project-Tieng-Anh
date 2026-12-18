@@ -90,6 +90,25 @@
                 </div>
             </section>
 
+            <div class="vh-quick">
+                <a class="vh-tile is-new" href="<%= root %>/today">
+                    <b>📅 Hôm nay học gì?</b>
+                    <small>Từ mới theo lộ trình và bài cũ cần kiểm tra</small>
+                </a>
+                <a class="vh-tile" href="<%= root %>/quiz">
+                    <b>📝 Kiểm tra bài cũ</b>
+                    <small><%= summary.due ? summary.due + ' từ đến hạn · gõ nghĩa Anh ↔ Việt' : 'Gõ nghĩa Anh ↔ Việt, có điểm và lịch sử' %></small>
+                </a>
+                <a class="vh-tile" href="<%= root %>/history">
+                    <b>📈 Lịch sử học</b>
+                    <small>Kết quả từng ngày và đánh giá tiến bộ</small>
+                </a>
+                <a class="vh-tile" href="<%= root %>/reminders">
+                    <b>🔔 Nhắc học hằng ngày</b>
+                    <small>Thông báo trên điện thoại, cả iPhone</small>
+                </a>
+            </div>
+
             <% if (plan.group !== null || summary.hard || summary.starred) { %>
                 <div class="vh-quick">
                     <% if (plan.group !== null) { %>

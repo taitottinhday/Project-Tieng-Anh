@@ -492,6 +492,11 @@ async function summaryFor(userId) {
 
 /* ---------- Tiến độ ---------- */
 
+// Hẹn ôn tính theo ngày lịch giờ Việt Nam: học hôm nay mà hẹn "1 ngày" thì đến 0 giờ sáng mai là tới hạn,
+// nên sáng hôm sau mở lên đã có bài cũ để kiểm tra, không phải chờ tới đúng giờ hôm trước.
+const secondsToVietnamMidnight = (now = Date.now()) => 86400 - ((Math.floor(now / 1000) + 7 * 3600) % 86400);
+const dueDelaySeconds = (box, now) => (INTERVAL_DAYS[box] === 0 ? 0 : secondsToVietnamMidnight(now) + (INTERVAL_DAYS[box] - 1) * 86400);
+
 function cleanResults(body) {
   const byId = new Map();
   for (const row of Array.isArray(body?.results) ? body.results.slice(0, MAX_WORDS_PER_DECK) : []) {
@@ -539,13 +544,13 @@ async function recordResults(userId, results) {
       }
       await connection.query(
         `INSERT INTO vocab_progress (user_id, word_id, box, due_at, correct_count, wrong_count)
-         VALUES (?, ?, ?, NOW() + INTERVAL ? DAY, ?, ?)
+         VALUES (?, ?, ?, NOW() + INTERVAL ? SECOND, ?, ?)
          ON DUPLICATE KEY UPDATE
            box = VALUES(box),
            due_at = ${reschedule ? "VALUES(due_at)" : "due_at"},
            correct_count = correct_count + VALUES(correct_count),
            wrong_count = wrong_count + VALUES(wrong_count)`,
-        [userId, row.id, box, INTERVAL_DAYS[box], correct ? 1 : 0, correct ? 0 : 1]
+        [userId, row.id, box, dueDelaySeconds(box), correct ? 1 : 0, correct ? 0 : 1]
       );
     }
     await connection.query(
@@ -726,11 +731,14 @@ async function studentOverview() {
 }
 
 module.exports = {
+  activityFor,
   InputError,
+  MASTERED_BOX,
   NEW_PER_SESSION,
   cleanDeckInput,
   cleanResults,
   deleteDeck,
+  dueDelaySeconds,
   dueWords,
   ensureSchema,
   getDeck,
@@ -742,10 +750,13 @@ module.exports = {
   recordResults,
   saveDeck,
   searchWords,
+  secondsToVietnamMidnight,
   setStar,
   starredWords,
+  streakOf,
   studentOverview,
   summaryFor,
+  vietnamDay,
   wordsForEditing,
   wordsOfDeck,
 };

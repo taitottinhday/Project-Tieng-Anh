@@ -100,6 +100,15 @@ Luồng triển khai phù hợp:
 
 App hiện đã hỗ trợ đọc cả bộ biến `DB_*` lẫn `MYSQLHOST`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE`, `MYSQLPORT`, nên dễ nối với MySQL trên host hơn.
 
+## Học từ vựng mỗi ngày và nhắc học bằng thông báo
+
+- Trang `/vocab/today`: hôm nay cần học bao nhiêu từ mới (đi hết nhóm trước rồi mới sang nhóm sau theo thứ tự nhóm giáo viên sắp) và bao nhiêu từ bài cũ cần kiểm tra.
+- Trang `/vocab/quiz`: kiểm tra bài cũ bằng cách gõ, Anh → Việt và Việt → Anh. Kết quả (số câu đúng, sai) lưu theo từng ngày ở `/vocab/history`, kèm đánh giá có tiến bộ hay không.
+- Trang `/vocab/reminders`: bật thông báo đẩy trên điện thoại (Web Push). Trên iPhone cần iOS 16.4 trở lên, thêm web vào Màn hình chính (Safari → Chia sẻ → Thêm vào Màn hình chính), mở từ biểu tượng, đăng nhập rồi bấm "Bật thông báo".
+- Khoá VAPID tự tạo lần đầu và lưu trong bảng `app_secrets` (không mất khi triển khai lại). Muốn tự quản lý thì khai báo `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY` (tạo bằng `npx web-push generate-vapid-keys`).
+- Biến môi trường tuỳ chọn: `VAPID_SUBJECT` (địa chỉ web của bạn, mặc định lấy từ `RAILWAY_PUBLIC_DOMAIN`), `VOCAB_REMINDERS=off` (tắt lịch nhắc), `SESSION_MAX_AGE_DAYS` (số ngày giữ đăng nhập, mặc định 30; học viên mở web từ Màn hình chính iPhone chỉ cần đăng nhập một lần).
+- Lịch nhắc chạy trong tiến trình web, kiểm tra mỗi phút theo giờ Việt Nam (`Asia/Ho_Chi_Minh`). Mỗi người có giờ nhắc riêng (mặc định 19:00).
+
 ## Ghi chú
 
 - Social login chỉ hoạt động khi điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`

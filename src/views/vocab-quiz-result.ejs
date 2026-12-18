@@ -1,0 +1,142 @@
+<%- include('partials/vq-style') %>
+<style>
+    .vr-score{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+    .vr-ring{--p:0;position:relative;display:grid;place-items:center;width:132px;height:132px;border-radius:50%;background:conic-gradient(var(--c,#2563eb) calc(var(--p) * 1%),#e8eef7 0)}
+    .vr-ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:#fff}
+    .vr-ring b{position:relative;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.9rem;color:#173f73}
+    .vr-counts{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 0}
+    .vr-counts span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;font-weight:800}
+    .vr-counts .ok{background:#dcfce7;color:#15803d}
+    .vr-counts .bad{background:#fee2e2;color:#b91c1c}
+    .vr-title{margin:0;font-family:"Sora","Be Vietnam Pro",sans-serif;font-size:1.5rem;letter-spacing:-.02em;color:#173f73}
+    .vr-meta{margin:6px 0 0;color:#58708f;line-height:1.6}
+    .vr-delta{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:999px;font-size:.86rem;font-weight:800}
+    .vr-delta.up{background:#dcfce7;color:#15803d}
+    .vr-delta.down{background:#fee2e2;color:#b91c1c}
+    .vr-delta.same{background:#f1f5f9;color:#475569}
+    .vr-filter{display:flex;gap:8px;margin:18px 0 12px}
+    .vr-filter button{min-height:38px;padding:0 16px;border:0;border-radius:999px;background:#fff;border:1px solid rgba(37,99,235,.14);color:#1d4ed8;font:inherit;font-weight:800;cursor:pointer}
+    .vr-filter button.is-on{background:#2563eb;border-color:#2563eb;color:#fff}
+    .vr-items{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+    .vr-item{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 12px;padding:14px 16px;border-radius:16px;background:#fff;border:1px solid rgba(37,99,235,.10);border-left:5px solid #16a34a}
+    .vr-item.is-wrong{border-left-color:#dc2626;background:#fffafa}
+    .vr-item .n{display:grid;place-items:center;width:34px;height:34px;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:800;font-size:.86rem}
+    .vr-item.is-wrong .n{background:#fee2e2;color:#b91c1c}
+    .vr-q{color:#102a43;font-weight:800;overflow-wrap:anywhere}
+    .vr-q small{display:block;color:#7b8da5;font-weight:600}
+    .vr-line{margin:4px 0 0;color:#475569;overflow-wrap:anywhere}
+    .vr-line b{color:#102a43}
+    .vr-line .miss{color:#b91c1c;text-decoration:line-through}
+    .vr-line .right{color:#15803d;font-weight:800}
+    .vr-side{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+    .vr-side .sw-btn{min-height:34px;padding:0 14px;font-size:.88rem}
+    [hidden]{display:none!important}
+    @media (max-width:560px){.vr-score{grid-template-columns:1fr;justify-items:center;text-align:center}.vr-counts{justify-content:center}}
+</style>
+<% const root = (baseUrl || '') + '/vocab';
+   const pct = session.total ? Math.round(session.correct * 100 / session.total) : 0;
+   const tone = pct >= 80 ? '#16a34a' : pct >= 50 ? '#2563eb' : '#dc2626';
+   const wrongItems = items.filter((item) => !item.correct);
+   const minutes = Math.floor(session.seconds / 60), secs = session.seconds % 60;
+   const took = session.seconds ? (minutes ? minutes + ' phút ' : '') + secs + ' giây' : '';
+   const dirName = { mixed: 'Xen kẽ Anh ↔ Việt', en2vi: 'Anh → Việt', vi2en: 'Việt → Anh' }[session.direction] || '';
+   const noteText = { blank: 'Bỏ trống', accents: 'Đúng · thiếu dấu', typo: 'Đúng · sai một chữ', accepted: 'Bạn xác nhận đúng' };
+   const dayText = session.day.slice(8, 10) + '/' + session.day.slice(5, 7) + '/' + session.day.slice(0, 4);
+   const delta = previous && previous.pct !== null ? pct - previous.pct : null; %>
+
+<div class="sw-page">
+    <div class="sw-wrap is-narrow" style="padding-top:26px">
+        <nav class="vq-nav" aria-label="Từ vựng">
+            <a href="<%= root %>/today">Hôm nay</a>
+            <a href="<%= root %>/quiz">Kiểm tra bài cũ</a>
+            <a href="<%= root %>/history">Lịch sử học</a>
+            <a href="<%= root %>/reminders">Nhắc học</a>
+        </nav>
+
+        <article class="vq-card">
+            <div class="vr-score">
+                <div class="vr-ring" style="--p:<%= pct %>;--c:<%= tone %>" role="img" aria-label="Đúng <%= pct %> phần trăm"><b><%= pct %>%</b></div>
+                <div>
+                    <h1 class="vr-title"><%= pct >= 90 ? 'Xuất sắc!' : pct >= 70 ? 'Làm tốt lắm!' : pct >= 50 ? 'Khá rồi, cố thêm chút nữa' : 'Cần ôn lại các từ này' %></h1>
+                    <div class="vr-counts">
+                        <span class="ok" id="vrOk">✓ Đúng <%= session.correct %></span>
+                        <span class="bad" id="vrBad">✕ Sai <%= session.wrong %></span>
+                        <span style="background:#eff6ff;color:#1d4ed8">Tổng <%= session.total %> câu</span>
+                    </div>
+                    <p class="vr-meta">
+                        <%= session.label || 'Kiểm tra' %> · <%= dirName %> · ngày <%= dayText %><%= took ? ' · ' + took : '' %>
+                        <% if (delta !== null) { %>
+                            <br><span class="vr-delta <%= delta > 0 ? 'up' : delta < 0 ? 'down' : 'same' %>"><%= delta > 0 ? '▲ Hơn lần trước ' + delta + ' điểm' : delta < 0 ? '▼ Kém lần trước ' + (-delta) + ' điểm' : '= Bằng lần trước' %></span>
+                            <span class="vq-muted">(lần trước đúng <%= previous.correct %>/<%= previous.total %> = <%= previous.pct %>%)</span>
+                        <% } %>
+                    </p>
+                </div>
+            </div>
+            <p style="margin-top:14px">Từ nào sai sẽ được hỏi lại sớm, từ nào đúng sẽ lâu hơn mới hỏi lại. Kết quả đã được lưu vào lịch sử học.</p>
+            <div class="sw-actions">
+                <% if (session.wrong > 0) { %>
+                    <form method="post" action="<%= root %>/quiz/start">
+                        <input type="hidden" name="scope" value="retry"><input type="hidden" name="from" value="<%= session.id %>">
+                        <input type="hidden" name="direction" value="mixed"><input type="hidden" name="count" value="50">
+                        <button class="sw-btn sw-btn-primary" type="submit">Làm lại <%= session.wrong %> từ sai</button>
+                    </form>
+                <% } %>
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>/history">Lịch sử học</a>
+                <a class="sw-btn sw-btn-secondary" href="<%= root %>/today">Về trang Hôm nay</a>
+            </div>
+        </article>
+
+        <div class="vr-filter" role="group" aria-label="Lọc câu">
+            <button type="button" class="is-on" data-filter="all">Tất cả (<%= items.length %>)</button>
+            <button type="button" data-filter="wrong" id="vrWrongTab">Câu sai (<%= wrongItems.length %>)</button>
+        </div>
+
+        <ol class="vr-items" id="vrItems">
+            <% items.forEach((item) => { %>
+                <li class="vr-item <%= item.correct ? '' : 'is-wrong' %>" data-correct="<%= item.correct ? 1 : 0 %>">
+                    <span class="n"><%= item.seq %></span>
+                    <div>
+                        <div class="vr-q">
+                            <small><%= item.dir === 'en2vi' ? 'Anh → Việt · từ tiếng Anh' : 'Việt → Anh · nghĩa tiếng Việt' %></small>
+                            <%= item.prompt %>
+                        </div>
+                        <% if (item.correct) { %>
+                            <p class="vr-line">Bạn gõ: <b><%= item.typed %></b><% if (item.note && noteText[item.note]) { %> <span class="vq-tag is-green"><%= noteText[item.note] %></span><% } %><% if (item.expected && item.typed.trim().toLowerCase() !== item.expected.trim().toLowerCase()) { %> · Đáp án: <span class="right"><%= item.expected %></span><% } %></p>
+                        <% } else { %>
+                            <p class="vr-line">Bạn gõ: <% if (item.typed.trim()) { %><span class="miss"><%= item.typed %></span><% } else { %><span class="vq-tag is-red">Bỏ trống</span><% } %></p>
+                            <p class="vr-line">Đáp án: <span class="right"><%= item.expected %></span></p>
+                            <div class="vr-side">
+                                <button class="sw-btn sw-btn-secondary" type="button" data-accept="<%= item.id %>">Mình đã đúng</button>
+                            </div>
+                        <% } %>
+                    </div>
+                </li>
+            <% }) %>
+        </ol>
+    </div>
+</div>
+<script>
+(() => {
+    const list = document.getElementById('vrItems');
+    const tabs = document.querySelectorAll('.vr-filter button');
+    tabs.forEach((tab) => tab.addEventListener('click', () => {
+        tabs.forEach((other) => other.classList.toggle('is-on', other === tab));
+        list.querySelectorAll('.vr-item').forEach((row) => { row.hidden = tab.dataset.filter === 'wrong' && row.dataset.correct === '1'; });
+    }));
+    list.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-accept]');
+        if (!button) return;
+        button.disabled = true;
+        try {
+            const res = await fetch('<%= root %>/quiz/<%= session.id %>/items/' + button.dataset.accept + '/accept', {
+                method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
+            });
+            if (!res.ok) throw new Error();
+            location.reload();
+        } catch {
+            button.disabled = false;
+            button.textContent = 'Chưa lưu được, thử lại';
+        }
+    });
+})();
+</script>
