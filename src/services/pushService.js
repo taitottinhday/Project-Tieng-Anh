@@ -9,7 +9,7 @@ const { DEFAULT_NEW_PER_DAY, NEW_PER_DAY_CHOICES } = require("./vocabPlan");
 
 const VN_TIMEZONE = "Asia/Ho_Chi_Minh";
 const MAX_DEVICES_PER_USER = 5;
-const DEFAULT_REMINDER_MINUTE = 19 * 60; // 19:00
+const DEFAULT_REMINDER_MINUTE = 20 * 60; // 20:00: nhắc học vào buổi tối
 const DAILY_CATCHUP_MINUTES = 180; // lỡ giờ (server khởi động lại) vẫn gửi bù trong 3 giờ, quá thì bỏ qua hôm đó
 const FOLLOWUP_EARLIEST = 21 * 60;
 const FOLLOWUP_LATEST = 23 * 60;
@@ -178,8 +178,8 @@ async function saveSubscription(userId, input, { userAgent = "", replaces = null
   if (rows.length > MAX_DEVICES_PER_USER) {
     await db.query("DELETE FROM push_subscriptions WHERE id IN (?)", [rows.slice(MAX_DEVICES_PER_USER).map((row) => row.id)]);
   }
-  // Bật thông báo lần đầu thì tự bật lịch nhắc 19:00 mỗi ngày.
-  await db.query("INSERT IGNORE INTO vocab_reminders (user_id) VALUES (?)", [userId]);
+  // Bật thông báo lần đầu thì tự bật lịch nhắc 20:00 mỗi ngày. Ghi rõ giờ, không dựa vào giá trị mặc định của bảng (bảng đã tạo từ trước có thể còn mặc định cũ).
+  await db.query("INSERT IGNORE INTO vocab_reminders (user_id, remind_minute) VALUES (?, ?)", [userId, DEFAULT_REMINDER_MINUTE]);
   return sub.endpoint;
 }
 
@@ -261,6 +261,7 @@ async function getReminder(userId) {
     exists: Boolean(row),
     enabled: row ? Boolean(row.enabled) : false,
     time: formatMinutes(minute),
+    followupTime: followupMinute(minute) === null ? null : formatMinutes(followupMinute(minute)),
     followup: row ? Boolean(row.followup) : true,
     newPerDay: row ? Number(row.newPerDay) : DEFAULT_NEW_PER_DAY,
   };

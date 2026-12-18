@@ -107,7 +107,7 @@ App hiện đã hỗ trợ đọc cả bộ biến `DB_*` lẫn `MYSQLHOST`, `MY
 - Trang `/vocab/reminders`: bật thông báo đẩy trên điện thoại (Web Push). Trên iPhone cần iOS 16.4 trở lên, thêm web vào Màn hình chính (Safari → Chia sẻ → Thêm vào Màn hình chính), mở từ biểu tượng, đăng nhập rồi bấm "Bật thông báo".
 - Khoá VAPID tự tạo lần đầu và lưu trong bảng `app_secrets` (không mất khi triển khai lại). Muốn tự quản lý thì khai báo `VAPID_PUBLIC_KEY` và `VAPID_PRIVATE_KEY` (tạo bằng `npx web-push generate-vapid-keys`).
 - Biến môi trường tuỳ chọn: `VAPID_SUBJECT` (địa chỉ web của bạn, mặc định lấy từ `RAILWAY_PUBLIC_DOMAIN`), `VOCAB_REMINDERS=off` (tắt lịch nhắc), `SESSION_MAX_AGE_DAYS` (số ngày giữ đăng nhập, mặc định 30; học viên mở web từ Màn hình chính iPhone chỉ cần đăng nhập một lần).
-- Lịch nhắc chạy trong tiến trình web, kiểm tra mỗi phút theo giờ Việt Nam (`Asia/Ho_Chi_Minh`). Mỗi người có giờ nhắc riêng (mặc định 19:00).
+- Lịch nhắc chạy trong tiến trình web, kiểm tra mỗi phút theo giờ Việt Nam (`Asia/Ho_Chi_Minh`). Mỗi người có giờ nhắc riêng (mặc định 20:00, tức 8 giờ tối).
 
 ## Ghi chú
 

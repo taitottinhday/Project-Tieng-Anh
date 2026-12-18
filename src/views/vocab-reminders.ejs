@@ -94,7 +94,7 @@
                 </select>
             </div>
             <div class="vm-field">
-                <div><b>Nhắc lại buổi tối</b><small>Chỉ nhắc thêm một lần lúc 21:00 nếu hôm nay bạn chưa học gì, để giữ chuỗi ngày học.</small></div>
+                <div><b>Nhắc lại buổi tối</b><small id="fFollowHint"><%= reminder.followupTime ? 'Chỉ nhắc thêm một lần lúc ' + reminder.followupTime + ' nếu hôm nay bạn chưa học gì, để giữ chuỗi ngày học.' : 'Giờ nhắc của bạn đã muộn (sau 21:00) nên không có lần nhắc lại.' %></small></div>
                 <label class="vm-switch"><input type="checkbox" id="fFollow" <%= reminder.followup ? 'checked' : '' %> aria-label="Nhắc lại buổi tối nếu chưa học"><span></span></label>
             </div>
             <div class="sw-actions" style="margin-top:8px"><button class="sw-btn sw-btn-primary" type="submit" id="fSave">Lưu cài đặt</button></div>
@@ -226,6 +226,18 @@
         }
         await refresh();
     });
+
+    // Giờ nhắc lại = giờ nhắc + 2 tiếng, không sớm hơn 21:00 và không muộn hơn 23:00 (giống máy chủ).
+    const pad = (n) => String(n).padStart(2, '0');
+    function showFollowHint() {
+        const [h, m] = ($('fTime').value || '').split(':').map(Number);
+        if (Number.isNaN(h) || Number.isNaN(m)) return;
+        const at = Math.max(21 * 60, h * 60 + m + 120);
+        $('fFollowHint').textContent = at <= 23 * 60
+            ? 'Chỉ nhắc thêm một lần lúc ' + pad(Math.floor(at / 60)) + ':' + pad(at % 60) + ' nếu hôm nay bạn chưa học gì, để giữ chuỗi ngày học.'
+            : 'Giờ nhắc của bạn đã muộn (sau 21:00) nên không có lần nhắc lại.';
+    }
+    $('fTime').addEventListener('input', showFollowHint);
 
     $('vmForm').addEventListener('submit', async (event) => {
         event.preventDefault();
