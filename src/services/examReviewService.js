@@ -299,11 +299,12 @@ function buildQuestionReviewDetail(examTitle, localQuestion, questionResult, rem
     localQuestion.options
   );
   const selectedAnswer = normalizeAnswerLabel(questionResult.selectedAnswer, options);
-  const correctAnswer = normalizeAnswerLabel(
-    remoteQuestion && remoteQuestion.correct_answer,
-    options,
-    questionResult.correctAnswer || localQuestion.correctAnswer
-  );
+  // Đáp án đúng lấy theo khoá đã dùng để chấm điểm, để điểm số và phần xem lại luôn khớp nhau;
+  // chỉ khi khoá nội bộ trống mới dùng dữ liệu của nền tảng gốc.
+  const localAnswer = questionResult.correctAnswer || localQuestion.correctAnswer;
+  const correctAnswer = localAnswer
+    ? normalizeAnswerLabel(localAnswer, options)
+    : normalizeAnswerLabel(remoteQuestion && remoteQuestion.correct_answer, options);
   const directImages = normalizeImageUrls(remoteQuestion && remoteQuestion.images);
   const parentImages = normalizeImageUrls(remoteQuestion && remoteQuestion.parent_question && remoteQuestion.parent_question.images);
   const imageUrls = directImages.length

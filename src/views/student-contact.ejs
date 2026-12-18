@@ -136,20 +136,20 @@ const preferredContactConfigs = {
 
       <div class="sc-form-grid">
         <div class="sc-field">
-          <label>Họ tên</label>
-          <input type="text" name="name" value="<%= studentName %>" required>
+          <label for="sc-field-1">Họ tên</label>
+          <input id="sc-field-1" type="text" name="name" value="<%= studentName %>" required>
         </div>
         <div class="sc-field">
-          <label>Email</label>
-          <input type="email" name="email" value="<%= studentEmail %>" data-contact-email>
+          <label for="sc-field-2">Email</label>
+          <input id="sc-field-2" type="email" name="email" value="<%= studentEmail %>" data-contact-email>
         </div>
         <div class="sc-field">
-          <label>Số điện thoại hoặc Zalo</label>
-          <input type="text" name="phone" placeholder="Ví dụ: 0344xxxxxx" data-contact-phone>
+          <label for="sc-field-3">Số điện thoại hoặc Zalo</label>
+          <input id="sc-field-3" type="text" name="phone" placeholder="Ví dụ: 0344xxxxxx" data-contact-phone>
         </div>
         <div class="sc-field">
-          <label>Kênh phản hồi mong muốn</label>
-          <select name="preferred_contact_method" data-contact-method-select>
+          <label for="sc-field-4">Kênh phản hồi mong muốn</label>
+          <select id="sc-field-4" name="preferred_contact_method" data-contact-method-select>
             <option value="Nhắn trong hệ thống">Nhắn trong hệ thống</option>
             <option value="Gọi điện">Gọi điện</option>
             <option value="Zalo">Zalo</option>
@@ -158,13 +158,13 @@ const preferredContactConfigs = {
           </select>
         </div>
         <div class="sc-field full sc-contact-detail" data-contact-detail-block>
-          <label data-contact-detail-label>Nội dung bạn muốn được phản hồi trong hệ thống</label>
-          <input type="text" data-contact-detail-input placeholder="Ví dụ: Em muốn nhận phản hồi trực tiếp trong hộp thư học viên.">
+          <label data-contact-detail-label for="sc-field-5">Nội dung bạn muốn được phản hồi trong hệ thống</label>
+          <input id="sc-field-5" type="text" data-contact-detail-input placeholder="Ví dụ: Em muốn nhận phản hồi trực tiếp trong hộp thư học viên.">
           <span class="sc-field-note" data-contact-detail-note>Trung tâm sẽ ưu tiên trả lời trong tài khoản học viên của bạn.</span>
         </div>
         <div class="sc-field">
-          <label>Mục tiêu hỗ trợ</label>
-          <select name="goal">
+          <label for="sc-field-6">Mục tiêu hỗ trợ</label>
+          <select id="sc-field-6" name="goal">
             <option value="Tư vấn khóa học học viên">Tư vấn khóa học</option>
             <option value="Hỏi lịch khai giảng">Hỏi lịch khai giảng</option>
             <option value="Hỗ trợ thanh toán">Hỗ trợ thanh toán</option>
@@ -173,16 +173,16 @@ const preferredContactConfigs = {
           </select>
         </div>
         <div class="sc-field">
-          <label>Khóa học quan tâm</label>
-          <input type="text" name="course_interest" placeholder="Ví dụ: TOEIC A, TOEIC B, Tập Sự">
+          <label for="sc-field-7">Khóa học quan tâm</label>
+          <input id="sc-field-7" type="text" name="course_interest" placeholder="Ví dụ: TOEIC A, TOEIC B, Tập Sự">
         </div>
         <div class="sc-field full">
-          <label>Khung giờ mong muốn</label>
-          <input type="text" name="schedule_preference" placeholder="Ví dụ: Tối 2-4-6, cuối tuần, sau 19:00">
+          <label for="sc-field-8">Khung giờ mong muốn</label>
+          <input id="sc-field-8" type="text" name="schedule_preference" placeholder="Ví dụ: Tối 2-4-6, cuối tuần, sau 19:00">
         </div>
         <div class="sc-field full">
-          <label>Nội dung cần tư vấn</label>
-          <textarea name="message" placeholder="Ví dụ: Em muốn được tư vấn lộ trình, xin lịch hẹn trực tiếp ở cơ sở Hồ Tùng Mậu, và nếu cần thì trung tâm có thể liên hệ qua Zalo." required></textarea>
+          <label for="sc-field-9">Nội dung cần tư vấn</label>
+          <textarea id="sc-field-9" name="message" placeholder="Ví dụ: Em muốn được tư vấn lộ trình, xin lịch hẹn trực tiếp ở cơ sở Hồ Tùng Mậu, và nếu cần thì trung tâm có thể liên hệ qua Zalo." required></textarea>
         </div>
       </div>
 

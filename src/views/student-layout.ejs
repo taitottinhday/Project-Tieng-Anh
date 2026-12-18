@@ -1126,6 +1126,14 @@
             color: #ffffff
         }
 
+        /* Liên kết ở chân trang đủ cao để bấm bằng ngón tay (>= 40px). */
+        @media (pointer: coarse), (max-width: 760px) {
+            .s-footer-col a {
+                padding: 8px 0;
+                margin-bottom: 0
+            }
+        }
+
         .s-legal {
             margin-top: 24px;
             padding-top: 18px;

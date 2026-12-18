@@ -11,7 +11,7 @@ const listening = [
   'B', 'A', 'C', 'B', 'D', 'C', 'A', 'D', 'B', 'A',
   'B', 'A', 'C', 'D', 'C', 'A', 'A', 'D', 'C', 'B',
   'D', 'A', 'C', 'B', 'D', 'D', 'A', 'C', 'C', 'D',
-  'B', 'D', 'B', 'D', 'A', 'D', 'C', 'B', 'D', 'B'
+  'B', 'D', 'B', 'D', 'A', 'D', 'C', 'C', 'D', 'B'
 ];
 
 const readingRelative = [
@@ -20,7 +20,7 @@ const readingRelative = [
   'A', 'C', 'B', 'A', 'C', 'B', 'B', 'A', 'D', 'C',
   'C', 'D', 'A', 'B', 'D', 'D', 'B', 'A', 'B', 'A',
   'B', 'D', 'C', 'C', 'A', 'B', 'B', 'D', 'B', 'C',
-  'D', 'D', 'D', 'B', 'A', 'B', 'A', 'B', 'B', 'C',
+  'D', 'D', 'D', 'B', 'A', 'A', 'A', 'B', 'B', 'C',
   'A', 'C', 'B', 'B', 'D', 'D', 'A', 'D', 'C', 'A',
   'C', 'A', 'C', 'C', 'D', 'B', 'D', 'B', 'C', 'A',
   'D', 'D', 'B', 'C', 'A', 'A', 'D', 'B', 'B', 'A',

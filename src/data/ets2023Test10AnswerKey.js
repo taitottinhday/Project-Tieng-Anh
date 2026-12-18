@@ -15,7 +15,7 @@ const listening = [
 ];
 
 const readingRelative = [
-  'B', 'B', 'C', 'A', 'B', 'D', 'C', 'C', 'A', 'D',
+  'B', 'B', 'C', 'A', 'B', 'B', 'C', 'C', 'A', 'D',
   'C', 'C', 'B', 'C', 'B', 'B', 'D', 'B', 'A', 'D',
   'A', 'C', 'A', 'B', 'C', 'D', 'B', 'C', 'A', 'B',
   'A', 'B', 'B', 'C', 'D', 'B', 'B', 'C', 'B', 'C',

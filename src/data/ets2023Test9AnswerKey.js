@@ -2,13 +2,13 @@
 // - https://chuyendetienganh.com/bai-viet/dap-an-full-test-lcrc-ets-2023-moi-nhat
 // - https://api.chuyendetienganh.com/upload/post_upload/images/dap-an-test-9-ets-2023.jpg
 const listening = [
-  'D', 'B', 'C', 'C', 'C', 'D', 'A', 'C', 'B', 'C',
+  'D', 'B', 'C', 'C', 'C', 'A', 'A', 'C', 'B', 'C',
   'C', 'C', 'B', 'A', 'B', 'A', 'A', 'A', 'B', 'A',
   'B', 'C', 'A', 'A', 'B', 'C', 'A', 'A', 'C', 'A',
   'B', 'B', 'D', 'B', 'A', 'C', 'B', 'A', 'C', 'D',
   'D', 'C', 'D', 'B', 'A', 'D', 'B', 'A', 'D', 'D',
   'C', 'C', 'B', 'C', 'C', 'D', 'C', 'A', 'A', 'A',
-  'D', 'B', 'C', 'A', 'B', 'C', 'A', 'B', 'C', 'C',
+  'D', 'B', 'C', 'A', 'B', 'C', 'D', 'B', 'C', 'C',
   'D', 'B', 'A', 'A', 'B', 'D', 'B', 'C', 'C', 'D',
   'B', 'A', 'C', 'B', 'D', 'D', 'C', 'A', 'A', 'C',
   'D', 'A', 'B', 'A', 'B', 'B', 'A', 'C', 'A', 'C'

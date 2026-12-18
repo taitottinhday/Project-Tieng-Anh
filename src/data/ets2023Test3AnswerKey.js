@@ -2,29 +2,29 @@
 // - https://chuyendetienganh.com/bai-viet/dap-an-full-test-lcrc-ets-2023-moi-nhat
 // - https://api.chuyendetienganh.com/upload/post_upload/images/dap-an-test-3-ets-2023.jpg
 const listening = [
-  'C', 'D', 'B', 'C', 'B', 'A', 'B', 'A', 'A', 'A',
-  'C', 'C', 'A', 'B', 'B', 'C', 'C', 'C', 'B', 'C',
-  'A', 'B', 'C', 'C', 'A', 'B', 'B', 'C', 'A', 'B',
-  'C', 'B', 'C', 'D', 'A', 'B', 'C', 'B', 'C', 'A',
-  'B', 'A', 'D', 'A', 'C', 'C', 'B', 'D', 'A', 'C',
-  'A', 'D', 'A', 'B', 'D', 'B', 'C', 'B', 'B', 'C',
-  'A', 'C', 'B', 'D', 'C', 'B', 'A', 'A', 'C', 'B',
-  'C', 'B', 'B', 'A', 'C', 'D', 'C', 'A', 'D', 'C',
-  'A', 'D', 'D', 'A', 'D', 'C', 'A', 'D', 'B', 'D',
-  'B', 'B', 'A', 'C', 'C', 'A', 'D', 'A', 'C', 'D'
+  'D', 'C', 'D', 'B', 'B', 'D', 'A', 'A', 'C', 'B',
+  'B', 'A', 'C', 'B', 'A', 'A', 'B', 'B', 'A', 'C',
+  'C', 'A', 'C', 'A', 'B', 'C', 'B', 'C', 'C', 'B',
+  'C', 'C', 'B', 'D', 'B', 'A', 'D', 'D', 'B', 'D',
+  'C', 'B', 'B', 'D', 'C', 'D', 'C', 'A', 'D', 'D',
+  'C', 'A', 'B', 'D', 'D', 'D', 'B', 'A', 'C', 'D',
+  'A', 'B', 'C', 'C', 'B', 'C', 'A', 'C', 'B', 'C',
+  'C', 'C', 'A', 'A', 'C', 'B', 'C', 'C', 'A', 'D',
+  'B', 'C', 'C', 'B', 'D', 'C', 'A', 'A', 'D', 'C',
+  'B', 'D', 'C', 'A', 'A', 'A', 'C', 'B', 'C', 'D'
 ];
 
 const readingRelative = [
-  'A', 'A', 'D', 'B', 'A', 'D', 'C', 'C', 'A', 'D',
-  'A', 'C', 'A', 'B', 'C', 'D', 'A', 'A', 'B', 'C',
-  'D', 'D', 'A', 'C', 'B', 'B', 'D', 'C', 'D', 'D',
-  'A', 'C', 'A', 'D', 'B', 'D', 'B', 'C', 'B', 'A',
-  'C', 'A', 'A', 'A', 'D', 'C', 'B', 'D', 'B', 'A',
-  'B', 'A', 'C', 'C', 'D', 'A', 'C', 'C', 'C', 'B',
-  'D', 'D', 'C', 'D', 'C', 'A', 'C', 'B', 'D', 'A',
-  'A', 'A', 'A', 'D', 'C', 'A', 'C', 'B', 'D', 'B',
-  'B', 'C', 'D', 'C', 'A', 'C', 'D', 'D', 'B', 'A',
-  'B', 'D', 'D', 'C', 'A', 'D', 'B', 'C', 'A', 'C'
+  'C', 'B', 'A', 'B', 'D', 'C', 'C', 'B', 'A', 'D',
+  'D', 'C', 'C', 'D', 'A', 'A', 'B', 'A', 'C', 'D',
+  'D', 'D', 'C', 'B', 'D', 'A', 'D', 'A', 'B', 'D',
+  'C', 'D', 'A', 'B', 'C', 'B', 'B', 'A', 'C', 'B',
+  'C', 'A', 'C', 'D', 'A', 'A', 'A', 'D', 'D', 'B',
+  'C', 'A', 'B', 'C', 'D', 'B', 'C', 'C', 'C', 'A',
+  'C', 'B', 'D', 'B', 'B', 'D', 'C', 'A', 'A', 'C',
+  'C', 'B', 'B', 'A', 'D', 'B', 'D', 'A', 'A', 'B',
+  'D', 'B', 'D', 'B', 'D', 'C', 'B', 'D', 'A', 'D',
+  'D', 'B', 'C', 'C', 'D', 'D', 'A', 'B', 'C', 'D'
 ];
 
 const answerKey = {};

@@ -104,20 +104,20 @@ const teacherRatingOptionItems = Array.isArray(typeof teacherRatingOptions !== '
 
     <form action="<%= safeBaseUrl %>/student/feedback" method="POST" class="sf-form-grid">
       <div class="sf-field">
-        <label>Họ tên</label>
-        <input type="text" name="name" value="<%= studentName %>" required>
+        <label for="sf-field-1">Họ tên</label>
+        <input id="sf-field-1" type="text" name="name" value="<%= studentName %>" required>
       </div>
       <div class="sf-field">
-        <label>Email</label>
-        <input type="email" name="email" value="<%= studentEmail %>" required>
+        <label for="sf-field-2">Email</label>
+        <input id="sf-field-2" type="email" name="email" value="<%= studentEmail %>" required>
       </div>
       <div class="sf-field">
-        <label>Số điện thoại</label>
-        <input type="text" name="phone" placeholder="Có thể để trống nếu không cần gọi lại">
+        <label for="sf-field-3">Số điện thoại</label>
+        <input id="sf-field-3" type="text" name="phone" placeholder="Có thể để trống nếu không cần gọi lại">
       </div>
       <div class="sf-field">
-        <label>Loại góp ý</label>
-        <select name="goal" data-feedback-goal-select>
+        <label for="sf-field-4">Loại góp ý</label>
+        <select id="sf-field-4" name="goal" data-feedback-goal-select>
           <% feedbackGoalOptionItems.forEach((item) => { %>
             <option value="<%= item.key %>"><%= item.label %></option>
           <% }) %>
@@ -135,8 +135,8 @@ const teacherRatingOptionItems = Array.isArray(typeof teacherRatingOptions !== '
         <% } else { %>
           <div class="sf-form-grid" style="margin-top:0">
             <div class="sf-field">
-              <label>Lớp và giáo viên cần góp ý</label>
-              <select name="teacher_target" data-teacher-target-select>
+              <label for="sf-field-5">Lớp và giáo viên cần góp ý</label>
+              <select id="sf-field-5" name="teacher_target" data-teacher-target-select>
                 <option value="">Chọn lớp đang học</option>
                 <% teacherTargets.forEach((item) => { %>
                   <option value="<%= item.key %>">
@@ -147,8 +147,8 @@ const teacherRatingOptionItems = Array.isArray(typeof teacherRatingOptions !== '
               <div class="sf-helper">Mỗi góp ý giáo viên cần gắn với một lớp đang học để cả admin và giáo viên theo dõi đúng ngữ cảnh.</div>
             </div>
             <div class="sf-field">
-              <label>Mức độ hài lòng</label>
-              <select name="teacher_feedback_rating" data-teacher-rating-select>
+              <label for="sf-field-6">Mức độ hài lòng</label>
+              <select id="sf-field-6" name="teacher_feedback_rating" data-teacher-rating-select>
                 <option value="">Chọn mức đánh giá</option>
                 <% teacherRatingOptionItems.forEach((item) => { %>
                   <option value="<%= item.key %>"><%= item.label %></option>
@@ -161,8 +161,8 @@ const teacherRatingOptionItems = Array.isArray(typeof teacherRatingOptions !== '
       </div>
 
       <div class="sf-field full">
-        <label>Nội dung góp ý</label>
-        <textarea
+        <label for="sf-field-7">Nội dung góp ý</label>
+        <textarea id="sf-field-7"
           name="message"
           data-feedback-message
           placeholder="Ví dụ: Thầy/cô giảng dễ hiểu, chữa bài kỹ, nhưng em muốn tốc độ chữa đề chậm hơn một chút ở phần listening..."

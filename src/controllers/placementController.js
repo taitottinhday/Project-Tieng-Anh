@@ -182,7 +182,7 @@ async function showTest(req, res) {
             });
         }
 
-        const test = await testModel.getTestById(testId);
+        const test = await testModel.getTestById(testId).catch(() => null);
 
         if (!test || !test.is_public || !test.is_active) {
             return res.status(404).send('Không tìm thấy bài test');
@@ -214,7 +214,7 @@ async function takeTest(req, res) {
             });
         }
 
-        const test = await testModel.getTestById(testId);
+        const test = await testModel.getTestById(testId).catch(() => null);
 
         if (!test || !test.is_public || !test.is_active) {
             return res.status(404).send('Không tìm thấy bài test');
@@ -270,7 +270,7 @@ async function submitTest(req, res) {
             return res.redirect('/placement-tests/result/latest');
         }
 
-        const test = await testModel.getTestById(testId);
+        const test = await testModel.getTestById(testId).catch(() => null);
         if (!test) {
             return res.status(404).send('Bài test không tồn tại');
         }
@@ -350,7 +350,7 @@ async function showResult(req, res) {
         }
 
         const attemptId = req.params.attemptId;
-        const attempt = await testModel.getAttemptById(attemptId);
+        const attempt = await testModel.getAttemptById(attemptId).catch(() => null);
 
         if (!attempt) {
             return res.status(404).send('Không tìm thấy kết quả');

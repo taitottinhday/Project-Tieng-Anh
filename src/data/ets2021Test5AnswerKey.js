@@ -3,7 +3,7 @@
 // - https://api.chuyendetienganh.com/upload/post_upload/images/image(5).png
 // - https://api.chuyendetienganh.com/upload/post_upload/images/image(10).png
 const listening = [
-  'A', 'B', 'D', 'C', 'B', 'A', 'B', 'C', 'A', 'B',
+  'B', 'B', 'D', 'C', 'B', 'A', 'B', 'C', 'A', 'B',
   'B', 'C', 'A', 'A', 'C', 'A', 'C', 'C', 'B', 'A',
   'A', 'A', 'B', 'A', 'B', 'B', 'C', 'C', 'B', 'A',
   'A', 'C', 'B', 'B', 'A', 'B', 'D', 'C', 'B', 'C',

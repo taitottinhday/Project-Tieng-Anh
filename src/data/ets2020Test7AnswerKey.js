@@ -3,7 +3,7 @@
 // - https://api.chuyendetienganh.com/upload/post_upload/images/07-2020/test-7.jpg
 // - https://api.chuyendetienganh.com/upload/post_upload/images/97998970_2642911482614213_7428367515794800640_n.jpg
 const listening = [
-  'A', 'C', 'C', 'B', 'D', 'A', 'C', 'A', 'C', 'B',
+  'A', 'C', 'C', 'B', 'D', 'A', 'A', 'C', 'C', 'B',
   'C', 'B', 'C', 'C', 'A', 'B', 'B', 'C', 'C', 'B',
   'C', 'C', 'A', 'C', 'A', 'B', 'A', 'B', 'A', 'B',
   'A', 'B', 'A', 'C', 'B', 'A', 'A', 'C', 'D', 'B',
