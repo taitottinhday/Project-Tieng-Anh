@@ -83,6 +83,7 @@ app.use(session(sessionConfig));
 app.use(flash());
 
 // Expose user and variables to views
+const { friendlyErrors, notFound, serverError } = require('./middleware/friendlyErrors');
 app.use((req, res, next) => {
   res.locals.user = (req.session && req.session.user) ? req.session.user : null;
   res.locals.baseUrl = baseUrl;
@@ -103,6 +104,9 @@ app.use((req, res, next) => {
 
   next();
 });
+
+// Lỗi 403/404/500 dạng chữ trơn được vẽ lại bằng khung giao diện (xem middleware/friendlyErrors).
+app.use(friendlyErrors);
 
 app.use(async (req, res, next) => {
   const role = req.session?.user?.role;
@@ -270,10 +274,8 @@ if (allowLegacyMakeAdminRoute) {
 }
 const registerCourseRoute = require("./routes/registerCourse");
 app.use(baseUrl + "/register-course", registerCourseRoute);
-// Error handler
-app.use((err, req, res, next) => {
-  console.error("ERROR:", err);
-  res.status(500).send("Server Error");
-});
+// Đường dẫn không tồn tại, rồi lỗi máy chủ
+app.use(notFound);
+app.use(serverError);
 
 module.exports = app;

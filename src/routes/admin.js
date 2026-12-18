@@ -261,11 +261,11 @@ function paymentMethodLabel(method) {
 function paymentStatusLabel(status) {
   const labels = {
     pending: "Cho duyet",
-    confirmed: "Da xac nhan",
+    confirmed: "Đã xác nhận",
     rejected: "Tu choi",
   };
 
-  return labels[status] || status || "Chua cap nhat";
+  return labels[status] || status || "Chưa cập nhật";
 }
 
 function buildActivityFeed({ messages = [], payments = [], enrollments = [], baseUrl = "" }) {
@@ -292,7 +292,7 @@ function buildActivityFeed({ messages = [], payments = [], enrollments = [], bas
           : item.status === "rejected"
             ? "rose"
             : "amber",
-      title: item.student_name || "Cap nhat thanh toan",
+      title: item.student_name || "Cập nhật thanh toán",
       label: "Finance",
       meta: `${paymentMethodLabel(item.method)} - ${paymentStatusLabel(item.status)} - ${toNumber(item.amount).toLocaleString("vi-VN")} VND`,
       at: item.paid_at || null,
@@ -304,9 +304,9 @@ function buildActivityFeed({ messages = [], payments = [], enrollments = [], bas
     activity.push({
       id: `enrollment-${item.id}`,
       tone: item.status === "completed" ? "emerald" : item.status === "canceled" ? "rose" : "violet",
-      title: item.student_name || "Cap nhat ghi danh",
+      title: item.student_name || "Cập nhật ghi danh",
       label: "Enrollment",
-      meta: `${item.course_name || "Chua co ten khoa hoc"} - ${item.class_code || "Chua co ma lop"}`,
+      meta: `${item.course_name || "Chưa có tên khóa học"} - ${item.class_code || "Chưa có mã lớp"}`,
       at: item.enrolled_at || null,
       href: `${baseUrl}/admin#classes`,
     });
@@ -1375,7 +1375,7 @@ router.get("/admin", isLoggedIn, isAdmin, async (req, res) => {
     return renderAdminWorkspace(req, res, "overview");
   } catch (err) {
     console.error("[admin] Error:", err);
-    return sendPublicError(res, err, 500, "Khong the tai trang quan tri luc nay.");
+    return sendPublicError(res, err, 500, "Không thể tải trang quản trị lúc này.");
   }
 });
 
@@ -1384,7 +1384,7 @@ router.get("/admin/students", isLoggedIn, isAdmin, async (req, res) => {
     return renderAdminWorkspace(req, res, "students");
   } catch (err) {
     console.error("[admin students] Error:", err);
-    return sendPublicError(res, err, 500, "Khong the tai trang quan ly hoc vien luc nay.");
+    return sendPublicError(res, err, 500, "Không thể tải trang quản lý học viên lúc này.");
   }
 });
 
@@ -1393,24 +1393,24 @@ router.get("/admin/students/:id", isLoggedIn, isAdmin, async (req, res) => {
     const studentId = Number(req.params.id);
 
     if (!studentId) {
-      return sendPublicError(res, new Error("Ma hoc vien khong hop le."), 404, "Khong tim thay hoc vien.");
+      return sendPublicError(res, new Error("Mã học viên không hợp lệ."), 404, "Không tìm thấy học viên.");
     }
 
     const studentDetail = await loadAdminStudentDetail(studentId);
 
     if (!studentDetail) {
-      return sendPublicError(res, new Error("Khong tim thay hoc vien."), 404, "Khong tim thay hoc vien.");
+      return sendPublicError(res, new Error("Không tìm thấy học viên."), 404, "Không tìm thấy học viên.");
     }
 
     return renderWithLayout(res, "admin-person-detail", {
-      title: `Ho so hoc vien ${studentDetail.profile.full_name || `#${studentId}`}`,
+      title: `Hồ sơ học viên ${studentDetail.profile.full_name || `#${studentId}`}`,
       username: req.session.user?.username,
       personType: "student",
       personDetail: studentDetail,
     });
   } catch (err) {
     console.error("[admin student detail] Error:", err);
-    return sendPublicError(res, err, 500, "Khong the tai ho so hoc vien luc nay.");
+    return sendPublicError(res, err, 500, "Không thể tải hồ sơ học viên lúc này.");
   }
 });
 
@@ -1419,7 +1419,7 @@ router.get("/admin/teachers", isLoggedIn, isAdmin, async (req, res) => {
     return renderAdminWorkspace(req, res, "teachers");
   } catch (err) {
     console.error("[admin teachers] Error:", err);
-    return sendPublicError(res, err, 500, "Khong the tai trang quan ly giao vien luc nay.");
+    return sendPublicError(res, err, 500, "Không thể tải trang quản lý giáo viên lúc này.");
   }
 });
 
@@ -1428,24 +1428,24 @@ router.get("/admin/teachers/:id", isLoggedIn, isAdmin, async (req, res) => {
     const teacherId = Number(req.params.id);
 
     if (!teacherId) {
-      return sendPublicError(res, new Error("Ma giao vien khong hop le."), 404, "Khong tim thay giao vien.");
+      return sendPublicError(res, new Error("Mã giáo viên không hợp lệ."), 404, "Không tìm thấy giáo viên.");
     }
 
     const teacherDetail = await loadAdminTeacherDetail(teacherId);
 
     if (!teacherDetail) {
-      return sendPublicError(res, new Error("Khong tim thay giao vien."), 404, "Khong tim thay giao vien.");
+      return sendPublicError(res, new Error("Không tìm thấy giáo viên."), 404, "Không tìm thấy giáo viên.");
     }
 
     return renderWithLayout(res, "admin-person-detail", {
-      title: `Ho so giao vien ${teacherDetail.profile.full_name || `#${teacherId}`}`,
+      title: `Hồ sơ giáo viên ${teacherDetail.profile.full_name || `#${teacherId}`}`,
       username: req.session.user?.username,
       personType: "teacher",
       personDetail: teacherDetail,
     });
   } catch (err) {
     console.error("[admin teacher detail] Error:", err);
-    return sendPublicError(res, err, 500, "Khong the tai ho so giao vien luc nay.");
+    return sendPublicError(res, err, 500, "Không thể tải hồ sơ giáo viên lúc này.");
   }
 });
 
@@ -1486,7 +1486,7 @@ router.post("/admin/classes/add", isLoggedIn, isAdmin, express.urlencoded({ exte
       schedule_text: req.body.schedule_text,
     });
 
-    setFlash(req, "success_msg", `Da tao lop ${createdClass?.code || ""} thanh cong.`);
+    setFlash(req, "success_msg", `Đã tạo lớp ${createdClass?.code || ""} thành công.`);
     return res.redirect(adminRedirect(req, "classes"));
   } catch (err) {
     setFlash(req, "error_msg", err.message || "Khong the tao lop hoc.");
@@ -1503,7 +1503,7 @@ router.post("/admin/students/add", isLoggedIn, isAdmin, express.urlencoded({ ext
       const dob = normalizeDateInput(req.body.dob);
 
       if (!fullName) {
-        setFlash(req, "error_msg", "Ho ten hoc vien la bat buoc.");
+        setFlash(req, "error_msg", "Họ tên học viên là bắt buộc.");
         return res.redirect(adminRedirect(req, "students"));
       }
 
@@ -1515,7 +1515,7 @@ router.post("/admin/students/add", isLoggedIn, isAdmin, express.urlencoded({ ext
         [fullName, phone, email, dob]
       );
 
-      setFlash(req, "success_msg", "Da tao ho so hoc vien thanh cong.");
+      setFlash(req, "success_msg", "Đã tạo hồ sơ học viên thành công.");
       return res.redirect(adminRedirect(req, "students"));
     }
 
@@ -1534,9 +1534,9 @@ router.post("/admin/students/add", isLoggedIn, isAdmin, express.urlencoded({ ext
       portal_password: req.body.portal_password,
     });
 
-    const classLabel = result.classInfo?.code ? ` lop ${result.classInfo.code}` : "";
-    const portalLabel = result.user?.id ? " Tai khoan hoc vien da duoc lien ket." : "";
-    setFlash(req, "success_msg", `Da tao ho so va ghi danh hoc vien vao${classLabel}.${portalLabel}`);
+    const classLabel = result.classInfo?.code ? ` lớp ${result.classInfo.code}` : "";
+    const portalLabel = result.user?.id ? " Tài khoản học viên đã được liên kết." : "";
+    setFlash(req, "success_msg", `Đã tạo hồ sơ và ghi danh học viên vào${classLabel}.${portalLabel}`);
     return res.redirect(adminRedirect(req, "students"));
   } catch (err) {
     setFlash(req, "error_msg", err.message || "Khong the tao ho so hoc vien.");
@@ -1553,7 +1553,7 @@ router.post("/admin/students/:id/update", isLoggedIn, isAdmin, express.urlencode
     const dob = normalizeDateInput(req.body.dob);
 
     if (!id || !fullName) {
-      setFlash(req, "error_msg", "Thong tin hoc vien chua day du.");
+      setFlash(req, "error_msg", "Thông tin học viên chưa đầy đủ.");
       return res.redirect(adminRedirect(req, "students"));
     }
 
@@ -1566,10 +1566,10 @@ router.post("/admin/students/:id/update", isLoggedIn, isAdmin, express.urlencode
       [fullName, phone, email, dob, id]
     );
 
-    setFlash(req, "success_msg", "Da cap nhat ho so hoc vien.");
+    setFlash(req, "success_msg", "Đã cập nhật hồ sơ học viên.");
     return res.redirect(adminRedirect(req, "students"));
   } catch (err) {
-    setFlash(req, "error_msg", "Khong the cap nhat ho so hoc vien.");
+    setFlash(req, "error_msg", "Không thể cập nhật hồ sơ học viên.");
     return res.redirect(adminRedirect(req, "students"));
   }
 });
@@ -1579,16 +1579,16 @@ router.post("/admin/students/:id/delete", isLoggedIn, isAdmin, async (req, res) 
     const id = Number(req.params.id);
 
     if (!id) {
-      setFlash(req, "error_msg", "Ma hoc vien khong hop le.");
+      setFlash(req, "error_msg", "Mã học viên không hợp lệ.");
       return res.redirect(adminRedirect(req, "students"));
     }
 
     await db.query("DELETE FROM students WHERE id = ?", [id]);
 
-    setFlash(req, "success_msg", "Da xoa ho so hoc vien.");
+    setFlash(req, "success_msg", "Đã xóa hồ sơ học viên.");
     return res.redirect(adminRedirect(req, "students"));
   } catch (err) {
-    setFlash(req, "error_msg", "Khong the xoa ho so hoc vien.");
+    setFlash(req, "error_msg", "Không thể xóa hồ sơ học viên.");
     return res.redirect(adminRedirect(req, "students"));
   }
 });
@@ -1605,9 +1605,9 @@ router.post("/admin/teachers/add", isLoggedIn, isAdmin, express.urlencoded({ ext
     });
 
     const assignmentLabel = result.classIds.length
-      ? ` Da gan ${result.classIds.length} lop cho giao vien.`
+      ? ` Đã gán ${result.classIds.length} lớp cho giáo viên.`
       : "";
-    setFlash(req, "success_msg", `Da tao ho so giao vien thanh cong.${assignmentLabel}`);
+    setFlash(req, "success_msg", `Đã tạo hồ sơ giáo viên thành công.${assignmentLabel}`);
     return res.redirect(adminRedirect(req, "teachers"));
   } catch (err) {
     setFlash(req, "error_msg", err.message || "Khong the tao ho so giao vien.");
@@ -1625,7 +1625,7 @@ router.post("/admin/teachers/assign-classes", isLoggedIn, isAdmin, express.urlen
     setFlash(
       req,
       "success_msg",
-      `Da cap nhat phan cong lop cho ${result.teacher?.full_name || "giao vien"} (${result.classIds.length} lop).`
+      `Đã cập nhật phân công lớp cho ${result.teacher?.full_name || "giáo viên"} (${result.classIds.length} lớp).`
     );
     return res.redirect(adminRedirect(req, "teachers"));
   } catch (err) {
@@ -1642,7 +1642,7 @@ router.post("/admin/teachers/:id/update", isLoggedIn, isAdmin, express.urlencode
     const email = normalizeText(req.body.email);
 
     if (!id || !fullName) {
-      setFlash(req, "error_msg", "Thong tin giao vien chua day du.");
+      setFlash(req, "error_msg", "Thông tin giáo viên chưa đầy đủ.");
       return res.redirect(adminRedirect(req, "teachers"));
     }
 
@@ -1655,10 +1655,10 @@ router.post("/admin/teachers/:id/update", isLoggedIn, isAdmin, express.urlencode
       [fullName, phone, email, id]
     );
 
-    setFlash(req, "success_msg", "Da cap nhat ho so giao vien.");
+    setFlash(req, "success_msg", "Đã cập nhật hồ sơ giáo viên.");
     return res.redirect(adminRedirect(req, "teachers"));
   } catch (err) {
-    setFlash(req, "error_msg", "Khong the cap nhat ho so giao vien.");
+    setFlash(req, "error_msg", "Không thể cập nhật hồ sơ giáo viên.");
     return res.redirect(adminRedirect(req, "teachers"));
   }
 });
@@ -1668,16 +1668,16 @@ router.post("/admin/teachers/:id/delete", isLoggedIn, isAdmin, async (req, res) 
     const id = Number(req.params.id);
 
     if (!id) {
-      setFlash(req, "error_msg", "Ma giao vien khong hop le.");
+      setFlash(req, "error_msg", "Mã giáo viên không hợp lệ.");
       return res.redirect(adminRedirect(req, "teachers"));
     }
 
     await db.query("DELETE FROM teachers WHERE id = ?", [id]);
 
-    setFlash(req, "success_msg", "Da xoa ho so giao vien.");
+    setFlash(req, "success_msg", "Đã xóa hồ sơ giáo viên.");
     return res.redirect(adminRedirect(req, "teachers"));
   } catch (err) {
-    setFlash(req, "error_msg", "Khong the xoa ho so giao vien.");
+    setFlash(req, "error_msg", "Không thể xóa hồ sơ giáo viên.");
     return res.redirect(adminRedirect(req, "teachers"));
   }
 });
@@ -1707,7 +1707,7 @@ router.post(
         answerKeyFile,
       });
 
-      setFlash(req, "success_msg", `Da dang ky de thi ${entry.title}. Thu vien full test va theo part/reading se tu dong cap nhat.`);
+      setFlash(req, "success_msg", `Đã đăng ký đề thi ${entry.title}. Thư viện full test và theo part/reading sẽ tự động cập nhật.`);
       return res.redirect(adminRedirect(req, "content"));
     } catch (err) {
       setFlash(req, "error_msg", err.message || "Khong the them de thi moi.");
@@ -1775,7 +1775,7 @@ router.post(
         resourceFile: req.file,
       });
 
-      setFlash(req, "success_msg", `Da tai len tai lieu ${entry.title}.`);
+      setFlash(req, "success_msg", `Đã tải lên tài liệu ${entry.title}.`);
       return res.redirect(adminRedirect(req, "content"));
     } catch (err) {
       setFlash(req, "error_msg", err.message || "Khong the tai tai lieu len web.");

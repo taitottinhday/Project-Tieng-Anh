@@ -1180,7 +1180,7 @@ router.get("/auth/facebook/callback", async (req, res, next) => {
       req.session.oauthState.provider !== "facebook" ||
       req.session.oauthState.value !== state
     ) {
-      req.flash("error_msg", "Phien dang nhap Facebook popup khong hop le. Vui long thu lai.");
+      req.flash("error_msg", "Phiên đăng nhập Facebook popup không hợp lệ. Vui lòng thử lại.");
       req.session.oauthState = null;
       return renderOAuthPopupResult(res, { redirectTo: req.baseUrl + "/login" });
     }
@@ -1189,12 +1189,12 @@ router.get("/auth/facebook/callback", async (req, res, next) => {
     req.session.oauthState = null;
 
     if (error) {
-      req.flash("error_msg", "Ban da huy dang nhap bang Facebook.");
+      req.flash("error_msg", "Bạn đã hủy đăng nhập bằng Facebook.");
       return renderOAuthPopupResult(res, { redirectTo: req.baseUrl + "/login" });
     }
 
     if (!code) {
-      req.flash("error_msg", "Khong nhan duoc ma xac thuc tu Facebook.");
+      req.flash("error_msg", "Không nhận được mã xác thực từ Facebook.");
       return renderOAuthPopupResult(res, { redirectTo: req.baseUrl + "/login" });
     }
 
@@ -1216,7 +1216,7 @@ router.get("/auth/facebook/callback", async (req, res, next) => {
     console.error("facebook popup callback error:", err);
     req.flash(
       "error_msg",
-      "Khong the hoan tat dang nhap bang Facebook luc nay. Vui long thu lai."
+      "Không thể hoàn tất đăng nhập bằng Facebook lúc này. Vui lòng thử lại."
     );
     req.session.oauthState = null;
     return renderOAuthPopupResult(res, { redirectTo: req.baseUrl + "/login" });

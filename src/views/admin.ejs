@@ -2214,14 +2214,14 @@ const classState = (item) => {
       <div class="admin-panel-header">
         <div>
           <h2>Van hanh lop hoc</h2>
-          <p>Tao lop moi va xu ly ghi danh offline theo dung logic ho so, tai khoan va classroom.</p>
+          <p>Tạo lớp mới và xử lý ghi danh offline theo đúng logic hồ sơ, tài khoản và classroom.</p>
         </div>
       </div>
 
       <div class="admin-ops-stack">
         <div class="admin-ops-card" id="class-operations" data-admin-card-view="overview" style="<%= isOverviewView ? '' : 'display:none' %>">
           <h3>Tao lop hoc moi</h3>
-          <p>Moi lop duoc gan khoa hoc, lich hoc, phong hoc va giao vien phu trach ngay tu dau.</p>
+          <p>Mỗi lớp được gán khóa học, lịch học, phòng học và giáo viên phụ trách ngay từ đầu.</p>
           <form method="POST" action="<%= safeBaseUrl %>/admin/classes/add" class="admin-form-grid">
             <div class="admin-field">
               <label for="class-code-create">Ma lop</label>
@@ -2250,7 +2250,7 @@ const classState = (item) => {
               </select>
             </div>
             <div class="admin-field">
-              <label for="class-start-create">Ngay bat dau</label>
+              <label for="class-start-create">Ngày bắt đầu</label>
               <input class="admin-input" id="class-start-create" name="start_date" type="date">
             </div>
             <div class="admin-field">

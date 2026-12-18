@@ -786,6 +786,9 @@ function buildMockFullTestExam(testId, baseUrl = '') {
     mode: 'mock_full_test',
     modeLabel: 'Thi thử Full Test',
     description: 'Bài thi gồm đủ 200 câu và 7 phần TOEIC.',
+    // Trang giới thiệu đọc hai số này; đề full test không khai báo nên trước đây hiện "0 phần" và "0 điểm".
+    partsCount: sourceExam.partsCount || (Array.isArray(sourceExam.partSummary) && sourceExam.partSummary.length) || 7,
+    maxScore: sourceExam.maxScore || 990,
     sourceLabel,
     badgeLabel: sourceExam.collectionLabel || sourceExam.bookName || '',
     accessLabel: 'Free',

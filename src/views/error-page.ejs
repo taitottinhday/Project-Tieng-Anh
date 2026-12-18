@@ -1,0 +1,36 @@
+<%
+const safeBase = typeof baseUrl === 'string' ? baseUrl : '';
+const loggedIn = Boolean(typeof user !== 'undefined' && user);
+%>
+<style>
+  .ep{min-height:56vh;display:flex;align-items:center;justify-content:center;padding:36px 16px}
+  .ep-card{width:min(560px,100%);padding:34px 28px;border-radius:26px;background:rgba(255,255,255,.96);border:1px solid rgba(89,106,191,.16);box-shadow:0 22px 44px rgba(39,62,122,.12);text-align:center}
+  .ep-code{display:inline-flex;align-items:center;justify-content:center;min-width:86px;height:40px;padding:0 16px;border-radius:999px;background:#eef3ff;color:#2f4fc5;font-weight:800;letter-spacing:.04em}
+  .ep-card h1{margin:16px 0 8px;font-size:clamp(1.5rem,5vw,2rem);line-height:1.2;color:#16294f;background:none;-webkit-text-fill-color:#16294f}
+  .ep-card p{margin:0 auto;max-width:44ch;color:#4a5a73;line-height:1.6}
+  .ep-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+  .ep-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;font-weight:800;text-decoration:none;cursor:pointer;border:2px solid #cfd8ee;background:#fff;color:#243b73;font-size:1rem;font-family:inherit}
+  .ep-btn.primary{background:#4255ff;border-color:#4255ff;color:#fff;box-shadow:0 4px 0 #2f3fc4}
+  .ep-btn:hover{filter:brightness(.97)}
+</style>
+<main class="ep">
+  <section class="ep-card" role="alert">
+    <span class="ep-code"><%= status %></span>
+    <h1><%= heading %></h1>
+    <% if (message) { %><p><%= message %></p><% } %>
+    <div class="ep-actions">
+      <button type="button" class="ep-btn" data-ep-back>← Quay lại</button>
+      <a class="ep-btn primary" href="<%= safeBase %>/">Về trang chủ</a>
+      <% if (!loggedIn && status !== 500) { %><a class="ep-btn" href="<%= safeBase %>/login">Đăng nhập</a><% } %>
+    </div>
+  </section>
+</main>
+<script>
+  (function () {
+    var back = document.querySelector('[data-ep-back]');
+    if (!back) return;
+    back.addEventListener('click', function () {
+      if (window.history.length > 1) window.history.back(); else window.location.href = '<%= safeBase %>/';
+    });
+  })();
+</script>

@@ -166,6 +166,15 @@
       font-size: 1.05rem;
     }
 
+    /* "0/6" nằm trong <strong><span>0</span>/6</strong>: không cho span con thừa hưởng kiểu nhãn nhỏ viết hoa nên số bị rớt dòng. */
+    .ps-summary-card strong span {
+      display: inline;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: none;
+    }
+
     .ps-scroll {
       flex: 1;
       min-height: 0;
@@ -795,7 +804,104 @@
       }
     }
 
+    /* Điện thoại và máy tính bảng: câu hỏi lên ngay đầu trang, đồng hồ và số câu đã làm dính trên cùng,
+       bảng số câu và nút nộp bài xuống dưới. Trước đây cả cột bên trái xếp trên cùng nên phải cuộn gần hai màn hình mới thấy đề. */
+    @media (max-width: 1180px) {
+      .ps-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .ps-sidebar {
+        display: contents;
+      }
+
+      .ps-side-top {
+        order: 0;
+        border-radius: 22px;
+        padding: 12px 16px;
+        gap: 4px;
+      }
+
+      .ps-side-top .ps-kicker,
+      .ps-side-top p {
+        display: none;
+      }
+
+      .ps-side-top h1 {
+        font-size: 1.2rem;
+      }
+
+      .ps-summary {
+        order: 1;
+        position: sticky;
+        top: 6px;
+        z-index: 30;
+        padding: 8px 10px;
+        border: 1px solid var(--ps-line);
+        border-radius: 18px;
+        box-shadow: var(--ps-shadow);
+      }
+
+      .ps-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .ps-summary-card:nth-child(n + 3) {
+        display: none;
+      }
+
+      .ps-summary-card {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 14px;
+      }
+
+      .ps-summary-card strong {
+        margin-top: 0;
+        white-space: nowrap;
+      }
+
+      .ps-head-meta {
+        display: none;
+      }
+
+      /* Nghe/đọc đề (âm thanh, ảnh, đoạn văn) trước rồi mới tới các đáp án, như khi làm bài thật. */
+      .ps-answer-stage {
+        order: 0;
+      }
+
+      .ps-main {
+        order: 2;
+      }
+
+      .ps-scroll {
+        order: 3;
+        max-height: none;
+        border-radius: 22px;
+        border: 1px solid var(--ps-line);
+        background: rgba(255, 255, 255, 0.92);
+      }
+
+      .ps-side-footer {
+        order: 4;
+        border-radius: 22px;
+        border: 1px solid var(--ps-line);
+      }
+    }
+
     @media (max-width: 720px) {
+      /* Bỏ hai dòng nhắc chung chung để các lựa chọn A/B/C/D lên gần đề hơn. */
+      .ps-answer-head > span,
+      .ps-flag-status {
+        display: none;
+      }
+
       body {
         padding: 10px;
         overflow: auto;

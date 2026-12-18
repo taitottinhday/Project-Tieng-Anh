@@ -576,8 +576,8 @@ async function createOfflineStudentEnrollment(payload = {}) {
     if (user?.id && enrollment.status === "active") {
       await createStudentNotification({
         userId: user.id,
-        title: "Ban da duoc them vao lop hoc",
-        message: `${student.full_name || "Hoc vien"} da duoc xep vao lop ${classInfo.code} - ${classInfo.course_name || "lop hoc"}.`,
+        title: "Bạn đã được thêm vào lớp học",
+        message: `${student.full_name || "Học viên"} đã được xếp vào lớp ${classInfo.code} - ${classInfo.course_name || "lớp học"}.`,
         href: `/student/classroom/${classInfo.id}`,
       }, connection);
     }

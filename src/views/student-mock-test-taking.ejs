@@ -142,7 +142,7 @@
           groupFirstNumber: Number(screen.dataset.groupFirstNumber || screen.dataset.questionId || 0),
           groupLastNumber: Number(screen.dataset.groupLastNumber || screen.dataset.questionId || 0),
           audioUrl: screen.dataset.audioUrl || "",
-          headline: screen.dataset.headline || `Cau ${questionId}`,
+          headline: screen.dataset.headline || `Câu ${questionId}`,
           partTitle: screen.dataset.partTitle || ""
         }];
       }));
@@ -293,7 +293,7 @@
         if (!isSubmitConfirmed && examEndAt && secondsLeft <= 0) {
           window.clearInterval(timerIntervalId);
           timerIntervalId = null;
-          alert("Het thoi gian lam bai. He thong se tu dong nop bai thi thu.");
+          alert("Hết giờ làm bài. Hệ thống sẽ tự động nộp bài thi thử.");
           forceSubmitExam();
         }
       };
@@ -377,23 +377,23 @@
           if (!meta || !meta.listeningGroupId) return;
 
           if (phase === "reading") {
-            element.textContent = "Listening da hoan tat";
+            element.textContent = "Listening đã hoàn tất";
             return;
           }
 
           if (meta.listeningGroupId !== currentGroupId) {
-            element.textContent = `Cho den cum cau ${meta.groupFirstNumber}-${meta.groupLastNumber}`;
+            element.textContent = `Chờ đến cụm câu ${meta.groupFirstNumber}-${meta.groupLastNumber}`;
             return;
           }
 
           if (listeningStage === "audio") {
-            element.textContent = `Audio dang phat ngam cho cum ${meta.groupFirstNumber}-${meta.groupLastNumber}`;
+            element.textContent = `Audio đang phát ngầm cho cụm ${meta.groupFirstNumber}-${meta.groupLastNumber}`;
             return;
           }
 
           element.textContent = meta.id === String(currentQuestionId)
-            ? "Khoang 4 giay de chon dap an truoc khi tu chuyen cau"
-            : "Sap tu chuyen den cau nay";
+            ? "Khoảng 4 giây để chọn đáp án trước khi tự chuyển câu"
+            : "Sắp tự chuyển đến câu này";
         });
       };
 
@@ -461,15 +461,15 @@
           const status = getScreen(questionId)?.querySelector("[data-flag-status]");
           button.classList.toggle("active", isFlagged);
           button.setAttribute("aria-pressed", isFlagged ? "true" : "false");
-          button.setAttribute("aria-label", `${isFlagged ? "Bo gan co" : "Gan co"} cau ${questionId}`);
+          button.setAttribute("aria-label", `${isFlagged ? "Bỏ gắn cờ" : "Gắn cờ"} câu ${questionId}`);
           if (label) {
             label.textContent = isFlagged ? "Bo co" : "Gan co";
           }
           if (!status) return;
           if (phase === "reading" && isFlagged) {
-            status.textContent = "Da gan co, ban co the quay lai cau nay trong phan Reading.";
+            status.textContent = "Đã gắn cờ, bạn có thể quay lại câu này trong phần Reading.";
           } else if (phase === "listening" && isFlagged) {
-            status.textContent = "Da gan co de ghi nho, nhung phan nghe khong cho quay lai cau cu.";
+            status.textContent = "Đã gắn cờ để ghi nhớ, nhưng phần nghe không cho quay lại câu cũ.";
           } else {
             status.textContent = "";
           }
@@ -481,16 +481,16 @@
 
         if (currentScreen) {
           const meta = getMeta(currentQuestionId);
-          const answeredLabel = answeredSet.has(String(currentQuestionId)) ? "Da chon dap an" : "Chua tra loi";
-          const flaggedLabel = flaggedSet.has(String(currentQuestionId)) ? "Da gan co" : "Khong gan co";
-          if (headlineEl) headlineEl.textContent = currentScreen.dataset.headline || `Cau ${currentQuestionId}`;
+          const answeredLabel = answeredSet.has(String(currentQuestionId)) ? "Đã chọn đáp án" : "Chưa trả lời";
+          const flaggedLabel = flaggedSet.has(String(currentQuestionId)) ? "Đã gắn cờ" : "Không gắn cờ";
+          if (headlineEl) headlineEl.textContent = currentScreen.dataset.headline || `Câu ${currentQuestionId}`;
           if (sublineEl) {
             if (phase === "reading") {
               sublineEl.textContent = `${currentScreen.dataset.partTitle || ""} | ${answeredLabel} | ${flaggedLabel}`;
             } else {
               const listeningMessage = listeningStage === "audio"
-                ? `Listening dang phat ngam theo cum ${meta?.groupFirstNumber || currentQuestionId}-${meta?.groupLastNumber || currentQuestionId}`
-                : "Con khoang 4 giay de chon dap an truoc khi tu chuyen cau tiep theo";
+                ? `Listening đang phát ngầm theo cụm ${meta?.groupFirstNumber || currentQuestionId}-${meta?.groupLastNumber || currentQuestionId}`
+                : "Còn khoảng 4 giây để chọn đáp án trước khi tự chuyển câu tiếp theo";
               sublineEl.textContent = `${currentScreen.dataset.partTitle || ""} | ${answeredLabel} | ${listeningMessage}`;
             }
           }
@@ -499,7 +499,7 @@
           if (currentButton) currentButton.scrollIntoView({ block: "nearest", inline: "nearest" });
         } else if (phase === "listening_complete") {
           if (headlineEl) headlineEl.textContent = "Hoan tat Listening | Chuyen sang Reading";
-          if (sublineEl) sublineEl.textContent = "Phan nghe da ket thuc. Bam nut chuyen sang Reading de mo cac cau 101-200.";
+          if (sublineEl) sublineEl.textContent = "Phần nghe đã kết thúc. Bấm nút chuyển sang Reading để mở các câu 101–200.";
         }
 
         updateFooterControls();
@@ -609,9 +609,9 @@
           if (playPromise && typeof playPromise.catch === "function") {
             playPromise.catch(() => {
               showLaunchOverlay({
-                title: "Tiep tuc phan Listening",
-                copy: "Timer van dang chay. Nhan de tiep tuc audio cua cum hien tai.",
-                buttonLabel: "Tiep tuc phan Listening"
+                title: "Tiếp tục phần Listening",
+                copy: "Bộ đếm giờ vẫn đang chạy. Nhấn để tiếp tục audio của cụm hiện tại.",
+                buttonLabel: "Tiếp tục phần Listening"
               });
             });
           }
@@ -701,23 +701,23 @@
         if (examEndAt) startTimer();
         syncUi();
         showLaunchOverlay({
-          title: "Tiep tuc phan Listening",
-          copy: listeningStage === "post_audio" ? "Timer van dang chay. Nhan de tiep tuc chuoi auto chuyen cau cua cum hien tai." : "Timer van dang chay. Nhan de tiep tuc audio cua cum hien tai.",
-          buttonLabel: "Tiep tuc phan Listening"
+          title: "Tiếp tục phần Listening",
+          copy: listeningStage === "post_audio" ? "Bộ đếm giờ vẫn đang chạy. Nhấn để tiếp tục chuỗi tự chuyển câu của cụm hiện tại." : "Bộ đếm giờ vẫn đang chạy. Nhấn để tiếp tục audio của cụm hiện tại.",
+          buttonLabel: "Tiếp tục phần Listening"
         });
       } else {
         phase = "launch";
         currentQuestionId = listeningIds[0] || readingIds[0] || null;
         syncUi();
         showLaunchOverlay({
-          title: listeningIds.length ? "San sang bat dau phan Listening?" : "San sang bat dau phan Reading?",
-          copy: listeningIds.length ? "Ngay khi ban tiep tuc, timer se chay va audio phan nghe se phat ngam theo file goc. Cac o so cau 1-100 se khong the bam." : "Ngay khi ban tiep tuc, timer se chay va ban co the lam phan Reading 101-200.",
-          buttonLabel: listeningIds.length ? "Bat dau phan Listening" : "Bat dau phan Reading"
+          title: listeningIds.length ? "Sẵn sàng bắt đầu phần Listening?" : "Sẵn sàng bắt đầu phần Reading?",
+          copy: listeningIds.length ? "Ngay khi bạn tiếp tục, bộ đếm giờ sẽ chạy và audio phần nghe sẽ phát ngầm theo file gốc. Các ô số câu 1–100 sẽ không thể bấm." : "Ngay khi bạn tiếp tục, bộ đếm giờ sẽ chạy và bạn có thể làm phần Reading 101–200.",
+          buttonLabel: listeningIds.length ? "Bắt đầu phần Listening" : "Bắt đầu phần Reading"
         });
       }
 
       if (!isSubmitConfirmed && examEndAt && examEndAt <= Date.now()) {
-        alert("Het thoi gian lam bai. He thong se tu dong nop bai thi thu.");
+        alert("Hết giờ làm bài. Hệ thống sẽ tự động nộp bài thi thử.");
         forceSubmitExam();
         return;
       }

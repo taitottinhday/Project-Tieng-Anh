@@ -464,7 +464,7 @@ const safeBaseUrl = typeof baseUrl !== "undefined" ? baseUrl : "";
 
       <div class="dplayer-native-audio">
         <audio data-audio-player preload="metadata" playsinline webkit-playsinline controls controlsList="nodownload noplaybackrate"></audio>
-        <p class="dplayer-native-note">Neu tren mobile nut Play chua phat ngay, hay dung thanh audio mac dinh nay de nghe.</p>
+        <p class="dplayer-native-note">Nếu trên điện thoại nút Play chưa phát ngay, hãy dùng thanh audio mặc định này để nghe.</p>
       </div>
 
       <textarea class="dplayer-textarea" data-answer-input placeholder="Type what you hear..."></textarea>
@@ -551,14 +551,14 @@ const safeBaseUrl = typeof baseUrl !== "undefined" ? baseUrl : "";
       const errorName = error && error.name ? error.name : "";
 
       if (errorName === "NotAllowedError") {
-        return "Trinh duyet mobile dang chan phat audio. Hay cham Play them mot lan hoac dung thanh audio mac dinh ben duoi.";
+        return "Trình duyệt di động đang chặn phát audio. Hãy chạm Play thêm một lần hoặc dùng thanh audio mặc định bên dưới.";
       }
 
       if (errorName === "NotSupportedError") {
-        return "Thiet bi hien tai khong phat duoc file audio nay. Hay thu trinh duyet khac hoac cap nhat thiet bi.";
+        return "Thiết bị hiện tại không phát được file audio này. Hãy thử trình duyệt khác hoặc cập nhật thiết bị.";
       }
 
-      return "Khong the phat audio luc nay. Hay tai lai trang hoac bam nghe lai.";
+      return "Không thể phát audio lúc này. Hãy tải lại trang hoặc bấm nghe lại.";
     };
 
     const loadCurrentAudio = () => {
@@ -811,15 +811,15 @@ const safeBaseUrl = typeof baseUrl !== "undefined" ? baseUrl : "";
             correct: stored.correct,
             score: stored.score,
             note: stored.correct
-              ? "Ban da nghe dung hoac rat gan transcript."
-              : "Doc lai transcript de ghi nho tu khoa va cum tu.",
+              ? "Bạn đã nghe đúng hoặc rất gần transcript."
+              : "Đọc lại transcript để ghi nhớ từ khóa và cụm từ.",
             answer: entry.transcript
           });
         } else {
           setFeedback({
             correct: false,
             score: 0,
-            note: "Cau nay da duoc bo qua. Ban co the nghe lai va thu them lan nua.",
+            note: "Câu này đã được bỏ qua. Bạn có thể nghe lại và thử thêm lần nữa.",
             answer: entry.transcript
           });
         }
@@ -876,7 +876,7 @@ const safeBaseUrl = typeof baseUrl !== "undefined" ? baseUrl : "";
         setFeedback({
           correct: false,
           score: 0,
-          note: "Ban hay nhap cau nghe duoc truoc khi bam Check.",
+          note: "Bạn hãy nhập câu nghe được trước khi bấm Check.",
           answer: entry.transcript
         });
         return;
@@ -897,8 +897,8 @@ const safeBaseUrl = typeof baseUrl !== "undefined" ? baseUrl : "";
         correct,
         score,
         note: correct
-          ? "Ban da bat duoc nhieu tu khoa quan trong trong cau nay."
-          : "Thu nghe lai, chu y cac tu noi am nhanh va dau cau cuoi cau.",
+          ? "Bạn đã bắt được nhiều từ khóa quan trọng trong câu này."
+          : "Thử nghe lại, chú ý các từ nối âm nhanh và dấu câu cuối câu.",
         answer: entry.transcript
       });
 

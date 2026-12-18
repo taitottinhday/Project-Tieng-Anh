@@ -1481,7 +1481,7 @@ router.post("/classroom/:classId/live-sessions", isTeacher, express.urlencoded({
         const classId = Number(req.params.classId);
 
         if (!teacher) {
-            return res.send("Khong tim thay thong tin giao vien.");
+            return res.send("Không tìm thấy thông tin giáo viên.");
         }
 
         await createLiveSession({
@@ -1538,7 +1538,7 @@ router.post("/classroom/:classId/live-sessions", isTeacher, express.urlencoded({
                 return createStudentNotification({
                     userId,
                     title: "Lop vua co buoi hoc online moi",
-                    message: `${teacherName} vua len lich ${sessionTitle} cho ${classCode} - ${courseName}. Kiem tra classroom de vao lop dung gio.`,
+                    message: `${teacherName} vừa lên lịch ${sessionTitle} cho ${classCode} - ${courseName}. Kiểm tra classroom để vào lớp đúng giờ.`,
                     href: `/student/classroom/${classId}`,
                 });
             })
