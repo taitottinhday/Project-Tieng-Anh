@@ -342,7 +342,7 @@ function buildPart56PracticeCard(card, index, baseUrl = '', pathPrefix = '/goc-h
     title: `BÀI TẬP TOEIC ONLINE ${serialLabel}`,
     subtitle: sourceLabel,
     description: 'Bài test kiểm tra ôn tập phần Part 5 – Part 6.',
-    description: 'BÃ i test kiá»ƒm tra Ã´n táº­p pháº§n Part 5 â€“ Part 6.',
+    description: 'Bài test kiểm tra ôn tập phần Part 5 – Part 6.',
     durationMinutes: PART56_META.durationMinutes,
     totalQuestions: PART56_META.totalQuestions,
     maxScore: PART56_META.maxScore,

@@ -1553,7 +1553,7 @@
               if (sublineEl && activeMeta.groupLabel) {
                 const safeAnsweredLabel = answeredSet.has(currentQuestionId) ? 'Đã chọn đáp án' : 'Chưa trả lời';
                 const safeFlaggedLabel = flaggedSet.has(currentQuestionId) ? 'Đã gắn cờ xem lại' : 'Không gắn cờ';
-                const answeredLabel = answeredSet.has(currentQuestionId) ? 'ÄÃ£ chá»n Ä‘Ã¡p Ã¡n' : 'ChÆ°a tráº£ lá»i';
+                const answeredLabel = answeredSet.has(currentQuestionId) ? 'Đã chọn đáp án' : 'Chưa trả lời';
                 const flaggedLabel = flaggedSet.has(currentQuestionId) ? 'ÄÃ£ gáº¯n cá» xem láº¡i' : 'KhÃ´ng gáº¯n cá»';
                 sublineEl.textContent = activeMeta.groupLabel + ' | ' + answeredLabel + ' | ' + flaggedLabel;
                 sublineEl.textContent = activeMeta.groupLabel + ' | ' + safeAnsweredLabel + ' | ' + safeFlaggedLabel;

@@ -1049,6 +1049,32 @@ router.get("/login", (req, res) => {
   });
 });
 
+// Chống dò mật khẩu: nhập sai quá nhiều lần thì tạm khoá thêm lượt thử (theo từng email và địa chỉ mạng), tự mở lại sau 15 phút.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_PER_ACCOUNT = 8;
+const LOGIN_MAX_PER_ADDRESS = 40;
+const loginFailures = new Map();
+
+function recentLoginFailures(key) {
+  const entry = loginFailures.get(key);
+  if (!entry) return 0;
+  if (Date.now() - entry.first > LOGIN_WINDOW_MS) {
+    loginFailures.delete(key);
+    return 0;
+  }
+  return entry.count;
+}
+
+function noteLoginFailure(key) {
+  const now = Date.now();
+  const entry = loginFailures.get(key);
+  if (!entry || now - entry.first > LOGIN_WINDOW_MS) loginFailures.set(key, { count: 1, first: now });
+  else entry.count += 1;
+  if (loginFailures.size > 5000) {
+    for (const [stale, value] of loginFailures) if (now - value.first > LOGIN_WINDOW_MS) loginFailures.delete(stale);
+  }
+}
+
 router.post("/login", async (req, res) => {
   const email = normalizeEmail(req.body.email);
   const password = String(req.body.password || "");
@@ -1056,6 +1082,14 @@ router.post("/login", async (req, res) => {
     req,
     req.body.redirect || req.query.redirect || req.session?.authRedirect || ""
   );
+  const addressKey = `ip:${req.ip}`;
+  const accountKey = `acct:${req.ip}|${email}`;
+
+  if (recentLoginFailures(accountKey) >= LOGIN_MAX_PER_ACCOUNT || recentLoginFailures(addressKey) >= LOGIN_MAX_PER_ADDRESS) {
+    req.flash("login_email", email || "");
+    req.flash("error_msg", "Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút hoặc dùng \"Quên mật khẩu\".");
+    return res.redirect(buildAuthRedirectUrl(req, "/login", redirectTarget));
+  }
 
   try {
     const [rows] = await db.query(
@@ -1064,6 +1098,8 @@ router.post("/login", async (req, res) => {
     );
 
     if (rows.length === 0) {
+      noteLoginFailure(accountKey);
+      noteLoginFailure(addressKey);
       req.flash("login_email", email || "");
       req.flash("error_msg", "Email hoặc mật khẩu không chính xác.");
       return res.redirect(buildAuthRedirectUrl(req, "/login", redirectTarget));
@@ -1073,11 +1109,14 @@ router.post("/login", async (req, res) => {
     const passwordMatch = await bcrypt.compare(password, user.password);
 
     if (!passwordMatch) {
+      noteLoginFailure(accountKey);
+      noteLoginFailure(addressKey);
       req.flash("login_email", email || "");
       req.flash("error_msg", "Email hoặc mật khẩu không chính xác.");
       return res.redirect(buildAuthRedirectUrl(req, "/login", redirectTarget));
     }
 
+    loginFailures.delete(accountKey);
     establishSession(req, user);
     return redirectByRole(req, res, user);
   } catch (err) {

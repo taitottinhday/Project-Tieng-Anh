@@ -851,7 +851,7 @@
                         }
                     ]
                 },
-                "options": "A. He used to work there.|B. He was there for an interview.|C. He was e-mai|ed a floor plan.|D. He was given a tour by a friend.",
+                "options": "A. He used to work there.|B. He was there for an interview.|C. He was e-mailed a floor plan.|D. He was given a tour by a friend.",
                 "number_of_question": 68,
                 "audio": null,
                 "images": null

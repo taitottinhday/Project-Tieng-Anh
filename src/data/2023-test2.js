@@ -1277,7 +1277,7 @@
                         }
                     ]
                 },
-                "options": "A. 5.000|B. 2.000|C. 6.000|D. 200|C. 6|000|D. 200",
+                "options": "A. 5.000|B. 2.000|C. 6.000|D. 200",
                 "number_of_question": 97,
                 "audio": null,
                 "images": null
@@ -1673,7 +1673,7 @@
                         }
                     ]
                 },
-                "options": "A. Like all products by Sanberg Industries, it also comes with a five-year guarantee.|B. Your inquiry about your Sanberg product will be addressed within two business days.|C. We are grateful that you have worked for Sanberg Industries for so many years.|D. High-definition televisions offer an improved viewing experience.|D. High-definition televisions offer an improved viewing experience.",
+                "options": "A. Like all products by Sanberg Industries, it also comes with a five-year guarantee.|B. Your inquiry about your Sanberg product will be addressed within two business days.|C. We are grateful that you have worked for Sanberg Industries for so many years.|D. High-definition televisions offer an improved viewing experience.",
                 "number_of_question": 134,
                 "audio": null,
                 "images": null
@@ -1781,7 +1781,7 @@
                         }
                     ]
                 },
-                "options": "A. The weather on Saturday is expected to be beautiful.|B. This area is already home to several bakeries, bistros, and coffee shops.|C. Fresh pastas and sauces are superior to mass-produced ones.|D. We will soon learn what consumers think of the products that Salerno’s offers.|C.  Fresh pastas and sauces are superior to mass-produced ones.|D. We will soon learn what consumers think of the products that Salerno’s offers.",
+                "options": "A. The weather on Saturday is expected to be beautiful.|B. This area is already home to several bakeries, bistros, and coffee shops.|C. Fresh pastas and sauces are superior to mass-produced ones.|D. We will soon learn what consumers think of the products that Salerno’s offers.",
                 "number_of_question": 140,
                 "audio": null,
                 "images": null

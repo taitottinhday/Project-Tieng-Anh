@@ -1817,7 +1817,7 @@
                         }
                     ]
                 },
-                "options": "A. We also need to inform you that your payment is five days past due.|B. We recommend that you purchase all related accessories in our retail store.|C. If you get an error message, disconnect from the Internet and try again.|D. If you cannot find what you need online, simply call our support number.|D. If you cannot find what you need online|simply call our support number.",
+                "options": "A. We also need to inform you that your payment is five days past due.|B. We recommend that you purchase all related accessories in our retail store.|C. If you get an error message, disconnect from the Internet and try again.|D. If you cannot find what you need online, simply call our support number.",
                 "number_of_question": 142,
                 "audio": null,
                 "images": null

@@ -620,11 +620,16 @@ router.get("/mock-tests/:practiceId/take", isLoggedIn, isStudent, studentPractic
 router.post("/mock-tests/:practiceId/submit", isLoggedIn, isStudent, studentPracticeController.submitMockFullTest);
 router.get("/practice/result/latest", isLoggedIn, isStudent, studentPracticeController.showLatestPracticeResult);
 
+// Khoá đáp án chỉ dành cho giáo viên và quản trị: học viên xem được đáp án sau khi nộp bài, không phải trước đó.
+const staffOnly = (req, res, next) => (["admin", "teacher"].includes(req.session?.user?.role)
+  ? next()
+  : res.status(403).json({ ok: false, message: "Không có quyền xem đáp án." }));
+
 router.get("/api/practice/parts", isLoggedIn, isStudent, studentPracticeController.listPartPracticeApi);
 router.get("/api/practice/parts/:practiceId/questions", isLoggedIn, isStudent, studentPracticeController.getPartQuestionsApi);
-router.get("/api/practice/parts/:practiceId/answers", isLoggedIn, isStudent, studentPracticeController.getPartAnswersApi);
+router.get("/api/practice/parts/:practiceId/answers", isLoggedIn, staffOnly, studentPracticeController.getPartAnswersApi);
 router.get("/api/practice/reading", isLoggedIn, isStudent, studentPracticeController.listReadingPracticeApi);
 router.get("/api/practice/reading/:practiceId/questions", isLoggedIn, isStudent, studentPracticeController.getReadingQuestionsApi);
-router.get("/api/practice/reading/:practiceId/answers", isLoggedIn, isStudent, studentPracticeController.getReadingAnswersApi);
+router.get("/api/practice/reading/:practiceId/answers", isLoggedIn, staffOnly, studentPracticeController.getReadingAnswersApi);
 
 module.exports = router;

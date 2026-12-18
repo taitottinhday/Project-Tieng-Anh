@@ -2,7 +2,7 @@
 // - https://chuyendetienganh.com/bai-viet/dap-an-full-test-lcrc-ets-2022-moi-nhat
 // - https://api.chuyendetienganh.com/upload/post_upload/images/1e71c5ad8d50dbaacac2a835b6e06fe5_dap-an-test-8-ets-2022.png
 const listening = [
-  'D', 'A', 'B', 'C', 'B', 'D', 'C', 'C', 'B', 'D',
+  'D', 'A', 'B', 'C', 'B', 'D', 'C', 'C', 'B', 'B',
   'B', 'C', 'C', 'A', 'A', 'C', 'A', 'B', 'A', 'A',
   'B', 'B', 'C', 'C', 'A', 'A', 'C', 'A', 'B', 'C',
   'B', 'A', 'B', 'D', 'D', 'A', 'C', 'C', 'B', 'D',

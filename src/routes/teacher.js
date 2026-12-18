@@ -1427,7 +1427,7 @@ router.get("/classroom/:classId/progress", isTeacher, async (req, res) => {
         const classId = Number(req.params.classId);
 
         if (!teacher) {
-            return res.send("KhÃ´ng tÃ¬m tháº¥y thÃ´ng tin giÃ¡o viÃªn.");
+            return res.send("Không tìm thấy thông tin giáo viên.");
         }
 
         const progressBoard = await getClassProgressBoard(teacher.id, classId);
