@@ -184,6 +184,7 @@
                 <% if (repeats) { %><p class="vh-repeats" id="vhRepeats">Từ trùng giữa các bài đã được lọc. <%= repeats %> bài không còn từ nào mới nên không hiện ở đây, gõ tên bài vào ô tìm nếu bạn vẫn muốn mở.</p><% } %>
                 <div class="sw-empty" id="vhNone" hidden style="margin-top:24px">Không có bài nào khớp với từ bạn tìm.</div>
             </section>
+            <script src="<%= (baseUrl || '') %>/js/vocab-meaning.js"></script>
             <script src="<%= (baseUrl || '') %>/js/vocab-speech.js"></script>
             <script>
             (() => {
@@ -248,7 +249,7 @@
                                 const term = make('div');
                                 term.append(make('b', '', word.term));
                                 if (word.ipa) term.append(make('small', '', word.ipa));
-                                const meaning = make('div', 'def', word.meaning);
+                                const meaning = make('div', 'def', window.VocabMeaning ? window.VocabMeaning.split(word.meaning).gloss : word.meaning);
                                 meaning.append(make('small', '', (word.group || 'Bộ từ khác') + ' · ' + word.deck));
                                 const side = make('div', 'side');
                                 if (speech && speech.canSpeak) {

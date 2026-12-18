@@ -197,7 +197,9 @@ function formatExamScore(row) {
   .sprofile-panel-inner {
     padding: 26px 26px 10px;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
+    min-width: 0;
   }
 
   .sprofile-panel h2 {
@@ -232,6 +234,10 @@ function formatExamScore(row) {
 
   .sprofile-table-wrap.is-active {
     display: block;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
 
   .sprofile-table {
@@ -340,7 +346,7 @@ function formatExamScore(row) {
 
   @media (max-width: 1180px) {
     .sprofile-shell {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 
@@ -362,16 +368,16 @@ function formatExamScore(row) {
     .sprofile-table-top {
       justify-content: stretch;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .sprofile-tab {
       width: 100%;
     }
 
+    /* Bảng giữ nguyên bề ngang, khung bao ngoài mới là chỗ vuốt ngang để đọc hết hàng. */
     .sprofile-table {
-      display: block;
-      overflow-x: auto;
+      min-width: 760px;
       white-space: nowrap;
     }
   }
