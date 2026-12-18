@@ -1,0 +1,29 @@
+<%# Ảnh minh hoạ lấy từ trang khác đôi khi bị xoá hoặc chặn: thay bằng ảnh trung tính thay vì hiện biểu tượng ảnh hỏng. %>
+<script>
+    (function () {
+        var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'>" +
+            "<rect width='400' height='300' fill='#e8eef8'/>" +
+            "<g fill='none' stroke='#9fb2d0' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'>" +
+            "<rect x='130' y='95' width='140' height='110' rx='14'/><circle cx='170' cy='135' r='12'/>" +
+            "<path d='M140 195l45-40 30 28 20-16 35 28'/></g></svg>";
+        var placeholder = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        function swap(img) {
+            if (!img || img.tagName !== 'IMG' || img.getAttribute('data-img-fallback')) return;
+            img.setAttribute('data-img-fallback', '1');
+            img.removeAttribute('srcset');
+            var parent = img.parentNode;
+            if (parent && parent.tagName === 'PICTURE') {
+                [].forEach.call(parent.querySelectorAll('source'), function (source) { source.remove(); });
+            }
+            img.src = placeholder;
+        }
+        function sweep() {
+            [].forEach.call(document.images, function (img) {
+                if (img.complete && img.naturalWidth === 0 && img.currentSrc) swap(img);
+            });
+        }
+        document.addEventListener('error', function (event) { swap(event.target); }, true);
+        document.addEventListener('DOMContentLoaded', sweep);
+        window.addEventListener('load', sweep);
+    })();
+</script>
