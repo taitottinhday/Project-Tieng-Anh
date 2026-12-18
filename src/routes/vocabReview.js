@@ -8,6 +8,7 @@ const quiz = require("../services/vocabQuizService");
 const push = require("../services/pushService");
 const daily = require("../services/vocabDaily");
 const vocab = require("../services/vocabService");
+const audio = require("../services/vocabAudio");
 const { NEW_PER_DAY_CHOICES } = require("../services/vocabPlan");
 
 const router = express.Router();
@@ -22,10 +23,35 @@ router.use(wrap(async (req, res, next) => {
   next();
 }));
 
+/* ---------- Giọng đọc mẫu ---------- */
+
+// Tạo sẵn giọng đọc trong nền cho từ mới hôm nay và ngày mai, để lúc học bấm là nghe ngay (không chờ, không làm trang chậm).
+function warmAudio(userId, mission) {
+  if (!audio.isEnabled() || !mission || mission.finishedPath) return;
+  vocab.newWords(userId, null, Math.min(60, Math.max(0, Number(mission.need) || 0) + 25))
+    .then(({ words }) => audio.warm(words.map((word) => word.term)))
+    .catch(() => {});
+}
+
+// File âm thanh thật cho một từ (trình duyệt phát bằng thẻ audio, chạy cả khi iPhone gạt im lặng).
+router.get("/api/tts", wrap(async (req, res) => {
+  try {
+    const clip = await audio.clipFor(userIdOf(req), req.query.term, req.query.accent, { prefetch: req.query.prefetch === "1" });
+    if (!clip) return res.status(202).set("Cache-Control", "no-store").json({ ok: true, pending: true });
+    res.set({ "Content-Type": clip.mime, "Content-Length": String(clip.data.length), "Cache-Control": "private, max-age=604800" });
+    return res.send(clip.data);
+  } catch (error) {
+    if (!(error instanceof audio.AudioError)) throw error;
+    res.set("Cache-Control", "no-store");
+    return res.status(error.status >= 400 && error.status < 600 ? error.status : 502).json({ ok: false, message: error.message });
+  }
+}));
+
 /* ---------- Hôm nay ---------- */
 
 router.get("/today", wrap(async (req, res) => {
   const snap = await daily.snapshot(userIdOf(req));
+  warmAudio(userIdOf(req), snap.mission);
   renderWithLayout(res, "vocab-today", { title: "Hôm nay - Từ vựng", snap });
 }));
 
@@ -36,6 +62,7 @@ router.get("/today/learn", wrap(async (req, res) => {
   if (mission.finishedPath || mission.need <= 0) return res.redirect(url(res, "/today"));
   const { words } = await vocab.newWords(userId, null, mission.need);
   if (!words.length) return res.redirect(url(res, "/today"));
+  audio.warm(words.map((word) => word.term));
   return renderWithLayout(res, "vocab-study", {
     title: "Từ mới hôm nay - Từ vựng",
     heading: `Học ${words.length} từ mới`,

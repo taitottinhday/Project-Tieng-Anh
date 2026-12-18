@@ -29,11 +29,13 @@
     .vs-face .mid{font-size:clamp(1.3rem,2.8vw,2rem);font-weight:600;color:#243b53;line-height:1.35;overflow-wrap:anywhere}
     .vs-face .mid.is-long{font-size:clamp(1.05rem,2.2vw,1.45rem)}
     .vs-face .sub{color:#58708f;font-size:1.05rem}
+    .vs-ex{display:grid;gap:4px;margin-top:8px;padding-top:10px;border-top:1px dashed rgba(37,99,235,.22);text-align:left}
+    .vs-ex .en{color:#243b53;font-style:italic;line-height:1.45;overflow-wrap:anywhere}
+    .vs-ex .vi{color:#64748b;font-size:.95rem;line-height:1.45;overflow-wrap:anywhere}
+    .vs-face .vs-ex{text-align:center}
+    .vs-row .vs-ex{margin-top:6px;padding-top:6px;font-size:.88rem}
     .vs-face img{max-width:min(42vw,260px);max-height:230px;border-radius:16px;object-fit:contain}
     .vs-face .hint{position:absolute;left:20px;top:20px;color:#8aa0bd;font-size:.84rem;font-weight:700;pointer-events:none}
-    .vs-stamp{position:absolute;top:68px;z-index:3;padding:6px 14px;border:3px solid;border-radius:12px;font-weight:900;font-size:1.02rem;letter-spacing:.02em;text-transform:uppercase;opacity:0;pointer-events:none}
-    .vs-stamp.is-yes{left:16px;color:#15803d;border-color:#16a34a;background:rgba(240,253,244,.94);transform:rotate(-8deg)}
-    .vs-stamp.is-no{right:16px;color:#b91c1c;border-color:#ef4444;background:rgba(254,242,242,.94);transform:rotate(8deg)}
     .vs-corner{position:absolute;right:12px;top:10px;z-index:2;display:flex;gap:6px}
     .vs-icon{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:999px;border:0;background:#eff6ff;color:#1d4ed8;font-size:1.15rem;line-height:1;cursor:pointer;touch-action:manipulation}
     .vs-icon:hover{background:#dbeafe}
@@ -41,15 +43,11 @@
     .vs-audio{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:16px}
     .vs-noaudio{margin:0;padding:11px 16px;border-radius:14px;background:#fff7ed;color:#9a3412;line-height:1.55;text-align:center}
     .vs-fb-term{display:flex;align-items:center;justify-content:center;gap:10px}
-    .vs-know{display:flex;justify-content:center;gap:12px;margin-top:14px}
-    .vs-know .sw-btn{flex:1 1 0;max-width:260px;min-height:52px;font-size:1rem;touch-action:manipulation}
     .vs-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:12px}
     .vs-nav .count{min-width:72px;text-align:center;font-weight:800;color:#31506f}
     .vs-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin-top:12px}
     .vs-tools .vs-audio{margin-top:0}
     .vs-swipehint{display:none;margin-top:10px;text-align:center;color:#7b8da5;font-size:.8rem;line-height:1.5}
-    .vs-btn-no{background:#fef2f2;color:#b91c1c}
-    .vs-btn-yes{background:#dcfce7;color:#15803d}
     .vs-keys{margin-top:12px;text-align:center;color:#8aa0bd;font-size:.82rem}
     .vs-mode .short{display:none}
     .vs-chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(37,99,235,.16);background:#fff;color:#31506f;font:inherit;font-weight:700;cursor:pointer}
@@ -126,12 +124,10 @@
         .vs-stage{margin-top:10px}
         .vs-progress{margin-bottom:10px}
         .vs-panel{padding:18px 14px}
-        .vs-card{height:clamp(230px,calc(100vh - 430px),420px);height:clamp(230px,calc(100svh - 430px),420px)}
+        .vs-card{height:clamp(240px,calc(100vh - 375px),440px);height:clamp(240px,calc(100svh - 375px),440px)}
         .vs-face{padding:54px 14px 16px;border-radius:22px}
         .vs-face-body{flex-direction:column;gap:14px}
         .vs-face img{max-width:min(70vw,240px);max-height:34%}
-        .vs-know{gap:10px;margin-top:12px}
-        .vs-know .sw-btn{max-width:none;min-height:56px}
         .vs-tools{gap:8px}
         .vs-tools .vs-audio{display:contents}
         .vs-tools .vs-audio .sw-btn-primary{display:none}
@@ -193,14 +189,24 @@
 
 <% if (words.length) { %>
 <script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, back: locals.backHref || null, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
+<script src="<%= (baseUrl || '') %>/js/vocab-meaning.js"></script>
 <script src="<%= (baseUrl || '') %>/js/vocab-speech.js"></script>
 <script>
 (() => {
     const data = JSON.parse(document.getElementById('vsData').textContent);
     const words = data.words;
+    // Ô nghĩa đôi khi dính cả câu ví dụ: tách ra nghĩa / câu tiếng Anh / câu tiếng Việt để mỗi thứ một dòng.
+    const prepare = (word) => {
+        const parts = window.VocabMeaning.split(word.meaning, word.example);
+        word.meaning = parts.gloss;
+        word.exampleEn = parts.en;
+        word.exampleVi = parts.vi;
+    };
+    words.forEach(prepare);
+    (data.pool || []).forEach(prepare);
     const stage = document.getElementById('vsStage');
     const listBox = document.getElementById('vsList');
-    const { canSpeak, prefs, remember, spokenVariants, say } = window.VocabSpeech;
+    const { canSpeak, prefs, remember, spokenVariants, say, stop, preload } = window.VocabSpeech;
 
     const el = (tag, cls, text) => {
         const node = document.createElement(tag);
@@ -221,6 +227,13 @@
             [out[i], out[j]] = [out[j], out[i]];
         }
         return out;
+    };
+    const exampleBlock = (word) => {
+        if (!word.exampleEn && !word.exampleVi) return null;
+        const box = el('div', 'vs-ex');
+        if (word.exampleEn) { const line = el('div', 'en', word.exampleEn); line.lang = 'en'; box.append(line); }
+        if (word.exampleVi) box.append(el('div', 'vi', word.exampleVi));
+        return box;
     };
     const meta = (word) => [word.ipa, word.pos ? `(${word.pos})` : ''].filter(Boolean).join(' ');
     const image = (word, cls) => {
@@ -260,7 +273,7 @@
         add('vs-chip', () => (prefs.auto ? 'Tự đọc: Bật' : 'Tự đọc: Tắt'), () => {
             prefs.auto = !prefs.auto;
             remember('vocab-auto-read', prefs.auto ? 'on' : 'off');
-            if (!prefs.auto) speechSynthesis.cancel();
+            if (!prefs.auto) stop();
         });
         return bar;
     }
@@ -388,6 +401,8 @@
         if (speak) term.append(speak);
         box.append(term);
         box.append(el('div', '', [meta(word), word.meaning].filter(Boolean).join(' · ')));
+        const example = exampleBlock(word);
+        if (example) { example.style.textAlign = 'center'; box.append(example); }
         const go = button('sw-btn sw-btn-primary', 'Tiếp tục', next);
         go.dataset.next = '';
         const row = el('div');
@@ -406,18 +421,15 @@
         let index = 0;
         let flipped = false;
         let vietnameseFirst = false;
-        let answers = new Map();
+        let introduced = 0; // số từ mới được tính là đã học trong lần xem này
 
         function summary() {
             keyHandler = null;
-            const wrong = order.filter((word) => answers.get(word.id) === false);
             const box = el('div', 'vs-panel is-center vs-summary');
             box.append(el('h2', '', 'Bạn đã xem hết các thẻ'));
-            const known = [...answers.values()].filter(Boolean).length;
-            box.append(el('p', '', answers.size ? `${known} từ đã thuộc, ${wrong.length} từ chưa thuộc.` : 'Bấm "Đã thuộc" hoặc "Chưa thuộc" trên từng thẻ để web nhắc bạn ôn đúng từ.'));
+            box.append(el('p', '', introduced ? `${introduced} từ mới đã được tính là đã học, web sẽ nhắc bạn ôn lại vào ngày mai.` : 'Chạm vào thẻ để lật, vuốt sang để chuyển thẻ.'));
             const actions = el('div', 'vs-under');
-            if (wrong.length) actions.append(button('sw-btn sw-btn-primary', `Học lại ${wrong.length} từ chưa thuộc`, () => { order = shuffle(wrong); index = 0; answers = new Map(); render(); }));
-            actions.append(button('sw-btn sw-btn-secondary', 'Xem lại từ đầu', () => { order = words.slice(); index = 0; answers = new Map(); render(); }));
+            actions.append(button('sw-btn sw-btn-primary', 'Xem lại từ đầu', () => { order = words.slice(); index = 0; flipped = false; render(); }));
             actions.append(button('sw-btn sw-btn-secondary', 'Chuyển sang Học', () => open('learn')));
             if (data.back) {
                 const home = el('a', 'sw-btn sw-btn-secondary', 'Về trang Hôm nay');
@@ -427,19 +439,20 @@
             box.append(actions);
             stage.replaceChildren(box);
         }
+        // Xem qua một từ mới (chưa học bao giờ) thì tính là đã học: vào hộp 1, hẹn ôn ngày mai. Từ đã học rồi thì xem lại không đổi tiến độ.
+        function leave(word) {
+            if (word.studied) return;
+            introduced += 1;
+            record([{ id: word.id, correct: true }]);
+            renderList();
+        }
         function move(step) {
+            leave(order[index]);
             index = Math.max(0, index + step);
             if (index >= order.length) return summary();
             flipped = false;
             render();
             if (!vietnameseFirst) autoSay(order[index].term);
-        }
-        function mark(correct) {
-            const word = order[index];
-            answers.set(word.id, correct);
-            record([{ id: word.id, correct }]);
-            renderList();
-            move(1);
         }
         function face(word, back) {
             const node = el('div', `vs-face${back ? ' is-back' : ''}`);
@@ -453,6 +466,7 @@
                 if (back && meta(word)) txt.append(el('div', 'sub', meta(word)));
                 txt.append(el('div', `mid${word.meaning.length > 60 ? ' is-long' : ''}`, word.meaning));
             }
+            if (back) { const example = exampleBlock(word); if (example) txt.append(example); }
             body.append(txt);
             const picture = back || vietnameseFirst ? image(word) : null;
             if (picture) body.append(picture);
@@ -469,17 +483,15 @@
             const drag = el('div', 'vs-drag');
             drag.tabIndex = 0;
             drag.setAttribute('role', 'button');
-            drag.setAttribute('aria-label', 'Thẻ từ vựng. Chạm để lật, vuốt phải nếu đã thuộc, vuốt trái nếu chưa thuộc');
+            drag.setAttribute('aria-label', 'Thẻ từ vựng. Chạm để lật, vuốt sang để chuyển thẻ');
             const turn = el('div', 'vs-turn');
             const paint = () => turn.replaceChildren(face(word, flipped));
             paint();
-            const yes = el('span', 'vs-stamp is-yes', '✓ Đã thuộc');
-            const no = el('span', 'vs-stamp is-no', '✕ Chưa thuộc');
             const corner = el('div', 'vs-corner');
             const speak = speakButton(word);
             if (speak) corner.append(speak);
             corner.append(starButton(word));
-            drag.append(turn, yes, no, corner);
+            drag.append(turn, corner);
             card.append(drag);
 
             // Lật hai nửa: xoay tới cạnh, đổi mặt, xoay ra. Không dùng mặt sau ẩn của 3D nên Safari iPhone không bị lỗi hiển thị.
@@ -502,7 +514,7 @@
                 first.oncancel = () => { busy = false; };
             }
 
-            // Vuốt kiểu Quizlet: phải = đã thuộc, trái = chưa thuộc. Chạm nhẹ thì lật.
+            // Vuốt sang trái = thẻ kế, sang phải = thẻ trước. Chạm nhẹ thì lật.
             let startX = 0;
             let startY = 0;
             let dx = 0;
@@ -511,26 +523,20 @@
             let ignoreClick = false;
             const follow = () => {
                 drag.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
-                const strength = Math.min(1, Math.abs(dx) / 90);
-                yes.style.opacity = dx > 0 ? strength : 0;
-                no.style.opacity = dx < 0 ? strength : 0;
             };
             const snapBack = () => {
                 dx = 0;
                 busy = true;
                 drag.classList.add('is-snap');
                 drag.style.transform = '';
-                yes.style.opacity = 0;
-                no.style.opacity = 0;
                 setTimeout(() => { drag.classList.remove('is-snap'); busy = false; }, reduced ? 0 : 230);
             };
-            const flyOff = (correct) => {
+            const flyOff = (forward) => {
                 busy = true;
                 drag.classList.add('is-fly');
-                drag.style.transform = `translateX(${correct ? 130 : -130}%) rotate(${correct ? 18 : -18}deg)`;
+                drag.style.transform = `translateX(${forward ? -130 : 130}%) rotate(${forward ? -18 : 18}deg)`;
                 drag.style.opacity = '0';
-                (correct ? yes : no).style.opacity = 1;
-                setTimeout(() => mark(correct), reduced ? 0 : 190);
+                setTimeout(() => move(forward ? 1 : -1), reduced ? 0 : 190);
             };
             drag.addEventListener('pointerdown', (event) => {
                 if (busy || event.pointerType === 'mouse') return;
@@ -558,7 +564,8 @@
                 if (!moved) return; // chạm nhẹ: để sự kiện click lật thẻ
                 ignoreClick = true;
                 setTimeout(() => { ignoreClick = false; }, 350);
-                if (Math.abs(dx) > Math.min(110, drag.offsetWidth * 0.28)) flyOff(dx > 0);
+                const far = Math.abs(dx) > Math.min(110, drag.offsetWidth * 0.28);
+                if (far && (dx < 0 || index > 0)) flyOff(dx < 0);
                 else snapBack();
             });
             drag.addEventListener('pointercancel', () => {
@@ -568,9 +575,7 @@
             drag.addEventListener('click', () => { if (!ignoreClick) flip(); });
             drag.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); flip(); } });
 
-            const know = el('div', 'vs-know');
-            know.append(button('sw-btn vs-btn-no', '✕ Chưa thuộc', () => { if (!busy) mark(false); }), button('sw-btn vs-btn-yes', '✓ Đã thuộc', () => { if (!busy) mark(true); }));
-
+            if (prefs.auto) preload(order.slice(index, index + 4).map((item) => item.term));
             const nav = el('div', 'vs-nav');
             const prev = button('vs-icon', '←', () => move(-1));
             prev.setAttribute('aria-label', 'Thẻ trước');
@@ -586,15 +591,13 @@
                 audioBar(word),
             );
 
-            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, know, nav, tools,
-                el('div', 'vs-swipehint', 'Chạm vào thẻ để lật · Vuốt phải: đã thuộc · Vuốt trái: chưa thuộc'),
-                el('div', 'vs-keys', 'Phím tắt: Space lật thẻ · ← → chuyển thẻ · 1 chưa thuộc · 2 đã thuộc · S nghe'));
+            stage.replaceChildren(progressBar(index + 1, order.length, ''), card, nav, tools,
+                el('div', 'vs-swipehint', 'Chạm để lật · Vuốt sang để chuyển thẻ'),
+                el('div', 'vs-keys', 'Phím tắt: Space lật thẻ · ← → chuyển thẻ · S nghe'));
             keyHandler = (event) => {
                 if (event.code === 'Space') { event.preventDefault(); flip(); }
                 else if (event.key === 'ArrowRight') move(1);
                 else if (event.key === 'ArrowLeft') move(-1);
-                else if (event.key === '1') { if (!busy) mark(false); }
-                else if (event.key === '2') { if (!busy) mark(true); }
                 else if (event.key.toLowerCase() === 's') say(word.term);
             };
         }
@@ -723,6 +726,7 @@
         function step() {
             if (index >= batch.length) return summary();
             const word = batch[index];
+            preload(batch.slice(index, index + 4).map((item) => item.term));
             const panel = el('div', 'vs-panel');
             panel.append(progressBar(index, batch.length));
             panel.append(el('div', 'vs-label', 'Nghe rồi viết lại từ tiếng Anh'));
@@ -846,7 +850,7 @@
             const actions = el('div', 'vs-under');
             const sizes = [...new Set([10, 20, words.length].filter((size) => size <= words.length))];
             sizes.forEach((size, at) => {
-                actions.append(button(`sw-btn ${at === 0 ? 'sw-btn-primary' : 'sw-btn-secondary'}`, size === words.length ? `Tất cả ${size} từ` : `${size} câu`, () => run(shuffle(words).slice(0, size))));
+                actions.append(button(`sw-btn ${at === 0 ? 'sw-btn-primary' : 'sw-btn-secondary'}`, size === words.length ? `Tất cả ${size} từ` : `${size} từ`, () => run(shuffle(words).slice(0, size))));
             });
             box.append(actions);
             stage.replaceChildren(box);
@@ -890,7 +894,7 @@
                         panel.append(el('div', 'vs-question', word.meaning));
                     }
                     const under = el('div', 'vs-under');
-                    under.append(button('vs-chip', 'Bỏ qua câu này', () => answer('')));
+                    under.append(button('vs-chip', 'Bỏ qua từ này', () => answer('')));
                     panel.append(form, under);
                     requestAnimationFrame(() => input.focus({ preventScroll: true }));
                 }
@@ -902,17 +906,17 @@
                 const right = given.filter((item) => item.correct).length;
                 const box = el('div', 'vs-panel is-center vs-summary');
                 box.append(el('h2', '', 'Kết quả'), el('div', 'vs-score', `${Math.round(right * 100 / given.length)}%`));
-                box.append(el('p', '', `Đúng ${right}/${given.length} câu.`));
+                box.append(el('p', '', `Đúng ${right}/${given.length} từ.`));
                 const actions = el('div', 'vs-under');
                 const wrong = given.filter((item) => !item.correct).map((item) => item.word);
-                if (wrong.length) actions.append(button('sw-btn sw-btn-primary', `Làm lại ${wrong.length} câu sai`, () => run(shuffle(wrong))));
+                if (wrong.length) actions.append(button('sw-btn sw-btn-primary', `Làm lại ${wrong.length} từ sai`, () => run(shuffle(wrong))));
                 actions.append(button('sw-btn sw-btn-secondary', 'Làm bài mới', setup));
                 box.append(actions);
                 const review = el('div', 'vs-review');
                 given.forEach((item) => {
                     const row = el('div', item.correct ? '' : 'is-wrong');
                     row.append(el('b', '', `${item.word.term} — ${item.word.meaning}`));
-                    if (!item.correct) row.append(el('small', '', item.value ? `Bạn trả lời: ${item.value}` : 'Bạn đã bỏ qua câu này'));
+                    if (!item.correct) row.append(el('small', '', item.value ? `Bạn trả lời: ${item.value}` : 'Bạn đã bỏ qua từ này'));
                     review.append(row);
                 });
                 box.append(review);
@@ -951,7 +955,10 @@
             star.classList.toggle('is-on', word.starred);
             star.setAttribute('aria-label', word.starred ? 'Bỏ gắn sao' : 'Gắn sao');
             side.append(star);
-            row.append(left, el('div', 'def', word.meaning), side);
+            const def = el('div', 'def', word.meaning);
+            const example = exampleBlock(word);
+            if (example) def.append(example);
+            row.append(left, def, side);
             return row;
         });
         const legend = el('div', 'vs-legend');
@@ -975,7 +982,7 @@
         cleanup();
         cleanup = () => {};
         keyHandler = null;
-        if (canSpeak) speechSynthesis.cancel();
+        stop();
         mode = name;
         document.querySelectorAll('[data-mode]').forEach((tab) => {
             const active = tab.dataset.mode === name;

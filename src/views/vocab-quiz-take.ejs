@@ -106,6 +106,7 @@
         const speak = $('vtSpeak');
         speak.hidden = !(toVi && window.VocabSpeech && window.VocabSpeech.canSpeak);
         speak.onclick = () => window.VocabSpeech.say(q.prompt);
+        if (!speak.hidden) window.VocabSpeech.preload(data.questions.slice(index, index + 4).filter((item) => item.dir === 'en2vi').map((item) => item.prompt));
         const box = $('vtBox');
         box.value = answers[q.id] || '';
         box.lang = toVi ? 'vi' : 'en';
