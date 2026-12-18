@@ -23,18 +23,14 @@ function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
 
+const { normalizeLocalPath } = require("../utils/safeRedirect");
+
 function trimTrailingSlash(value) {
   return String(value || "").trim().replace(/\/+$/, "");
 }
 
 function normalizeRedirectTarget(value) {
-  const target = String(value || "").trim();
-
-  if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("://")) {
-    return "";
-  }
-
-  return target;
+  return normalizeLocalPath(value);
 }
 
 function rememberAuthRedirect(req, value = "") {

@@ -12,16 +12,12 @@ const {
   saveConsultationNote,
 } = require("../services/consultationService");
 
+const { normalizeLocalPath } = require("../utils/safeRedirect");
+
 router.use(ensureSchemaReady);
 
 function sanitizeReturnPath(value) {
-  const raw = String(value || "").trim();
-
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
-    return null;
-  }
-
-  return raw;
+  return normalizeLocalPath(value) || null;
 }
 
 function normalizePreferredContactMethod(value) {

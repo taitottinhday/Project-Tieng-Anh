@@ -143,14 +143,17 @@ function promptMeaning(word) {
 
 /* ---------- Chấm ---------- */
 
-function bestMatch(typed, variants, { allowTypos }) {
-  const answer = norm(typed);
+// english: đáp án là từ tiếng Anh, nên "to" đầu câu bỏ được. Với nghĩa tiếng Việt thì không bỏ, nếu không "tổ chức" gõ không dấu thành
+// "to chuc" sẽ bị cắt mất chữ "to" và chấm sai.
+function bestMatch(typed, variants, { allowTypos, english }) {
+  const prep = english ? norm : squash;
+  const answer = prep(typed);
   const flat = fold(answer);
   const plain = answer === flat; // chỉ chấp nhận "thiếu dấu" khi người học không gõ dấu nào, gõ sai dấu vẫn là sai
   let best = null;
   const rank = { exact: 3, accents: 2, typo: 1 };
   for (const variant of variants) {
-    const target = norm(variant);
+    const target = prep(variant);
     if (!target) continue;
     let level = null;
     if (answer === target) level = "exact";
@@ -178,7 +181,7 @@ function gradeTyped(dir, word, typed) {
   if (!norm(text)) return { correct: false, note: "blank", expected };
 
   const variants = dir === "vi2en" ? termVariants(word.term) : glossVariants(word.meaning);
-  const options = { allowTypos: true };
+  const options = { allowTypos: true, english: dir === "vi2en" };
   const pieces = dir === "vi2en" ? [text] : typedPieces(text);
   const levels = [];
   const whole = bestMatch(text, variants, options);

@@ -53,8 +53,13 @@ function notFound(req, res) {
 
 // eslint-disable-next-line no-unused-vars
 function serverError(err, req, res, next) {
+  if (res.headersSent) { console.error("ERROR:", err); return next(err); }
+  // Lỗi do người gọi (JSON hỏng, dữ liệu quá lớn...) trả đúng mã 4xx, không tính là lỗi máy chủ.
+  const status = Number(err && (err.status || err.statusCode));
+  if (status >= 400 && status < 500) {
+    return res.status(status).send(status === 413 ? "Dữ liệu gửi lên quá lớn." : "Yêu cầu không hợp lệ.");
+  }
   console.error("ERROR:", err);
-  if (res.headersSent) return next(err);
   return res.status(500).send("Máy chủ đang gặp sự cố. Bạn thử lại sau ít phút, nếu vẫn lỗi hãy báo cho trung tâm nhé.");
 }
 

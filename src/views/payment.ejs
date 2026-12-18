@@ -251,6 +251,17 @@ function formatMoney(value) {
     </div>
   </section>
 
+  <% if (!bankConfigured) { %>
+  <section class="pay-card">
+    <h2 class="pay-section-title">Thanh toán</h2>
+    <p>Trung tâm chưa mở thanh toán chuyển khoản trực tuyến. Đăng ký của bạn đã được ghi nhận, vui lòng liên hệ trung tâm để được hướng dẫn đóng học phí.</p>
+    <div class="pay-actions">
+      <a href="<%= safeBaseUrl %>/contact" class="pay-link">Liên hệ trung tâm</a>
+      <a href="<%= safeBaseUrl %>/" class="pay-link secondary">Về trang chủ</a>
+      <a href="<%= otherCoursesHref %>" class="pay-link ghost">Xem khóa học khác</a>
+    </div>
+  </section>
+  <% } else { %>
   <div class="pay-grid">
     <section class="pay-bank">
       <h2 class="pay-section-title">Thông tin chuyển khoản</h2>
@@ -282,4 +293,5 @@ function formatMoney(value) {
       <a href="<%= otherCoursesHref %>" class="pay-link ghost">Xem khóa học khác</a>
     </div>
   </section>
+  <% } %>
  </div>

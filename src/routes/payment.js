@@ -12,11 +12,14 @@ const {
 
 router.use(ensureSchemaReady);
 
+// Thông tin tài khoản nhận học phí đặt trong biến môi trường (Railway). Chưa đặt thì trang thanh toán
+// không hiện số tài khoản mẫu, chỉ hướng dẫn học viên liên hệ trung tâm.
 const BANK = {
-  bankCode: "VCB",
-  accountNumber: "0123456789",
-  accountName: "TRUNG TAM ANH NGU ABC",
+  bankCode: String(process.env.PAYMENT_BANK_CODE || "").trim(),
+  accountNumber: String(process.env.PAYMENT_ACCOUNT_NUMBER || "").trim(),
+  accountName: String(process.env.PAYMENT_ACCOUNT_NAME || "").trim(),
 };
+const BANK_CONFIGURED = Boolean(BANK.bankCode && BANK.accountNumber && BANK.accountName);
 
 function buildTransferContent(enrollmentId) {
   return `TT E${enrollmentId}`;
@@ -99,16 +102,18 @@ router.get("/:enrollmentId", async (req, res) => {
     const amount = Number(pricing.discountedFee || 0);
     const originalAmount = Number(pricing.originalFee || 0);
     const content = buildTransferContent(enrollmentId);
-    const vietqrUrl =
-      `https://img.vietqr.io/image/${BANK.bankCode}-${BANK.accountNumber}-compact2.png` +
-      `?amount=${amount}` +
-      `&addInfo=${encodeURIComponent(content)}` +
-      `&accountName=${encodeURIComponent(BANK.accountName)}`;
+    const vietqrUrl = BANK_CONFIGURED
+      ? `https://img.vietqr.io/image/${encodeURIComponent(BANK.bankCode)}-${encodeURIComponent(BANK.accountNumber)}-compact2.png` +
+        `?amount=${amount}` +
+        `&addInfo=${encodeURIComponent(content)}` +
+        `&accountName=${encodeURIComponent(BANK.accountName)}`
+      : "";
 
     renderWithLayout(res, "payment", {
       title: "Thanh toán chuyển khoản",
       info,
       bank: BANK,
+      bankConfigured: BANK_CONFIGURED,
       amount,
       originalAmount,
       pricing,
@@ -140,6 +145,10 @@ router.post("/:enrollmentId/confirm", express.urlencoded({ extended: true }), as
     const paymentToken = resolvePaymentToken(req);
     if (!verifyEnrollmentAccessToken(enrollmentId, paymentToken)) {
       return res.status(403).send("Liên kết thanh toán không hợp lệ.");
+    }
+
+    if (!BANK_CONFIGURED) {
+      return res.status(503).send("Trung tâm chưa mở thanh toán chuyển khoản trực tuyến. Vui lòng liên hệ trung tâm để được hướng dẫn.");
     }
 
     const info = await getEnrollmentInfo(enrollmentId);

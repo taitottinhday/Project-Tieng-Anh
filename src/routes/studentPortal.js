@@ -1,5 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const { normalizeLocalPath } = require("../utils/safeRedirect");
+router.param("classId", (req, res, next, value) => (/^\d{1,12}$/.test(String(value)) ? next() : res.status(404).send("Không tìm thấy trang.")));
+router.param("postId", (req, res, next, value) => (/^\d{1,12}$/.test(String(value)) ? next() : res.status(404).send("Không tìm thấy trang.")));
 const renderWithLayout = require("../utils/renderHelper");
 const ensureSchemaReady = require("../middleware/ensureSchemaReady");
 const { isLoggedIn, refreshSessionUser, redirectToRoleLogin } = require("./auth");
@@ -192,9 +195,7 @@ router.post("/notifications/read-all", isLoggedIn, isStudent, express.urlencoded
   try {
     await markAllStudentNotificationsRead(req.session?.user?.id || 0);
     const redirectPath = String(req.body.redirect || "").trim();
-    const safeRedirect = redirectPath.startsWith("/") && !redirectPath.startsWith("//")
-      ? redirectPath
-      : "/";
+    const safeRedirect = normalizeLocalPath(redirectPath) || "/";
     return res.redirect((res.locals.baseUrl || "") + safeRedirect);
   } catch (error) {
     console.error("student notifications read-all error:", error);
@@ -231,9 +232,7 @@ router.post("/mailbox/notifications/read-all", isLoggedIn, isStudent, express.ur
       href: "/student/mailbox",
     });
     const redirectPath = String(req.body.redirect || "").trim();
-    const safeRedirect = redirectPath.startsWith("/") && !redirectPath.startsWith("//")
-      ? redirectPath
-      : "/student/mailbox";
+    const safeRedirect = normalizeLocalPath(redirectPath) || "/student/mailbox";
     return res.redirect((res.locals.baseUrl || "") + safeRedirect);
   } catch (error) {
     console.error("student mailbox notifications read-all error:", error);

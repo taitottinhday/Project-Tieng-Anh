@@ -1,5 +1,6 @@
 ﻿const express = require("express");
 const router = express.Router();
+router.param("id", (req, res, next, value) => (/^\d{1,12}$/.test(String(value)) ? next() : res.status(404).send("Không tìm thấy trang.")));
 const db = require("../models/db");
 const renderWithLayout = require("../utils/renderHelper");
 const { isLoggedIn, refreshSessionUser, redirectToRoleLogin } = require("./auth");

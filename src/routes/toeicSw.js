@@ -61,6 +61,7 @@ function sendStored(req, res, file) {
 }
 
 router.use(ensureSchemaReady);
+router.param("dbId", (req, res, next, value) => (/^\d{1,12}$/.test(String(value)) ? next() : res.status(404).send("Không tìm thấy trang.")));
 router.use(wrap(async (req, res, next) => {
   await sw.ensureSchema();
   next();

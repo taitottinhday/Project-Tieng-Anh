@@ -1,16 +1,8 @@
 const db = require("../models/db");
+const { normalizeLocalPath } = require("../utils/safeRedirect");
 
 function normalizeHref(value) {
-  const raw = String(value || "").trim();
-  if (!raw) {
-    return null;
-  }
-
-  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("://")) {
-    return null;
-  }
-
-  return raw;
+  return normalizeLocalPath(value) || null;
 }
 
 function normalizeHrefList(values = []) {
