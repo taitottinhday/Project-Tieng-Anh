@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lexend:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="<%= typeof baseUrl === 'string' ? baseUrl : '' %>/css/tailwind.css?v=<%= typeof tailwindCssVersion === 'string' ? tailwindCssVersion : 'dev' %>">
     <style>
         :root {
             --bg: #e8eeff;
@@ -895,5 +895,6 @@
         })();
     </script>
     <%- include('partials/engagement-widgets', { widgetScopeValue: 'guest' }) %>
+<%- include("partials/a11y-labels") %>
 </body>
 </html>

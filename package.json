@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "start.js",
   "scripts": {
-    "start": "node start.js"
+    "start": "node start.js",
+    "build:css": "tailwindcss -c tailwind.config.js -i src/styles/tailwind.input.css -o public/css/tailwind.css --minify"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -18,5 +19,8 @@
     "mysql2": "^3.19.0",
     "nodemailer": "^8.0.3",
     "web-push": "3.6.7"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
   }
 }

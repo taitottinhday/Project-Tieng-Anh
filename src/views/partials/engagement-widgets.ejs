@@ -25,6 +25,33 @@
     pointer-events: none;
   }
 
+  .eng-fixed-left[hidden] {
+    display: none;
+  }
+
+  .eng-discount-close {
+    position: absolute;
+    top: -9px;
+    right: -9px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(120, 152, 205, 0.28);
+    border-radius: 50%;
+    background: #fff;
+    color: #4a5b75;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    pointer-events: auto;
+    box-shadow: 0 6px 14px rgba(38, 75, 130, 0.18);
+  }
+
+  .eng-discount-close:hover {
+    background: #f1f5fd;
+    color: #16294f;
+  }
+
   .eng-phone,
   .eng-discount,
   .eng-chat-toggle,
@@ -236,14 +263,36 @@
   }
 </style>
 
-<div class="eng-fixed-left">
+<div class="eng-fixed-left" id="engPromo" hidden>
   <a href="<%= safeBaseUrl %>/<%= widgetScope === 'student' ? 'student/courses' : 'courses-blog' %>" class="eng-discount">
     <div>
       <strong>Giảm 25% khóa học</strong>
       <span>Ưu đãi cố định cho <%= widgetScope === 'student' ? 'học viên' : 'khách truy cập' %></span>
     </div>
   </a>
+  <button type="button" class="eng-discount-close" id="engPromoClose" aria-label="Ẩn ưu đãi này">&times;</button>
 </div>
+<script>
+  // Nhãn ưu đãi nổi chỉ hiện khi chưa bị tắt; tắt thì ẩn 7 ngày để không che nội dung trang.
+  (function () {
+    var promo = document.getElementById('engPromo');
+    var closeButton = document.getElementById('engPromoClose');
+    if (!promo) return;
+    var storageKey = 'eng:promo-dismissed-at';
+    var weekMs = 7 * 24 * 60 * 60 * 1000;
+    var dismissedAt = 0;
+    try { dismissedAt = Number(localStorage.getItem(storageKey) || 0); } catch (error) { dismissedAt = 0; }
+    if (!dismissedAt || Date.now() - dismissedAt > weekMs) {
+      promo.hidden = false;
+    }
+    if (closeButton) {
+      closeButton.addEventListener('click', function () {
+        promo.hidden = true;
+        try { localStorage.setItem(storageKey, String(Date.now())); } catch (error) { /* bỏ qua */ }
+      });
+    }
+  })();
+</script>
 
 <div class="eng-fixed-stack">
   <div class="eng-chat-panel" id="engChatPanel">
@@ -260,7 +309,7 @@
       <button type="button" class="eng-chat-suggestion">Cho mình lịch khai giảng mới nhất</button>
     </div>
     <form class="eng-chat-form" id="engChatForm">
-      <input class="eng-chat-input" id="engChatInput" type="text" placeholder="Nhập câu hỏi..." autocomplete="off">
+      <input class="eng-chat-input" id="engChatInput" type="text" aria-label="Câu hỏi cho trợ lý" placeholder="Nhập câu hỏi..." autocomplete="off">
       <button class="eng-chat-send" type="submit">Gửi</button>
     </form>
   </div>

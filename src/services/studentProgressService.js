@@ -262,7 +262,7 @@ function buildLearningSummary(sessions = []) {
     : 0;
 
   let trendKey = "stable";
-  let trendLabel = "Ổn định";
+  let trendLabel = sortedSessions.length ? "Ổn định" : "Chưa có dữ liệu";
   if (trendDelta >= 5) {
     trendKey = "improving";
     trendLabel = "Đang cải thiện";
@@ -415,7 +415,8 @@ function buildProgressStatus(metrics = {}) {
 
 function buildAreaInsights(areaScores = {}) {
   const entries = Object.entries(areaScores)
-    .filter(([, value]) => Number.isFinite(Number(value)))
+    // Điểm thiếu dữ liệu là null: phải loại ra (Number(null) = 0 sẽ bị tính như điểm 0 và luôn thành "trọng tâm cần cải thiện").
+    .filter(([, value]) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)))
     .map(([key, value]) => ({ key, value: Number(value) }));
 
   if (!entries.length) {
@@ -455,24 +456,33 @@ function buildStudentProgressModel({
   const attendanceMetrics = buildAttendanceMetrics(attendanceSummary);
   const assignmentMetrics = buildAssignmentMetrics(submissionSummary);
   const consistencyMetrics = buildConsistencyMetrics(learningSummary, assignmentMetrics.lastSubmissionAt);
-  const overallScore = weightedAverage([
-    { value: attendanceMetrics.attendanceScore, weight: 0.25 },
-    { value: assignmentMetrics.assignmentScore, weight: 0.3 },
-    { value: learningSummary.learningScore, weight: 0.3 },
-    { value: consistencyMetrics.consistencyScore, weight: 0.15 },
-  ]);
-  const status = buildProgressStatus({
-    overallScore,
-    attendanceScore: attendanceMetrics.attendanceScore,
-    completionRate: assignmentMetrics.completionRate,
-    trendKey: learningSummary.trendKey,
-  });
-  const areaInsights = buildAreaInsights({
-    attendance: attendanceMetrics.attendanceScore,
-    assignment: assignmentMetrics.assignmentScore,
-    learning: learningSummary.learningScore,
-    consistency: consistencyMetrics.consistencyScore,
-  });
+  // Học viên mới chưa có điểm danh, bài tập hay phiên luyện nào: chưa đủ dữ liệu để chấm,
+  // không gắn nhãn rủi ro và không cho điểm 0 (điểm đều đặn luôn có giá trị nên sẽ kéo tổng về 0).
+  const hasAnyActivity = attendanceMetrics.total > 0 || assignmentMetrics.total > 0 || learningSummary.totalSessions > 0;
+  const overallScore = hasAnyActivity
+    ? weightedAverage([
+      { value: attendanceMetrics.attendanceScore, weight: 0.25 },
+      { value: assignmentMetrics.assignmentScore, weight: 0.3 },
+      { value: learningSummary.learningScore, weight: 0.3 },
+      { value: consistencyMetrics.consistencyScore, weight: 0.15 },
+    ])
+    : null;
+  const status = hasAnyActivity
+    ? buildProgressStatus({
+      overallScore,
+      attendanceScore: attendanceMetrics.attendanceScore,
+      completionRate: assignmentMetrics.completionRate,
+      trendKey: learningSummary.trendKey,
+    })
+    : { riskKey: "new", riskLabel: "Mới bắt đầu", readinessLabel: "Chưa đủ dữ liệu để đánh giá" };
+  const areaInsights = buildAreaInsights(hasAnyActivity
+    ? {
+      attendance: attendanceMetrics.attendanceScore,
+      assignment: assignmentMetrics.assignmentScore,
+      learning: learningSummary.learningScore,
+      consistency: consistencyMetrics.consistencyScore,
+    }
+    : {});
 
   return {
     studentId: toNumber(student.id || student.student_id),
@@ -999,8 +1009,10 @@ async function getClassProgressBoard(teacherId, classId) {
       };
     })
     .sort((left, right) => {
-      const riskWeight = { high: 0, medium: 1, low: 2 };
-      const riskDiff = (riskWeight[left.riskKey] || 9) - (riskWeight[right.riskKey] || 9);
+      // Rủi ro cao xếp trước. Dùng `in` vì trọng số 0 của "high" là giá trị hợp lệ (toán tử || sẽ biến nó thành 9 và đẩy xuống cuối).
+      const riskWeight = { high: 0, medium: 1, new: 2, low: 3 };
+      const weightOf = (key) => (key in riskWeight ? riskWeight[key] : 9);
+      const riskDiff = weightOf(left.riskKey) - weightOf(right.riskKey);
       if (riskDiff !== 0) {
         return riskDiff;
       }

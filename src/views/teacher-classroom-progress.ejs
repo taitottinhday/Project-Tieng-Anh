@@ -167,10 +167,10 @@
             <article class="tprog-card">
               <div class="tprog-head">
                 <div>
-                  <span class="teacher-pill <%= item.riskKey === 'high' ? 'red' : (item.riskKey === 'medium' ? 'gold' : 'green') %>"><%= item.riskLabel %></span>
+                  <span class="teacher-pill <%= item.riskKey === 'high' ? 'red' : (item.riskKey === 'medium' ? 'gold' : (item.riskKey === 'new' ? 'navy' : 'green')) %>"><%= item.riskLabel %></span>
                   <h3 class="tprog-name"><%= item.fullName %></h3>
                 </div>
-                <span class="teacher-pill navy"><%= item.overallScore !== null && typeof item.overallScore !== 'undefined' ? item.overallScore : '-' %> điểm</span>
+                <span class="teacher-pill navy"><%= item.overallScore !== null && typeof item.overallScore !== 'undefined' ? item.overallScore + ' điểm' : 'Chưa có điểm' %></span>
               </div>
 
               <div class="tprog-copy">

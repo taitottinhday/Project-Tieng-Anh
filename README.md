@@ -61,6 +61,19 @@ Nền tảng quản lý trung tâm tiếng Anh xây bằng Node.js, Express, EJS
 
 Khi app khởi động, hệ thống sẽ tự tạo schema cơ bản. Nếu bạn đã khai báo `DEFAULT_ADMIN_*` hoặc `DEFAULT_TEACHER_*` trong `.env`, app sẽ đồng bộ các tài khoản đó vào MySQL. Dữ liệu demo sẽ tự seed nếu bảng `courses` còn trống.
 
+## Giao diện (Tailwind CSS)
+
+Giao diện dùng Tailwind, nhưng **không** tải bản CDN dành cho phát triển nữa. File CSS đã build nằm sẵn ở `public/css/tailwind.css` và được commit cùng code, nên server không cần build gì khi chạy hay deploy.
+
+Khi thêm hoặc đổi class Tailwind trong `src/views` hay `public/js`, build lại file này rồi commit nó:
+
+```bash
+npm install
+npm run build:css
+```
+
+Cấu hình quét class nằm ở `tailwind.config.js`. Class tạo ghép chuỗi lúc chạy (ví dụ `"bg-" + màu`) sẽ không được nhận ra; hãy viết đủ tên class trong code.
+
 ## Đưa lên GitHub
 
 1. Tạo repository rỗng trên GitHub

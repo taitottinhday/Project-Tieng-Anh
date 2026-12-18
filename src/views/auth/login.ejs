@@ -531,7 +531,7 @@
                       <path d="m4 7 8 6 8-6"></path>
                     </svg>
                   </span>
-                  <input class="auth-input" type="email" name="email" placeholder="name@gmail.com" autocomplete="email" required value="<%= emailValue %>">
+                  <input class="auth-input" type="email" name="email" aria-label="Email đăng nhập" placeholder="name@gmail.com" autocomplete="email" required value="<%= emailValue %>">
                 </label>
               </div>
 
@@ -547,7 +547,7 @@
                       <path d="M8 11V8a4 4 0 1 1 8 0v3"></path>
                     </svg>
                   </span>
-                  <input class="auth-input" id="passwordInput" type="password" name="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+                  <input class="auth-input" id="passwordInput" type="password" name="password" aria-label="Mật khẩu" placeholder="Nhập mật khẩu" autocomplete="current-password" required>
                   <button class="auth-ghost-btn" type="button" id="togglePassword" aria-label="Hiển thị mật khẩu" aria-pressed="false">
                     <svg id="eyeOpen" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"></path>
@@ -639,5 +639,6 @@
       });
     })();
   </script>
+<%- include("../partials/a11y-labels") %>
 </body>
 </html>

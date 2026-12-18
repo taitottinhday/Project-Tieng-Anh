@@ -122,6 +122,8 @@
     .ps-side-top h1 {
       font-size: 1.55rem;
       line-height: 1.1;
+      /* Tiêu đề dài xuống dòng cân đối, không bị rớt lẻ một chữ/số ("… Part" / "1") ở dòng cuối. */
+      text-wrap: balance;
     }
 
     .ps-side-top p {
@@ -1191,6 +1193,10 @@
       let lastFlaggedJumpId = null;
       let flaggedQuestionIds = new Set();
       let isSubmitConfirmed = false;
+      // Hạn nộp bài lưu dạng mốc thời gian tuyệt đối: tải lại trang hay tab chạy nền đều không làm đồng hồ chạy lại từ đầu.
+      let deadlineAt = 0;
+      // Lượt làm đã quá hạn hơn mức này (người học bỏ dở rồi quay lại sau) được coi là bài cũ và bắt đầu lại từ đầu.
+      const STALE_ATTEMPT_MS = 2 * 60 * 1000;
 
       const readState = () => {
         if (!sessionKey) return null;
@@ -1218,6 +1224,7 @@
             lastPendingJumpId,
             lastFlaggedJumpId,
             flaggedQuestionIds: Array.from(flaggedQuestionIds),
+            deadlineAt,
             answers
           }));
         } catch (error) {
@@ -1228,6 +1235,15 @@
       const restoreState = () => {
         const stored = readState();
         if (!stored) return;
+
+        const savedDeadline = Number(stored.deadlineAt || 0);
+        if (savedDeadline && Date.now() - savedDeadline > STALE_ATTEMPT_MS) {
+          try { sessionStorage.removeItem(sessionKey); } catch (error) { /* bỏ qua */ }
+          return;
+        }
+        if (savedDeadline) {
+          deadlineAt = savedDeadline;
+        }
 
         Object.entries(stored.answers || {}).forEach(([name, value]) => {
           const matched = form.querySelector(`input[name="${name}"][value="${value}"]`);
@@ -1556,24 +1572,33 @@
         }
       });
 
-      if (timerEl) {
-        let timeLeft = Number(timerEl.dataset.duration || 0) * 60;
+      const totalSeconds = timerEl ? Math.round(Number(timerEl.dataset.duration || 0) * 60) : 0;
+      if (timerEl && totalSeconds > 0) {
+        if (!deadlineAt) {
+          deadlineAt = Date.now() + totalSeconds * 1000;
+          writeState();
+        }
 
+        let timerId = null;
         const renderTimer = () => {
+          const timeLeft = Math.max(0, Math.ceil((deadlineAt - Date.now()) / 1000));
           const hours = Math.floor(timeLeft / 3600);
           const minutes = Math.floor((timeLeft % 3600) / 60);
           const seconds = timeLeft % 60;
           timerEl.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
           if (timeLeft <= 0) {
+            clearInterval(timerId);
             alert('Hết thời gian làm bài. Hệ thống sẽ tự động nộp bài.');
             submitExam();
-            return;
           }
-          timeLeft -= 1;
         };
 
         renderTimer();
-        setInterval(renderTimer, 1000);
+        timerId = setInterval(renderTimer, 1000);
+        // Tab quay lại từ chế độ nền: cập nhật ngay thay vì chờ nhịp kế tiếp.
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) renderTimer();
+        });
       }
     })();
   </script>

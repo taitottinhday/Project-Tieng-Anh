@@ -25,7 +25,7 @@
     </p>
     <div class="sc-post-meta" style="margin-top: 18px;">
       <span class="sc-pill soft">Điểm tổng hợp: <%= summary.overallScore !== null && typeof summary.overallScore !== 'undefined' ? summary.overallScore : '-' %></span>
-      <span class="sc-pill <%= summary.riskKey === 'high' ? 'pink' : (summary.riskKey === 'medium' ? 'soft' : 'green') %>"><%= summary.riskLabel || 'Đang cập nhật' %></span>
+      <span class="sc-pill <%= summary.riskKey === 'high' ? 'pink' : (summary.riskKey === 'medium' || summary.riskKey === 'new' ? 'soft' : 'green') %>"><%= summary.riskLabel || 'Đang cập nhật' %></span>
       <span class="sc-pill blue"><%= summary.trendLabel || 'Ổn định' %></span>
       <span class="sc-pill pink"><%= summary.readinessLabel || 'Đang đánh giá' %></span>
     </div>

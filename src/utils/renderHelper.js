@@ -1,4 +1,5 @@
 const path = require('path');
+const { assetVersion } = require('./assetVersion');
 const { resolvePublicErrorMessage } = require('./publicError');
 
 function renderWithLayout(res, viewName, data = {}) {
@@ -38,6 +39,7 @@ function renderWithLayout(res, viewName, data = {}) {
       ...viewData,
       content,
       title: viewData.title || 'MyApp',
+      tailwindCssVersion: assetVersion('css/tailwind.css'),
       user: currentUser,
       baseUrl: resolvedBaseUrl,
       currentPath: res.locals.currentPath || '/',

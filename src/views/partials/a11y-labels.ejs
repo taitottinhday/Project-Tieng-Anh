@@ -1,0 +1,79 @@
+<script>
+  // Trợ năng: nhiều biểu mẫu vẽ nhãn cạnh ô nhập nhưng không gắn kèm (thiếu for/aria), nên trình đọc màn hình chỉ đọc "ô nhập".
+  // Đoạn này gắn nhãn thấy được cho ô tương ứng (bấm vào nhãn cũng đưa con trỏ vào ô); nếu không có nhãn thì dùng gợi ý/tên ô.
+  (function () {
+    var seq = 0;
+    var CONTROLS = 'input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=image]):not([type=reset]), select, textarea';
+
+    function textOf(node) {
+      return ((node && node.textContent) || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function hasName(control) {
+      if ((control.getAttribute('aria-label') || '').trim()) return true;
+      if (control.getAttribute('aria-labelledby')) return true;
+      if ((control.getAttribute('title') || '').trim()) return true;
+      if (control.labels) {
+        for (var i = 0; i < control.labels.length; i += 1) {
+          if (textOf(control.labels[i])) return true;
+        }
+      }
+      return false;
+    }
+
+    function findNearbyLabel(control) {
+      var node = control.parentElement;
+      for (var depth = 0; node && depth < 3 && node.tagName !== 'FORM' && node.tagName !== 'BODY'; depth += 1) {
+        // Chỉ tin nhãn trong vùng chứa đúng một ô nhập, để không gắn nhầm nhãn của ô khác.
+        if (node.querySelectorAll(CONTROLS).length !== 1) return null;
+        var candidates = node.querySelectorAll('label, legend, .label');
+        for (var i = 0; i < candidates.length; i += 1) {
+          var candidate = candidates[i];
+          if (candidate.contains(control) || candidate.querySelector(CONTROLS)) continue;
+          if (textOf(candidate)) return candidate;
+        }
+        node = node.parentElement;
+      }
+      return null;
+    }
+
+    function fallbackName(control) {
+      var placeholder = (control.getAttribute('placeholder') || '').trim();
+      if (placeholder) return placeholder;
+      if (control.tagName === 'SELECT' && control.options && control.options.length) {
+        var first = textOf(control.options[0]);
+        if (first) return first;
+      }
+      var name = (control.getAttribute('name') || control.id || '').replace(/[_-]+/g, ' ').trim();
+      return name || '';
+    }
+
+    function label(control) {
+      if (hasName(control)) return;
+      var nearby = findNearbyLabel(control);
+      if (nearby) {
+        if (nearby.tagName === 'LABEL' && !nearby.hasAttribute('for')) {
+          if (!control.id) control.id = 'a11y-field-' + (seq += 1);
+          nearby.setAttribute('for', control.id);
+          return;
+        }
+        if (!nearby.id) nearby.id = 'a11y-label-' + (seq += 1);
+        control.setAttribute('aria-labelledby', nearby.id);
+        return;
+      }
+      var fallback = fallbackName(control);
+      if (fallback) control.setAttribute('aria-label', fallback);
+    }
+
+    function run() {
+      var controls = document.querySelectorAll(CONTROLS);
+      for (var i = 0; i < controls.length; i += 1) label(controls[i]);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', run);
+    } else {
+      run();
+    }
+  })();
+</script>

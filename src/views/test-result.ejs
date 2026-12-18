@@ -797,10 +797,10 @@
         <div class="tr-hero-copy">
           <span class="tr-kicker"><%= isMockFullTestResult ? 'Kết quả thi thử full test' : 'Kết quả placement test' %></span>
           <h1><%= data.examTitle || (isMockFullTestResult ? 'Kết quả thi thử TOEIC Full Test' : 'Kết quả TOEIC Placement Test') %></h1>
-          <p>Xem điểm TOEIC quy đổi, điểm thô và phần review chi tiết của bài làm.</p>
+          <p>Xem điểm TOEIC ước tính, điểm thô và phần review chi tiết của bài làm. Điểm ước tính quy đổi tuyến tính từ số câu đúng; điểm thi thật dùng bảng quy đổi riêng của từng đề nên có thể chênh lệch.</p>
         </div>
         <div class="tr-score-main">
-          <span>Điểm TOEIC quy đổi</span>
+          <span>Điểm TOEIC ước tính</span>
           <strong><%= data.toeicScore || 0 %></strong>
           <small>Listening <%= data.listeningScore || 0 %> • Reading <%= data.readingScore || 0 %> • Max 990</small>
         </div>
@@ -824,12 +824,12 @@
       <div class="tr-panel tr-card tr-mini">
         <span>Listening</span>
         <strong><%= data.listeningCorrect || 0 %> / <%= data.listeningTotal || 0 %></strong>
-        <p>Điểm quy đổi: <%= data.listeningScore || 0 %></p>
+        <p>Điểm ước tính: <%= data.listeningScore || 0 %></p>
       </div>
       <div class="tr-panel tr-card tr-mini">
         <span>Reading</span>
         <strong><%= data.readingCorrect || 0 %> / <%= data.readingTotal || 0 %></strong>
-        <p>Điểm quy đổi: <%= data.readingScore || 0 %></p>
+        <p>Điểm ước tính: <%= data.readingScore || 0 %></p>
       </div>
       <div class="tr-panel tr-card tr-mini">
         <span>Thí sinh</span>

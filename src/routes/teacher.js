@@ -631,6 +631,9 @@ async function getTeacherClassCards(teacherId, todayIso) {
     return rows.map((item) => decorateClass(item, todayIso));
 }
 
+// Gõ thẳng /teacher thì đưa về trang chủ của giáo viên (trước đây báo không tìm thấy trang).
+router.get("/", isTeacher, (req, res) => res.redirect(req.baseUrl + "/dashboard"));
+
 // Dashboard giáo viên
 router.get("/dashboard", isTeacher, async (req, res) => {
     try {

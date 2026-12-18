@@ -256,7 +256,7 @@ const reviewAvailable = Boolean(data.review && data.review.available && Array.is
         <span>Tỷ lệ chính xác</span>
         <strong><%= data.accuracy || 0 %>%</strong>
         <small>
-          Điểm mô phỏng: <%= data.rawScore || 0 %> / <%= data.rawMax || 0 %>
+          Điểm tham khảo (5 điểm/câu): <%= data.rawScore || 0 %> / <%= data.rawMax || 0 %>
           <br>
           Đúng <%= data.correctCount || 0 %> • Sai <%= data.incorrectCount || 0 %> • Bỏ trống <%= data.unansweredCount || 0 %>
         </small>
@@ -274,7 +274,7 @@ const reviewAvailable = Boolean(data.review && data.review.available && Array.is
       <strong><%= data.correctCount || 0 %></strong>
     </article>
     <article class="pres-panel pres-card">
-      <span>Điểm mô phỏng</span>
+      <span>Điểm tham khảo (5 điểm/câu)</span>
       <strong><%= data.rawScore || 0 %> / <%= data.rawMax || 0 %></strong>
     </article>
   </section>

@@ -2,7 +2,7 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 const crypto = require('crypto');
-const flash = require('connect-flash');
+const { safeFlash } = require('./middleware/safeFlash');
 const MySQLStore = require('express-mysql-session')(session);
 const { loadPlacementExam } = require('./data/toeicPlacementProvider');
 const { resolveDatabaseConfig } = require('./config/runtime');
@@ -55,6 +55,13 @@ app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   next();
 });
+
+// File tĩnh (CSS, JS, ảnh, âm thanh) phục vụ TRƯỚC phiên đăng nhập: không cần tra bảng sessions cho từng file,
+// và truy cập file tĩnh không còn tạo phiên mới.
+// CSS dựng sẵn luôn kèm ?v=<mã nội dung> nên có thể cache lâu và vẫn tải lại ngay khi đổi.
+app.use(baseUrl + '/css', express.static(path.join(__dirname, '../public/css'), { maxAge: '30d', immutable: true }));
+app.use(baseUrl, express.static(path.join(__dirname, '../public')));
+
 const sessionStore = createSessionStore();
 
 // Session
@@ -80,7 +87,7 @@ if (sessionStore) {
 app.use(session(sessionConfig));
 
 // Flash Middleware
-app.use(flash());
+app.use(safeFlash());
 
 // Expose user and variables to views
 const { friendlyErrors, notFound, serverError } = require('./middleware/friendlyErrors');
@@ -157,7 +164,6 @@ app.use(async (req, res, next) => {
 // EJS
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
-app.use(baseUrl, express.static(path.join(__dirname, '../public')));
 
 // Redirect if BASE_URL is set
 if (baseUrl && baseUrl !== '/') {
