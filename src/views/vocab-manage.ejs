@@ -4,7 +4,19 @@
     .vm-row{display:grid;grid-template-columns:28px minmax(0,1.2fr) minmax(0,1fr) 84px minmax(0,1.5fr) 44px;gap:8px;align-items:center;padding:10px;border-radius:16px;background:#fff;border:1px solid rgba(37,99,235,.10)}
     .vm-row .no{color:#8aa0bd;font-weight:700;text-align:center;font-size:.84rem}
     .vm-row .sw-input{min-height:42px;padding:8px 10px;border-radius:12px}
-    .vm-row .img{grid-column:2/6}
+    .vm-row .img,.vm-row .example{grid-column:2/6}
+    .vm-row textarea.example{min-height:58px;resize:vertical;font:inherit;line-height:1.4}
+    .vm-order summary{cursor:pointer;font-weight:800;color:#102a43}
+    .vm-order ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+    .vm-order li{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:#f6faff;border:1px solid rgba(37,99,235,.12)}
+    .vm-order li.is-moved{background:#eef6ff;border-color:rgba(37,99,235,.35)}
+    .vm-order .n{color:#8aa0bd;font-weight:800;text-align:center}
+    .vm-order .nm{font-weight:700;color:#243b53;overflow-wrap:anywhere}
+    .vm-order .meta{color:#58708f;font-size:.84rem;white-space:nowrap}
+    .vm-order li button{width:40px;height:38px;border:0;border-radius:10px;background:#fff;color:#2b4771;font-size:1rem;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(37,99,235,.18)}
+    .vm-order li button:disabled{opacity:.35;cursor:default}
+    .vm-order .save-line{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+    @media (max-width:760px){.vm-order li{grid-template-columns:26px minmax(0,1fr) auto auto}.vm-order .meta{grid-column:2;grid-row:2}}
     .vm-del{width:44px;height:42px;border:0;border-radius:12px;background:#fef2f2;color:#b91c1c;font-size:1.1rem;cursor:pointer}
     .vm-help{margin:0;padding-left:20px;display:grid;gap:6px}
     @media (max-width:760px){
@@ -34,6 +46,73 @@
                     <a class="sw-btn sw-btn-secondary" href="<%= root %>">Xem như học viên</a>
                     <a class="sw-btn sw-btn-secondary" href="<%= root %>/manage/progress">Tiến độ học viên</a>
                 </div>
+                <% if (typeof groupOrder !== 'undefined' && groupOrder.length > 1) { %>
+                    <details class="sw-card vm-order" id="vmOrder">
+                        <summary>Thứ tự các nhóm (<%= groupOrder.length %> nhóm)</summary>
+                        <p class="sw-note">Nhóm đứng trên được học trước. Khi một từ có ở nhiều nhóm, từ đó ở lại nhóm đứng trên. Đổi chỗ bằng nút ▲ ▼ rồi bấm Lưu thứ tự.</p>
+                        <ol id="vmGroupList">
+                            <% groupOrder.forEach((group) => { %>
+                                <li data-name="<%= group.name %>">
+                                    <span class="n"></span>
+                                    <span class="nm"><%= group.name %></span>
+                                    <span class="meta"><%= group.decks %> bài · <%= group.words %> từ</span>
+                                    <button type="button" data-move="-1" aria-label="Đưa nhóm lên trên">▲</button>
+                                    <button type="button" data-move="1" aria-label="Đưa nhóm xuống dưới">▼</button>
+                                </li>
+                            <% }) %>
+                        </ol>
+                        <div class="save-line">
+                            <button type="button" class="sw-btn sw-btn-primary" id="vmOrderSave" disabled>Lưu thứ tự</button>
+                            <span class="sw-note" id="vmOrderMsg" role="status"></span>
+                        </div>
+                    </details>
+                    <script>
+                    (() => {
+                        const list = document.getElementById('vmGroupList');
+                        const save = document.getElementById('vmOrderSave');
+                        const msg = document.getElementById('vmOrderMsg');
+                        const original = [...list.children].map((li) => li.dataset.name);
+                        const names = () => [...list.children].map((li) => li.dataset.name);
+                        function paint() {
+                            const now = names();
+                            [...list.children].forEach((li, at) => {
+                                li.querySelector('.n').textContent = at + 1;
+                                li.classList.toggle('is-moved', original.indexOf(li.dataset.name) !== at);
+                                li.querySelector('[data-move="-1"]').disabled = at === 0;
+                                li.querySelector('[data-move="1"]').disabled = at === list.children.length - 1;
+                            });
+                            save.disabled = now.join('\n') === original.join('\n');
+                        }
+                        list.addEventListener('click', (event) => {
+                            const button = event.target.closest('button[data-move]');
+                            if (!button) return;
+                            const li = button.closest('li');
+                            const dir = Number(button.dataset.move);
+                            const other = dir < 0 ? li.previousElementSibling : li.nextElementSibling;
+                            if (!other) return;
+                            if (dir < 0) list.insertBefore(li, other); else list.insertBefore(other, li);
+                            msg.textContent = '';
+                            paint();
+                            button.focus();
+                        });
+                        save.addEventListener('click', async () => {
+                            save.disabled = true;
+                            msg.textContent = 'Đang lưu, vài giây...';
+                            try {
+                                const response = await fetch('<%= root %>/manage/groups/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: names() }) });
+                                const result = await response.json().catch(() => null);
+                                if (!result || !result.ok) throw new Error((result && result.message) || 'Chưa lưu được, thử lại nhé.');
+                                msg.textContent = 'Đã lưu thứ tự mới.';
+                                setTimeout(() => location.reload(), 700);
+                            } catch (error) {
+                                msg.textContent = error.message;
+                                paint();
+                            }
+                        });
+                        paint();
+                    })();
+                    </script>
+                <% } %>
                 <% if (decks.length) { %>
                     <% decks.forEach((item) => { %>
                         <article class="sw-card">
@@ -139,6 +218,14 @@
                     remove.setAttribute('aria-label', 'Xoá từ này');
                     remove.addEventListener('click', () => { row.remove(); count(); });
                     row.append(remove);
+                    const example = document.createElement('textarea');
+                    example.className = 'sw-input example';
+                    example.dataset.key = 'example';
+                    example.rows = 2;
+                    example.placeholder = 'Câu ví dụ (không bắt buộc): dòng 1 câu tiếng Anh, dòng 2 bản dịch';
+                    example.setAttribute('aria-label', 'Câu ví dụ');
+                    example.value = word.example || '';
+                    row.append(example);
                     field('image', 'Link ảnh minh hoạ, bắt đầu bằng https:// (không bắt buộc)');
                     row.lastElementChild.classList.add('img');
                     rows.append(row);

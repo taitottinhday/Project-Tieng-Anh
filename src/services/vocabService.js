@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { findDuplicates } = require("./vocabDuplicates");
+const { splitExample, MAX_EXAMPLE } = require("./vocabExample");
 
 const MAX_WORDS_PER_DECK = 500;
 // Ôn ngắt quãng kiểu hộp Leitner: nhớ đúng thì lên một hộp và lâu hơn mới hỏi lại, sai thì về hộp 0 và hỏi lại ngay.
@@ -51,6 +52,11 @@ function ensureSchema() {
     if (!dupColumn.length) {
       await db.query("ALTER TABLE vocab_words ADD COLUMN dup_of INT NULL, ADD KEY idx_vocab_words_dup (dup_of)");
     }
+    // Câu ví dụ riêng khỏi phần nghĩa: dòng 1 là câu tiếng Anh, dòng 2 (nếu có) là bản dịch.
+    const [exampleColumn] = await db.query("SHOW COLUMNS FROM vocab_words LIKE 'example'");
+    if (!exampleColumn.length) {
+      await db.query("ALTER TABLE vocab_words ADD COLUMN example VARCHAR(900) NOT NULL DEFAULT '' AFTER meaning");
+    }
     await db.query(`
       CREATE TABLE IF NOT EXISTS vocab_progress (
         user_id INT NOT NULL,
@@ -85,6 +91,8 @@ function ensureSchema() {
 
 const POS_WORD = /^(n|v|vt|vi|a|adj|adv|prep|conj|pron|det|phr|phrase|phrasal|idiom|num|interj|modal|aux|np|vp|noun|verb)$/i;
 const clean = (value) => String(value ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+// Câu ví dụ giữ dấu xuống dòng giữa câu Anh và bản dịch, tối đa ba dòng.
+const cleanExample = (value) => String(value ?? "").normalize("NFC").split(/\r?\n/).map(clean).filter(Boolean).slice(0, 3).join("\n");
 
 // "/læk/ (v) thiếu" -> { ipa: "/læk/", pos: "v", meaning: "thiếu" }
 function splitDefinition(raw) {
@@ -157,6 +165,7 @@ function parsePasted(text) {
   for (const [rawTerm, rawDefinition] of pairs) {
     const term = clean(rawTerm);
     const word = { term, ...splitDefinition(rawDefinition), image: "" };
+    Object.assign(word, splitExample(word.meaning)); // câu ví dụ dán lẫn trong nghĩa thì tách ra
     if (term && word.meaning) words.push(word);
     else skipped.push(clean(`${rawTerm} ${rawDefinition}`));
   }
@@ -185,12 +194,14 @@ function cleanDeckInput(body) {
       ipa: clean(row?.ipa),
       pos: clean(row?.pos),
       meaning: clean(row?.meaning),
+      example: cleanExample(row?.example),
       image: clean(row?.image),
     };
+    if (!word.example) Object.assign(word, splitExample(word.meaning));
     const where = `Dòng ${index + 1}`;
     if (!word.term) throw new InputError(`${where}: chưa có từ tiếng Anh.`);
     if (!word.meaning) throw new InputError(`${where} (${word.term}): chưa có nghĩa.`);
-    if (word.term.length > 255 || word.ipa.length > 190 || word.pos.length > 60 || word.meaning.length > 600) {
+    if (word.term.length > 255 || word.ipa.length > 190 || word.pos.length > 60 || word.meaning.length > 600 || word.example.length > MAX_EXAMPLE) {
       throw new InputError(`${where} (${word.term.slice(0, 40)}): có ô dài quá giới hạn.`);
     }
     if (word.image && (word.image.length > 600 || !/^https:\/\/[^\s"'<>]+$/i.test(word.image))) {
@@ -231,16 +242,16 @@ async function saveDeck(deckId, input, userId) {
     // Từ đã có thì sửa tại chỗ để tiến độ của học viên còn nguyên; chỉ từ bị xoá khỏi bảng mới mất tiến độ.
     const kept = new Set();
     for (const [index, word] of input.words.entries()) {
-      const values = [word.term, word.ipa, word.pos, word.meaning, word.image, index];
+      const values = [word.term, word.ipa, word.pos, word.meaning, word.example, word.image, index];
       if (word.id && existing.has(word.id) && !kept.has(word.id)) {
         kept.add(word.id);
         await connection.query(
-          "UPDATE vocab_words SET term = ?, ipa = ?, pos = ?, meaning = ?, image_url = ?, sort_order = ? WHERE id = ?",
+          "UPDATE vocab_words SET term = ?, ipa = ?, pos = ?, meaning = ?, example = ?, image_url = ?, sort_order = ? WHERE id = ?",
           [...values, word.id]
         );
       } else {
         await connection.query(
-          "INSERT INTO vocab_words (term, ipa, pos, meaning, image_url, sort_order, deck_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO vocab_words (term, ipa, pos, meaning, example, image_url, sort_order, deck_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
           [...values, id]
         );
       }
@@ -278,6 +289,48 @@ async function deleteDeck(deckId) {
     connection.release();
   }
   await refreshDuplicates();
+}
+
+/* ---------- Thứ tự các nhóm ----------
+   Nhóm đứng trước được học trước và giữ lại từ khi có từ trùng. Lưu bằng cách đánh số lại 10, 20, 30... theo thứ tự mới. */
+
+async function listGroupOrder() {
+  const [rows] = await db.query(
+    `SELECT d.group_name AS name, MIN(d.group_rank) AS \`rank\`, COUNT(DISTINCT d.id) AS decks, COUNT(w.id) AS words,
+            COALESCE(SUM(d.is_published), 0) AS published
+       FROM vocab_decks d LEFT JOIN vocab_words w ON w.deck_id = d.id
+      WHERE d.group_name <> ''
+      GROUP BY d.group_name`
+  );
+  return rows
+    .map((row) => ({ name: row.name, rank: Number(row.rank), decks: Number(row.decks), words: Number(row.words), published: Number(row.published) }))
+    .sort((a, b) => a.rank - b.rank || naturalOrder.compare(a.name, b.name));
+}
+
+async function reorderGroups(names) {
+  const wanted = [...new Set((Array.isArray(names) ? names : []).map(clean).filter(Boolean))];
+  const current = await listGroupOrder();
+  const known = new Set(current.map((group) => group.name));
+  if (!wanted.length || wanted.some((name) => !known.has(name))) {
+    throw new InputError("Danh sách nhóm không còn đúng với dữ liệu. Tải lại trang rồi sắp xếp lại.");
+  }
+  // Nhóm mới xuất hiện trong lúc đang sắp (không có trong danh sách gửi lên) giữ thứ tự cũ và đứng sau.
+  const order = [...wanted, ...current.map((group) => group.name).filter((name) => !wanted.includes(name))];
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const [at, name] of order.entries()) {
+      await connection.query("UPDATE vocab_decks SET group_rank = ? WHERE group_name = ?", [(at + 1) * 10, name]);
+    }
+    await connection.commit();
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+  await refreshDuplicates();
+  return { groups: order.length };
 }
 
 /* ---------- Từ trùng giữa các bài ----------
@@ -411,6 +464,7 @@ async function getDeck(deckId) {
 // Bản gốc thiếu phiên âm hoặc hình thì mượn của bản trùng bên bài khác.
 const WORD_COLUMNS = `
   w.id, w.term, w.pos, w.meaning,
+  COALESCE(NULLIF(w.example, ''), (SELECT x.example FROM vocab_words x WHERE x.dup_of = w.id AND x.example <> '' ORDER BY x.id LIMIT 1), '') AS example,
   COALESCE(NULLIF(w.ipa, ''), (SELECT x.ipa FROM vocab_words x WHERE x.dup_of = w.id AND x.ipa <> '' ORDER BY x.id LIMIT 1), '') AS ipa,
   COALESCE(NULLIF(w.image_url, ''), (SELECT x.image_url FROM vocab_words x WHERE x.dup_of = w.id AND x.image_url <> '' ORDER BY x.id LIMIT 1), '') AS image,
   COALESCE(p.box, 0) AS box, (p.due_at IS NOT NULL) AS studied,
@@ -435,7 +489,7 @@ async function wordsOfDeck(deckId, userId) {
 // Cho trang sửa bài: đúng những gì đã lưu, đủ cả từ trùng.
 async function wordsForEditing(deckId) {
   const [rows] = await db.query(
-    "SELECT id, term, ipa, pos, meaning, image_url AS image FROM vocab_words WHERE deck_id = ? ORDER BY sort_order, id",
+    "SELECT id, term, ipa, pos, meaning, example, image_url AS image FROM vocab_words WHERE deck_id = ? ORDER BY sort_order, id",
     [deckId]
   );
   return rows;
@@ -744,6 +798,8 @@ module.exports = {
   getDeck,
   hardWords,
   listDecks,
+  listGroupOrder,
+  reorderGroups,
   newWords,
   parsePasted,
   recomputeDuplicates,

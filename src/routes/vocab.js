@@ -162,6 +162,7 @@ router.get("/manage", requireStaff, wrap(async (req, res) => {
     title: "Bộ từ vựng",
     editing: false,
     decks: await vocab.listDecks(userIdOf(req), { includeHidden: true }),
+    groupOrder: await vocab.listGroupOrder(),
   });
 }));
 
@@ -194,6 +195,17 @@ router.get("/manage/:id/edit", requireStaff, wrap(async (req, res) => {
     words: await vocab.wordsForEditing(deck.id),
     groups: [...new Set(decks.map((item) => item.group).filter(Boolean))],
   });
+}));
+
+// Lưu thứ tự các nhóm (danh sách tên nhóm từ trên xuống dưới).
+router.post("/manage/groups/order", requireStaff, wrap(async (req, res) => {
+  try {
+    const result = await vocab.reorderGroups(req.body?.order);
+    return res.json({ ok: true, ...result });
+  } catch (error) {
+    if (!(error instanceof vocab.InputError)) throw error;
+    return res.status(400).json({ ok: false, message: error.message });
+  }
 }));
 
 router.post("/manage/preview", requireStaff, (req, res) => {
