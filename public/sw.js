@@ -21,7 +21,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: data.body || 'Đến giờ học từ vựng rồi.',
     icon: scopeUrl('icons/icon-192.png'),
-    badge: scopeUrl('icons/icon-192.png'),
+    badge: scopeUrl('icons/badge-96.png'),
     tag: data.tag || 'vocab-daily',
     data: { url: data.url || 'vocab' },
   };
