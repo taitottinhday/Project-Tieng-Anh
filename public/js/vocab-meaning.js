@@ -24,6 +24,27 @@
         return -1;
     }
 
+    // Ví dụ chỉ có tiếng Việt dán liền sau nghĩa: "Điều chỉnh Một vị khách đang với lấy ... Một nhóm nhạc đang điều chỉnh ...".
+    // Mỗi câu bắt đầu bằng chữ viết hoa (hoặc số) đứng ngay sau một chữ thường, và có động từ chỉ hành động (đang/đã/được/bị).
+    // Nghĩa nhiều từ loại ("Nguyên nhân (N), Gây ra (V)"), nghĩa có dấu / ; , và câu hỏi trắc nghiệm không bị tách.
+    var VI_ACTION = /^(đang|đã|được|bị)$/i;
+    var viStartAt = function (tokens, i) {
+        var token = tokens[i];
+        var previous = tokens[i - 1];
+        if (!/^(\d+|\p{Lu}\p{Ll}*)$/u.test(token)) return false;
+        if (!/^\(?\p{Ll}+\)?$/u.test(previous)) return false;
+        for (var k = i + 1; k < tokens.length && k <= i + 6; k += 1) if (VI_ACTION.test(tokens[k])) return tokens.length - i >= 5;
+        return false;
+    };
+    function viSentences(tokens) {
+        var starts = [];
+        for (var i = 1; i < tokens.length; i += 1) if (viStartAt(tokens, i)) starts.push(i);
+        if (!starts.length || starts[0] > 12) return null;
+        var sentences = [];
+        for (var s = 0; s < starts.length; s += 1) sentences.push(tokens.slice(starts[s], s + 1 < starts.length ? starts[s + 1] : tokens.length).join(' '));
+        return { gloss: tokens.slice(0, starts[0]).join(' '), sentences: sentences };
+    }
+
     // "The chairs ... rows Những chiếc ghế ..." → câu Anh, câu Việt. Câu Việt bắt đầu ở từ đầu tiên có dấu tiếng Việt.
     function splitExample(text) {
         var tokens = clean(text).split(' ').filter(Boolean);
@@ -49,6 +70,10 @@
         } else {
             var tokens = text.split(' ');
             var at = exampleStart(tokens);
+            var vi = at < 0 ? viSentences(tokens) : null;
+            if (vi && !/^[a-e]\.(\s|$)/i.test(vi.gloss)) {
+                return { gloss: trimGloss(vi.gloss) || text, en: '', vi: vi.sentences.join('\n') };
+            }
             if (at > 0) {
                 var head = tokens.slice(0, at).join(' ');
                 var tail = tokens.slice(at).join(' ');
