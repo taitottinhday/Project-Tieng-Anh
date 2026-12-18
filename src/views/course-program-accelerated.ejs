@@ -191,7 +191,7 @@ const supportImages = page.supportContact?.collage || [];
       </div>
     </div>
     <div class="acc-hero-visual">
-      <img src="<%= page.hero.image %>" alt="<%= page.hero.title %>">
+      <img loading="lazy" decoding="async" src="<%= page.hero.image %>" alt="<%= page.hero.title %>">
     </div>
   </section>
 
@@ -203,7 +203,7 @@ const supportImages = page.supportContact?.collage || [];
     <div class="acc-highlight-grid">
       <% highlightItems.forEach((item) => { %>
         <article class="acc-highlight-card">
-          <img src="<%= item.image %>" alt="<%= item.title %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>">
           <h3><%= item.title %></h3>
           <p><%= item.text %></p>
         </article>
@@ -283,7 +283,7 @@ const supportImages = page.supportContact?.collage || [];
     </div>
 
     <div class="acc-model-grid">
-      <div class="acc-model-photo"><img src="<%= page.learningModel.primary.image %>" alt="<%= page.learningModel.primary.title %>"></div>
+      <div class="acc-model-photo"><img loading="lazy" decoding="async" src="<%= page.learningModel.primary.image %>" alt="<%= page.learningModel.primary.title %>"></div>
       <article class="acc-model-card">
         <h3><%= page.learningModel.primary.title %></h3>
         <div class="acc-checks">
@@ -303,7 +303,7 @@ const supportImages = page.supportContact?.collage || [];
           <% }) %>
         </div>
       </article>
-      <div class="acc-model-photo"><img src="<%= page.learningModel.secondary.image %>" alt="<%= page.learningModel.secondary.title %>"></div>
+      <div class="acc-model-photo"><img loading="lazy" decoding="async" src="<%= page.learningModel.secondary.image %>" alt="<%= page.learningModel.secondary.title %>"></div>
     </div>
   </section>
 
@@ -314,7 +314,7 @@ const supportImages = page.supportContact?.collage || [];
     <div class="acc-resource-grid">
       <% resources.forEach((item) => { %>
         <article class="acc-resource">
-          <img src="<%= item.image %>" alt="<%= item.title %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>">
           <div class="acc-resource-copy">
             <strong><%= item.title %></strong>
             <h3 style="font-size:1.42rem"><%= item.subtitle %></h3>
@@ -353,7 +353,7 @@ const supportImages = page.supportContact?.collage || [];
         <p><%= page.stories.featured.excerpt %></p>
         <div class="acc-meta"><strong><%= page.stories.featured.metaTitle %></strong><span><%= page.stories.featured.metaValue %></span></div>
       </div>
-      <div class="acc-thumb"><img src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
+      <div class="acc-thumb"><img loading="lazy" decoding="async" src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
     </article>
     <div class="acc-story-grid">
       <% storyItems.forEach((item, index) => { %>
@@ -363,7 +363,7 @@ const supportImages = page.supportContact?.collage || [];
             <p><%= item.excerpt %></p>
             <div class="acc-meta"><strong><%= item.metaTitle %></strong><span><%= item.metaValue %></span></div>
           </div>
-          <div class="acc-thumb"><img src="<%= item.image %>" alt="<%= item.title %>"></div>
+          <div class="acc-thumb"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>"></div>
         </article>
       <% }) %>
     </div>
@@ -387,7 +387,7 @@ const supportImages = page.supportContact?.collage || [];
   </section>
 
   <section class="acc-consult">
-    <div class="acc-poster"><img src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
+    <div class="acc-poster"><img loading="lazy" decoding="async" src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
     <form class="acc-form">
       <h3><%= page.consult.title %></h3>
       <p><%= page.consult.text %></p>
@@ -421,7 +421,7 @@ const supportImages = page.supportContact?.collage || [];
     <div class="acc-collage">
       <% supportImages.forEach((item, index) => { %>
         <figure class="acc-collage-card">
-          <img src="<%= item %>" alt="Thầy Tài TOEIC support <%= index + 1 %>">
+          <img loading="lazy" decoding="async" src="<%= item %>" alt="Thầy Tài TOEIC support <%= index + 1 %>">
         </figure>
       <% }) %>
     </div>

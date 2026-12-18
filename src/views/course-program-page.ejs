@@ -41,7 +41,7 @@ const resolveHref = (url) => {
   <% } else { %>
     <% if (page.promoStrip) { %>
       <section class="cl-promo">
-        <img src="<%= page.promoStrip.image %>" alt="<%= page.promoStrip.title %>">
+        <img loading="lazy" decoding="async" src="<%= page.promoStrip.image %>" alt="<%= page.promoStrip.title %>">
         <div><strong><%= page.promoStrip.title %></strong><p><%= page.promoStrip.text %></p></div>
         <a href="<%= resolveHref(page.promoStrip.href) %>" class="cl-link"><%= page.promoStrip.hrefLabel %></a>
       </section>
@@ -58,11 +58,11 @@ const resolveHref = (url) => {
           <div class="cl-stats"><% (page.hero.stats || []).forEach((item) => { %><div class="cl-stat"><strong><%= item.value %></strong><span><%= item.label %></span></div><% }) %></div>
         </div>
         <% if (page.hero.image) { %>
-          <div class="cl-photo tall"><img src="<%= page.hero.image %>" alt="<%= page.hero.imageAlt || page.hero.badge || page.title %>"></div>
+          <div class="cl-photo tall"><img loading="lazy" decoding="async" src="<%= page.hero.image %>" alt="<%= page.hero.imageAlt || page.hero.badge || page.title %>"></div>
         <% } else { %>
           <div class="cl-collage">
             <% (page.hero.collage || []).forEach((item) => { %>
-              <% if (item.type === 'image') { %><div><img src="<%= item.image %>" alt="<%= item.alt %>"></div><% } else { %><div class="text"><span><%= item.label %></span></div><% } %>
+              <% if (item.type === 'image') { %><div><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.alt %>"></div><% } else { %><div class="text"><span><%= item.label %></span></div><% } %>
             <% }) %>
           </div>
         <% } %>
@@ -76,7 +76,7 @@ const resolveHref = (url) => {
           <div class="cl-scale"><% (page.benefits.levels || []).forEach((item) => { %><span><%= item %></span><% }) %></div>
           <div class="cl-benefit-list"><% (page.benefits.items || []).forEach((item) => { %><div><%= item %></div><% }) %></div>
         </div>
-        <div class="cl-photo tall"><img src="<%= page.benefits.image %>" alt="<%= page.benefits.title %>"></div>
+        <div class="cl-photo tall"><img loading="lazy" decoding="async" src="<%= page.benefits.image %>" alt="<%= page.benefits.title %>"></div>
       </div>
     </section>
 
@@ -88,7 +88,7 @@ const resolveHref = (url) => {
           <p><%= page.stories.featured.excerpt %></p>
           <div class="cl-meta"><strong><%= page.stories.featured.metaTitle %></strong><span><%= page.stories.featured.metaValue %></span></div>
         </div>
-        <div class="cl-photo"><img src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
+        <div class="cl-photo"><img loading="lazy" decoding="async" src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
       </article>
       <div class="cl-cards">
         <% (page.stories.items || []).forEach((item, index) => { %>
@@ -98,7 +98,7 @@ const resolveHref = (url) => {
               <p><%= item.excerpt %></p>
               <div class="cl-meta"><strong><%= item.metaTitle %></strong><span><%= item.metaValue %></span></div>
             </div>
-            <div class="cl-photo"><img src="<%= item.image %>" alt="<%= item.title %>"></div>
+            <div class="cl-photo"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>"></div>
           </article>
         <% }) %>
       </div>
@@ -135,7 +135,7 @@ const resolveHref = (url) => {
     <section class="cl-dark">
       <div class="cl-head"><h2><%= page.resources.title %></h2></div>
       <div class="cl-resource-grid">
-        <% (page.resources.items || []).forEach((item) => { %><article class="cl-resource"><img src="<%= item.image %>" alt="<%= item.title %>"><div class="cl-resource-copy"><strong><%= item.subtitle %></strong><h3 style="font-size:1.45rem;"><%= item.title %></h3><span class="cl-link" style="width:max-content;">Xem thêm</span></div></article><% }) %>
+        <% (page.resources.items || []).forEach((item) => { %><article class="cl-resource"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>"><div class="cl-resource-copy"><strong><%= item.subtitle %></strong><h3 style="font-size:1.45rem;"><%= item.title %></h3><span class="cl-link" style="width:max-content;">Xem thêm</span></div></article><% }) %>
       </div>
     </section>
 
@@ -147,7 +147,7 @@ const resolveHref = (url) => {
 
     <section class="cl-benefits">
       <div class="cl-head"><h2><%= page.teachers.title %> <span class="cl-red"><%= page.teachers.highlight %></span></h2><p><%= page.teachers.desc %></p></div>
-      <div class="cl-teachers"><% (page.teachers.items || []).forEach((item) => { %><article class="cl-teacher"><div class="cl-photo"><img src="<%= item.image %>" alt="<%= item.name %>"></div><div><h3><%= item.name %></h3><p><%= item.role %></p></div></article><% }) %></div>
+      <div class="cl-teachers"><% (page.teachers.items || []).forEach((item) => { %><article class="cl-teacher"><div class="cl-photo"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.name %>"></div><div><h3><%= item.name %></h3><p><%= item.role %></p></div></article><% }) %></div>
       <div class="cl-actions" style="justify-content:center;"><a href="<%= resolveHref(page.teachers.ctaHref) %>" class="cl-link"><%= page.teachers.ctaLabel %></a></div>
     </section>
 
@@ -165,7 +165,7 @@ const resolveHref = (url) => {
       <div class="cl-consult-copy">
         <h2><%= page.consult.title %></h2>
         <div class="cl-consult-points"><% (page.consult.bullets || []).forEach((item, index) => { %><div><i><%= index + 1 %></i><span><%= item %></span></div><% }) %></div>
-        <div class="cl-consult-grid"><% (page.consult.collage || []).forEach((item) => { %><div class="cl-photo"><img src="<%= item %>" alt="Không gian tư vấn"></div><% }) %></div>
+        <div class="cl-consult-grid"><% (page.consult.collage || []).forEach((item) => { %><div class="cl-photo"><img loading="lazy" decoding="async" src="<%= item %>" alt="Không gian tư vấn"></div><% }) %></div>
       </div>
       <form class="cl-consult-card">
         <h3><%= page.consult.formTitle %></h3>

@@ -9,7 +9,7 @@ const siblings = (aboutMenu || []).map((item) => ({
 
 function renderMedia(url, alt, className) {
   if (url) {
-    return `<div class="${className}"><img src="${url}" alt="${alt}"></div>`;
+    return `<div class="${className}"><img loading="lazy" decoding="async" src="${url}" alt="${alt}"></div>`;
   }
   return `<div class="${className} abt-fallback"><span>${alt}</span></div>`;
 }
@@ -377,9 +377,9 @@ const proofVideoEmbedUrl = getYouTubeEmbedUrl(page.proofVideoUrl);
     <section class="abt-card"><strong><%= page.announcement.title %></strong><p><%= page.announcement.text %></p><a href="<%= safeBaseUrl + page.announcement.href %>" class="abt-link"><%= page.announcement.hrefLabel %></a></section>
     <section class="abt-method"><% (page.methodCards || []).forEach((item) => { %><article class="abt-card tone-<%= item.tone %>"><span class="abt-letter"><%= item.letter %></span><small><%= item.subtitle %></small><h3><%= item.title %></h3><p><%= item.text %></p></article><% }) %></section>
     <section class="abt-diff"><% (page.differentiators || []).forEach((item) => { %><article class="abt-card"><span class="abt-index"><%= item.number %></span><h3><%= item.title %></h3><p><%= item.text %></p></article><% }) %></section>
-    <section class="abt-panel"><span class="abt-chip">Ứng dụng phương pháp</span><h2>T.A.I.L được triển khai khác nhau ở từng kỹ năng.</h2><div style="display:grid;gap:18px;"><% (page.skillApplications || []).forEach((item) => { %><article class="abt-skill"><div style="display:grid;gap:12px;"><h3><%= item.title %></h3><p><%= item.text %></p><ul class="abt-bullets"><% (item.bullets || []).forEach((bullet) => { %><li><%= bullet %></li><% }) %></ul></div><aside class="abt-mini"><div class="abt-mini-photo"><img src="<%= item.student.image %>" alt="<%= item.student.name %>"></div><strong><%= item.student.name %></strong><span><%= item.student.school %></span><span class="abt-pill" style="margin:0 auto;"><%= item.student.score %></span></aside></article><% }) %></div></section>
+    <section class="abt-panel"><span class="abt-chip">Ứng dụng phương pháp</span><h2>T.A.I.L được triển khai khác nhau ở từng kỹ năng.</h2><div style="display:grid;gap:18px;"><% (page.skillApplications || []).forEach((item) => { %><article class="abt-skill"><div style="display:grid;gap:12px;"><h3><%= item.title %></h3><p><%= item.text %></p><ul class="abt-bullets"><% (item.bullets || []).forEach((bullet) => { %><li><%= bullet %></li><% }) %></ul></div><aside class="abt-mini"><div class="abt-mini-photo"><img loading="lazy" decoding="async" src="<%= item.student.image %>" alt="<%= item.student.name %>"></div><strong><%= item.student.name %></strong><span><%= item.student.school %></span><span class="abt-pill" style="margin:0 auto;"><%= item.student.score %></span></aside></article><% }) %></div></section>
     <section class="abt-grid-2"><div class="abt-stats"><% (page.proofStats || []).forEach((item) => { %><article class="abt-stat"><strong><%= item.value %></strong><span><%= item.label %></span></article><% }) %></div><article class="abt-quote"><p><%= page.proofQuote %></p></article></section>
-    <section class="abt-grid-2"><article class="abt-panel"><% if (proofVideoEmbedUrl && page.proofImage) { %><div class="abt-media abt-media-video" data-inline-video-src="<%= proofVideoEmbedUrl %>"><img src="<%= page.proofImage %>" alt="<%= page.title %>"><button type="button" class="abt-video-trigger" data-inline-video-trigger aria-label="Phát video <%= page.title %>"><span>▶</span></button><iframe data-inline-video-frame title="<%= page.title %>" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><% } else { %><%- renderMedia(page.proofImage, page.title, 'abt-media') %><% } %></article><article class="abt-panel"><span class="abt-chip">Video học viên</span><h2>Cảm nhận thực tế từ lớp học Thầy Tài TOEIC.</h2><p>Những chia sẻ ngắn từ học viên giúp người học hình dung rõ hơn về nhịp học, cách đồng hành và hiệu quả sau khóa.</p></article></section>
+    <section class="abt-grid-2"><article class="abt-panel"><% if (proofVideoEmbedUrl && page.proofImage) { %><div class="abt-media abt-media-video" data-inline-video-src="<%= proofVideoEmbedUrl %>"><img loading="lazy" decoding="async" src="<%= page.proofImage %>" alt="<%= page.title %>"><button type="button" class="abt-video-trigger" data-inline-video-trigger aria-label="Phát video <%= page.title %>"><span>▶</span></button><iframe data-inline-video-frame title="<%= page.title %>" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><% } else { %><%- renderMedia(page.proofImage, page.title, 'abt-media') %><% } %></article><article class="abt-panel"><span class="abt-chip">Video học viên</span><h2>Cảm nhận thực tế từ lớp học Thầy Tài TOEIC.</h2><p>Những chia sẻ ngắn từ học viên giúp người học hình dung rõ hơn về nhịp học, cách đồng hành và hiệu quả sau khóa.</p></article></section>
     <section class="abt-resources"><% (page.resources || []).forEach((item) => { %><article class="abt-card"><%- renderMedia(item.image, item.title, 'abt-media') %><h3><%= item.title %></h3><strong><%= item.subtitle %></strong><p><%= item.text %></p><a href="<%= safeBaseUrl %>/contact" class="abt-link">Xem thêm</a></article><% }) %></section>
   <% } %>
 
@@ -401,7 +401,7 @@ const proofVideoEmbedUrl = getYouTubeEmbedUrl(page.proofVideoUrl);
       <% if (page.promoStrip) { %>
         <section class="abt-results-promo">
           <div class="abt-results-promo-thumb">
-            <img src="<%= page.promoStrip.image %>" alt="<%= page.promoStrip.title %>">
+            <img loading="lazy" decoding="async" src="<%= page.promoStrip.image %>" alt="<%= page.promoStrip.title %>">
           </div>
           <div class="abt-results-promo-copy">
             <strong><%= page.promoStrip.title %></strong>
@@ -466,7 +466,7 @@ const proofVideoEmbedUrl = getYouTubeEmbedUrl(page.proofVideoUrl);
             <% page.reviewCards.forEach((item) => { %>
               <article class="abt-review-card">
                 <div class="abt-review-head">
-                  <div class="abt-review-avatar"><img src="<%= item.image %>" alt="<%= item.name %>"></div>
+                  <div class="abt-review-avatar"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.name %>"></div>
                   <div class="abt-review-meta">
                     <strong><%= item.name %></strong>
                     <span><%= item.date %></span>

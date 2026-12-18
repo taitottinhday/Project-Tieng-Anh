@@ -142,7 +142,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
           <% }) %>
         </div>
       </div>
-      <div class="c4-hero-visual"><img src="<%= page.hero.image %>" alt="<%= page.hero.title %>"></div>
+      <div class="c4-hero-visual"><img loading="lazy" decoding="async" src="<%= page.hero.image %>" alt="<%= page.hero.title %>"></div>
     </article>
   </section>
 
@@ -177,7 +177,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
           </article>
         <% }) %>
       </div>
-      <div class="c4-figure"><img src="<%= page.audience.image %>" alt="<%= page.audience.title %>"></div>
+      <div class="c4-figure"><img loading="lazy" decoding="async" src="<%= page.audience.image %>" alt="<%= page.audience.title %>"></div>
       <div class="c4-stack">
         <% page.audience.right.forEach((item) => { %>
           <article class="c4-problem">
@@ -203,7 +203,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
           </article>
         <% }) %>
       </div>
-      <div class="c4-s-figure"><img src="<%= page.solutions.image %>" alt="<%= page.solutions.title %>"></div>
+      <div class="c4-s-figure"><img loading="lazy" decoding="async" src="<%= page.solutions.image %>" alt="<%= page.solutions.title %>"></div>
       <div class="c4-stack">
         <% page.solutions.right.forEach((item) => { %>
           <article class="c4-s-card">
@@ -289,7 +289,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
     <div class="c4-resources">
       <% page.resources.items.forEach((item) => { %>
         <article class="c4-resource">
-          <img src="<%= item.image %>" alt="<%= item.title %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>">
           <div class="c4-r-copy">
             <strong><%= item.title %></strong>
             <h3 style="font-size:1.45rem"><%= item.subtitle %></h3>
@@ -310,7 +310,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
         <p><%= page.stories.featured.excerpt %></p>
         <div class="c4-meta"><strong><%= page.stories.featured.metaTitle %></strong><span><%= page.stories.featured.metaValue %></span></div>
       </div>
-      <div class="c4-hero-visual" style="min-height:320px"><img src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
+      <div class="c4-hero-visual" style="min-height:320px"><img loading="lazy" decoding="async" src="<%= page.stories.featured.image %>" alt="<%= page.stories.featured.title %>"></div>
     </article>
     <div class="c4-cards">
       <% page.stories.items.forEach((item, index) => { %>
@@ -320,7 +320,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
             <p><%= item.excerpt %></p>
             <div class="c4-meta"><strong><%= item.metaTitle %></strong><span><%= item.metaValue %></span></div>
           </div>
-          <div class="c4-hero-visual" style="min-height:260px"><img src="<%= item.image %>" alt="<%= item.title %>"></div>
+          <div class="c4-hero-visual" style="min-height:260px"><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>"></div>
         </article>
       <% }) %>
     </div>
@@ -349,7 +349,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
     <div class="c4-teachers">
       <% page.teachers.items.forEach((item) => { %>
         <article class="c4-teacher">
-          <div class="c4-t-photo"><span class="c4-t-badge"><%= page.teachers.badge %></span><img src="<%= item.image %>" alt="<%= item.name %>"></div>
+          <div class="c4-t-photo"><span class="c4-t-badge"><%= page.teachers.badge %></span><img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.name %>"></div>
           <div><h3><%= item.name %></h3><p><%= item.role %></p></div>
         </article>
       <% }) %>
@@ -358,7 +358,7 @@ const trackCols = Math.max((page.roadmap?.tiers || []).length, 1);
   </section>
 
   <section class="c4-consult">
-    <div class="c4-poster"><img src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
+    <div class="c4-poster"><img loading="lazy" decoding="async" src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
     <form class="c4-form">
       <h3><%= page.consult.title %></h3>
       <p><%= page.consult.text %></p>

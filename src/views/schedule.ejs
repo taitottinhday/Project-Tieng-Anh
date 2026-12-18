@@ -234,7 +234,7 @@
 
   function renderMedia(url, alt, placeholder, className) {
   if (url) {
-  return `<div class="${className}"><img src="${url}" alt="${alt}"></div>`;
+  return `<div class="${className}"><img loading="lazy" decoding="async" src="${url}" alt="${alt}"></div>`;
   }
 
   return `

@@ -187,7 +187,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
         </div>
       </div>
       <div class="biz-hero-visual">
-        <img src="<%= page.hero.image %>" alt="<%= page.hero.title %>">
+        <img loading="lazy" decoding="async" src="<%= page.hero.image %>" alt="<%= page.hero.title %>">
       </div>
     </article>
   </section>
@@ -203,7 +203,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
           <article class="biz-pain"><span>X</span><h3><%= item.title %></h3></article>
         <% }) %>
       </div>
-      <div class="biz-figure"><img src="<%= page.audience.image %>" alt="<%= page.audience.title %>"></div>
+      <div class="biz-figure"><img loading="lazy" decoding="async" src="<%= page.audience.image %>" alt="<%= page.audience.title %>"></div>
       <div class="biz-stack">
         <% page.audience.right.forEach((item) => { %>
           <article class="biz-pain"><span>X</span><h3><%= item.title %></h3></article>
@@ -236,7 +236,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
     </div>
     <div class="biz-ripl">
       <div class="biz-video <%= riplVideoEmbedUrl ? '' : 'is-static' %>"<% if (riplVideoEmbedUrl) { %> data-inline-video-src="<%= riplVideoEmbedUrl %>"<% } %>>
-        <img src="<%= page.ripl.videoImage %>" alt="<%= page.ripl.title %>">
+        <img loading="lazy" decoding="async" src="<%= page.ripl.videoImage %>" alt="<%= page.ripl.title %>">
         <% if (riplVideoEmbedUrl) { %>
           <button type="button" class="biz-video-trigger" data-inline-video-trigger aria-label="Phát video <%= page.ripl.title %>">
             <span>▶</span>
@@ -269,7 +269,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
     <div class="biz-logo-grid">
       <% page.partners.logos.forEach((item, index) => { %>
         <div class="biz-logo <%= item.large ? 'large' : '' %> <%= item.name === 'Agribank' ? 'wide' : '' %>">
-          <img src="<%= item.image %>" alt="<%= item.name %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.name %>">
         </div>
       <% }) %>
     </div>
@@ -347,7 +347,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
     <div class="biz-resource-grid">
       <% resources.forEach((item) => { %>
         <article class="biz-resource">
-          <img src="<%= item.image %>" alt="<%= item.title %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>">
           <div class="biz-resource-copy">
             <strong><%= item.title %></strong>
             <h3 style="font-size:1.42rem"><%= item.subtitle %></h3>
@@ -365,7 +365,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
     <div class="biz-story-grid">
       <% storyItems.forEach((item) => { %>
         <article class="biz-story">
-          <img src="<%= item.image %>" alt="<%= item.title %>">
+          <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.title %>">
           <div class="biz-story-copy">
             <h3><%= item.title %></h3>
             <p><%= item.excerpt %></p>
@@ -394,7 +394,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
   </section>
 
   <section class="biz-consult">
-    <div class="biz-poster"><img src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
+    <div class="biz-poster"><img loading="lazy" decoding="async" src="<%= page.consult.posterImage %>" alt="<%= page.consult.title %>"></div>
     <form class="biz-form">
       <h3><%= page.consult.title %></h3>
       <p><%= page.consult.text %></p>
@@ -427,7 +427,7 @@ const riplVideoEmbedUrl = getYouTubeEmbedUrl(page.ripl?.videoUrl);
         <article class="biz-teacher">
           <div class="biz-t-photo">
             <span class="biz-t-badge"><%= page.teachers.badge %></span>
-            <img src="<%= item.image %>" alt="<%= item.name %>">
+            <img loading="lazy" decoding="async" src="<%= item.image %>" alt="<%= item.name %>">
           </div>
           <div><h3><%= item.name %></h3><p><%= item.role %></p></div>
         </article>

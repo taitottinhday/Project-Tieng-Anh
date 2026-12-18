@@ -22,7 +22,7 @@
   text: 'Học viên còn được tặng sổ tay để ghi chép từ vựng, cấu trúc và lưu lại những điểm cần nhớ trong suốt quá trình học. Đây là món quà hỗ trợ việc tự học và giúp kiến thức được hệ thống hóa rõ ràng hơn.'
   , image: 'https://i.postimg.cc/0jn16F8V/sotuvung.png' , placeholder: 'Ảnh sổ từ vựng' , action: 'Khám phá sổ từ vựng' , href: `${safeBaseUrl}/contact`,
   tone: 'notebook' } ]; function renderMedia(url, alt, placeholder, className) { if (url) { return `<div
-  class="${className}"><img src="${url}" alt="${alt}"></div>`;
+  class="${className}"><img loading="lazy" decoding="async" src="${url}" alt="${alt}"></div>`;
   }
 
   return `
