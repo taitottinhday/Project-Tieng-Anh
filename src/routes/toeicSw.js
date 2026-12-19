@@ -194,6 +194,7 @@ router.get("/attempts/:id/take", isLoggedIn, loadAttempt(), (req, res) => {
       timeLimit: attempt.time_limit_min || null,
       elapsed: Math.max(0, Number(attempt.elapsed_sec) || 0),
       wav: autoGrade.isEnabled(),
+      base: res.locals.baseUrl || "",
       // Mẫu câu chỉ dành cho luyện tập: bài thi không nhận dữ liệu này.
       templates: attempt.mode === "practice"
         ? Object.fromEntries(attempt.questions.map((q) => [q.group.slug, sentenceTemplates[q.group.slug]]))

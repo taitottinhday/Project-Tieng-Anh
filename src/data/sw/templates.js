@@ -2,9 +2,18 @@
  * Mẫu câu (template) theo từng dạng TOEIC Speaking & Writing.
  * Hiện ở trang bài học và trong phòng luyện tập. Không gửi vào phòng thi.
  */
-const frame = (label, en, vi) => ({ label, en, vi });
+const crypto = require("crypto");
 
-module.exports = {
+// example: câu nói trọn vẹn minh hoạ cho mẫu có chỗ trống. Nút "Nghe" đọc câu ví dụ này (hoặc chính câu mẫu nếu đã trọn vẹn).
+const frame = (label, en, vi, example = "") => ({ label, en, vi, example, say: example || en, audio: "" });
+
+// Chỉ các dạng Speaking có nút Nghe. Mẫu của phần Writing là khung để điền chữ, đọc thành tiếng không giúp gì.
+const SPOKEN = new Set(["read-aloud", "describe-picture", "respond-questions", "respond-information", "express-opinion"]);
+// Tên file âm thanh lấy từ nội dung câu: đổi câu thì tên đổi theo, nên không bao giờ phát nhầm file cũ.
+// File nằm trong public/audio/sw/, tạo bằng: node scripts/generate_sw_template_audio.js
+const clipId = (sentence) => crypto.createHash("sha1").update(sentence.trim().toLowerCase()).digest("hex").slice(0, 12);
+
+const templates = {
   "read-aloud": {
     heading: "Mẹo đọc kèm ví dụ",
     note: "Phần này không cần soạn câu, chỉ cần đọc đúng kiểu. Nghe từng ví dụ rồi đọc theo.",
@@ -21,48 +30,48 @@ module.exports = {
     heading: "Mẫu câu dùng ngay",
     note: "30 giây đủ cho khoảng 5 câu: nơi chốn, người chính, một hai chi tiết, rồi cảm nhận chung.",
     frames: [
-      frame("Mở đầu", "This picture was taken in ___.", "Bức ảnh này chụp ở ___."),
-      frame("Người chính", "In the middle of the picture, a woman wearing ___ is ___.", "Ở giữa ảnh, một người phụ nữ mặc ___ đang ___."),
-      frame("Bên trái, bên phải", "On the left, I can see ___, and on the right, there is ___.", "Bên trái tôi thấy ___, còn bên phải có ___."),
-      frame("Phía sau", "In the background, there are some ___.", "Ở phía sau có vài ___."),
-      frame("Phỏng đoán", "It looks like they are ___.", "Có vẻ như họ đang ___."),
-      frame("Kết", "Overall, it seems to be a ___ day at ___.", "Nhìn chung, có vẻ là một ngày ___ ở ___."),
+      frame("Mở đầu", "This picture was taken in ___.", "Bức ảnh này chụp ở ___.", "This picture was taken in a busy office."),
+      frame("Người chính", "In the middle of the picture, a woman wearing ___ is ___.", "Ở giữa ảnh, một người phụ nữ mặc ___ đang ___.", "In the middle of the picture, a woman wearing a blue jacket is talking on the phone."),
+      frame("Bên trái, bên phải", "On the left, I can see ___, and on the right, there is ___.", "Bên trái tôi thấy ___, còn bên phải có ___.", "On the left, I can see two men carrying boxes, and on the right, there is a large shelf."),
+      frame("Phía sau", "In the background, there are some ___.", "Ở phía sau có vài ___.", "In the background, there are some tall buildings."),
+      frame("Phỏng đoán", "It looks like they are ___.", "Có vẻ như họ đang ___.", "It looks like they are waiting for a bus."),
+      frame("Kết", "Overall, it seems to be a ___ day at ___.", "Nhìn chung, có vẻ là một ngày ___ ở ___.", "Overall, it seems to be a busy day at the train station."),
     ],
   },
   "respond-questions": {
     heading: "Mẫu câu dùng ngay",
     note: "Chỉ có 3 giây chuẩn bị, nên mượn lại chữ trong câu hỏi để mở đầu. Câu 5, 6: trả lời + một chi tiết. Câu 7: trả lời + hai lý do.",
     frames: [
-      frame("Bao lâu một lần", "I usually ___ about twice a week, mostly on weekends.", "Tôi thường ___ khoảng hai lần một tuần, chủ yếu vào cuối tuần."),
-      frame("Lần gần nhất", "The last time I ___ was about a month ago, with my friends.", "Lần gần nhất tôi ___ là khoảng một tháng trước, cùng bạn bè."),
-      frame("Chọn A hay B", "I prefer ___ to ___ because it saves me a lot of time.", "Tôi thích ___ hơn ___ vì nó giúp tôi đỡ tốn thời gian."),
-      frame("Câu 7: mở", "I'd say ___, and I have two reasons for that.", "Tôi nghĩ là ___, và tôi có hai lý do."),
-      frame("Câu 7: hai lý do", "First of all, it's much ___. On top of that, I can ___.", "Trước hết, nó ___ hơn nhiều. Thêm nữa, tôi có thể ___."),
-      frame("Khi bí ý", "I haven't really thought about that, but I guess I would ___.", "Tôi chưa nghĩ kỹ về chuyện này, nhưng chắc là tôi sẽ ___. Câu này mua cho bạn hai giây để nghĩ."),
+      frame("Bao lâu một lần", "I usually ___ about twice a week, mostly on weekends.", "Tôi thường ___ khoảng hai lần một tuần, chủ yếu vào cuối tuần.", "I usually go jogging about twice a week, mostly on weekends."),
+      frame("Lần gần nhất", "The last time I ___ was about a month ago, with my friends.", "Lần gần nhất tôi ___ là khoảng một tháng trước, cùng bạn bè.", "The last time I went to a concert was about a month ago, with my friends."),
+      frame("Chọn A hay B", "I prefer ___ to ___ because it saves me a lot of time.", "Tôi thích ___ hơn ___ vì nó giúp tôi đỡ tốn thời gian.", "I prefer taking the subway to driving because it saves me a lot of time."),
+      frame("Câu 7: mở", "I'd say ___, and I have two reasons for that.", "Tôi nghĩ là ___, và tôi có hai lý do.", "I'd say online shopping is better, and I have two reasons for that."),
+      frame("Câu 7: hai lý do", "First of all, it's much ___. On top of that, I can ___.", "Trước hết, nó ___ hơn nhiều. Thêm nữa, tôi có thể ___.", "First of all, it's much cheaper. On top of that, I can compare prices easily."),
+      frame("Khi bí ý", "I haven't really thought about that, but I guess I would ___.", "Tôi chưa nghĩ kỹ về chuyện này, nhưng chắc là tôi sẽ ___. Câu này mua cho bạn hai giây để nghĩ.", "I haven't really thought about that, but I guess I would take a short trip."),
     ],
   },
   "respond-information": {
     heading: "Mẫu câu dùng ngay",
     note: "Trong 45 giây đọc bảng, tìm trước: ngày giờ, địa điểm, giá, và dòng nào bị huỷ hoặc đổi giờ. Câu 9 rất hay hỏi vào chỗ đó.",
     frames: [
-      frame("Giờ và nơi", "The ___ will start at ___ in ___.", "___ sẽ bắt đầu lúc ___ tại ___."),
-      frame("Trích từ bảng", "According to the schedule, the registration fee is ___.", "Theo lịch trình, phí đăng ký là ___."),
-      frame("Đính chính", "I'm afraid that's not correct. Actually, it will be held on ___.", "Tiếc là thông tin đó chưa đúng. Thật ra nó sẽ được tổ chức vào ___."),
-      frame("Đã huỷ", "I'm sorry, but the ___ session has been canceled.", "Rất tiếc, phiên ___ đã bị huỷ."),
-      frame("Câu 10: mở", "Sure. There are two sessions related to ___.", "Vâng. Có hai phiên liên quan đến ___."),
-      frame("Câu 10: từng mục", "First, at ___, ___ will give a talk on ___. Then, at ___, there will be a workshop on ___.", "Đầu tiên, lúc ___, ___ sẽ nói về ___. Sau đó, lúc ___, sẽ có hội thảo về ___."),
+      frame("Giờ và nơi", "The ___ will start at ___ in ___.", "___ sẽ bắt đầu lúc ___ tại ___.", "The conference will start at nine o'clock in the main hall."),
+      frame("Trích từ bảng", "According to the schedule, the registration fee is ___.", "Theo lịch trình, phí đăng ký là ___.", "According to the schedule, the registration fee is twenty-five dollars."),
+      frame("Đính chính", "I'm afraid that's not correct. Actually, it will be held on ___.", "Tiếc là thông tin đó chưa đúng. Thật ra nó sẽ được tổ chức vào ___.", "I'm afraid that's not correct. Actually, it will be held on Thursday, June twelfth."),
+      frame("Đã huỷ", "I'm sorry, but the ___ session has been canceled.", "Rất tiếc, phiên ___ đã bị huỷ.", "I'm sorry, but the afternoon session has been canceled."),
+      frame("Câu 10: mở", "Sure. There are two sessions related to ___.", "Vâng. Có hai phiên liên quan đến ___.", "Sure. There are two sessions related to marketing."),
+      frame("Câu 10: từng mục", "First, at ___, ___ will give a talk on ___. Then, at ___, there will be a workshop on ___.", "Đầu tiên, lúc ___, ___ sẽ nói về ___. Sau đó, lúc ___, sẽ có hội thảo về ___.", "First, at ten fifteen, Ms. Kim will give a talk on customer service. Then, at eleven thirty, there will be a workshop on online advertising."),
     ],
   },
   "express-opinion": {
     heading: "Mẫu câu dùng ngay",
     note: "60 giây, khoảng 120 đến 140 từ: quan điểm (10 giây), lý do 1 kèm ví dụ (20 giây), lý do 2 (20 giây), chốt (10 giây).",
     frames: [
-      frame("Nêu quan điểm", "I strongly believe that ___, and I have two main reasons.", "Tôi tin chắc rằng ___, và tôi có hai lý do chính."),
-      frame("Lý do 1", "First of all, ___ helps people ___.", "Trước hết, ___ giúp mọi người ___."),
-      frame("Ví dụ", "For example, when I was a student, I ___, and as a result, I ___.", "Ví dụ, hồi còn đi học tôi đã ___, và nhờ vậy tôi ___."),
-      frame("Lý do 2", "Another reason is that ___.", "Một lý do nữa là ___."),
-      frame("Thừa nhận ý ngược", "Some people might say that ___, but I think ___ is more important.", "Có người sẽ nói rằng ___, nhưng tôi nghĩ ___ quan trọng hơn."),
-      frame("Chốt", "For these reasons, I think ___.", "Vì những lý do đó, tôi nghĩ rằng ___."),
+      frame("Nêu quan điểm", "I strongly believe that ___, and I have two main reasons.", "Tôi tin chắc rằng ___, và tôi có hai lý do chính.", "I strongly believe that working from home is a good idea, and I have two main reasons."),
+      frame("Lý do 1", "First of all, ___ helps people ___.", "Trước hết, ___ giúp mọi người ___.", "First of all, working from home helps people save time and money."),
+      frame("Ví dụ", "For example, when I was a student, I ___, and as a result, I ___.", "Ví dụ, hồi còn đi học tôi đã ___, và nhờ vậy tôi ___.", "For example, when I was a student, I studied with a group, and as a result, I improved my grades."),
+      frame("Lý do 2", "Another reason is that ___.", "Một lý do nữa là ___.", "Another reason is that employees can focus better in a quiet place."),
+      frame("Thừa nhận ý ngược", "Some people might say that ___, but I think ___ is more important.", "Có người sẽ nói rằng ___, nhưng tôi nghĩ ___ quan trọng hơn.", "Some people might say that teamwork suffers, but I think flexibility is more important."),
+      frame("Chốt", "For these reasons, I think ___.", "Vì những lý do đó, tôi nghĩ rằng ___.", "For these reasons, I think companies should allow remote work."),
     ],
   },
   "write-sentence": {
@@ -101,3 +110,12 @@ module.exports = {
     ],
   },
 };
+
+for (const [slug, group] of Object.entries(templates)) {
+  for (const item of group.frames) {
+    item.audio = SPOKEN.has(slug) ? `/audio/sw/${clipId(item.say)}.mp3` : "";
+    if (!SPOKEN.has(slug)) item.say = "";
+  }
+}
+
+module.exports = templates;

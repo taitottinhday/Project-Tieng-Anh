@@ -43,8 +43,11 @@
                             <div class="sw-tpl-text">
                                 <p class="sw-tpl-en" lang="en"><%= item.en %></p>
                                 <p class="sw-tpl-vi"><%= item.vi %></p>
+                                <% if (item.example) { %><p class="sw-tpl-ex" lang="en"><span>Ví dụ</span> <%= item.example %></p><% } %>
                             </div>
-                            <button type="button" class="sw-tpl-say" hidden data-say="<%= item.en %>" aria-label="Nghe: <%= item.en %>">🔊 Nghe</button>
+                            <% if (item.audio) { %>
+                                <button type="button" class="sw-tpl-say" hidden data-src="<%= baseUrl || '' %><%= item.audio %>" data-say="<%= item.say %>" aria-label="Nghe: <%= item.say %>">🔊 Nghe</button>
+                            <% } %>
                         </div>
                     <% }) %>
                 </div>
@@ -57,7 +60,9 @@
                 .sw-tpl-text{display:grid;gap:4px;min-width:0}
                 .sw-card .sw-tpl-en{color:#102a43;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
                 .sw-card .sw-tpl-vi{font-size:.9rem;line-height:1.6}
-                .sw-tpl-say{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(37,99,235,.22);background:#fff;color:#1d4ed8;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
+                .sw-card .sw-tpl-ex{margin:2px 0 0;padding:8px 12px;border-radius:12px;background:#f1f6ff;color:#102a43;font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}
+                .sw-tpl-ex span{margin-right:6px;color:#1d4ed8;font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+                .sw-tpl-say{min-height:44px;min-width:92px;padding:0 14px;border-radius:999px;border:1px solid rgba(37,99,235,.22);background:#fff;color:#1d4ed8;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}
                 .sw-tpl-say:hover{background:#eff6ff}
                 @media (max-width:680px){
                     .sw-tpl{padding:4px 16px}
@@ -65,18 +70,14 @@
                     .sw-tpl-say{justify-self:start}
                 }
             </style>
+            <script src="<%= baseUrl || '' %>/js/sw-speech.js?v=2"></script>
             <script>
             (() => {
-                if (!('speechSynthesis' in window)) return;
+                if (!window.SwSpeech || !SwSpeech.canSpeak) return;
                 document.querySelectorAll('.sw-tpl-say').forEach((button) => {
                     button.hidden = false;
-                    button.addEventListener('click', () => {
-                        speechSynthesis.cancel();
-                        const utterance = new SpeechSynthesisUtterance(button.dataset.say.replace(/_{2,}(ing)?/g, '...'));
-                        utterance.lang = 'en-US';
-                        utterance.rate = 0.9;
-                        speechSynthesis.speak(utterance);
-                    });
+                    // File mp3 thật là nguồn chính; giọng của máy chỉ là phương án dự phòng khi file không tải được.
+                    SwSpeech.bind(button, { src: button.dataset.src, text: button.dataset.say, rate: 0.9 });
                 });
             })();
             </script>

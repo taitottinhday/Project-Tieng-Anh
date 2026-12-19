@@ -122,6 +122,12 @@ App hiện đã hỗ trợ đọc cả bộ biến `DB_*` lẫn `MYSQLHOST`, `MY
 - Biến môi trường tuỳ chọn: `VAPID_SUBJECT` (địa chỉ web của bạn, mặc định lấy từ `RAILWAY_PUBLIC_DOMAIN`), `VOCAB_REMINDERS=off` (tắt lịch nhắc), `SESSION_MAX_AGE_DAYS` (số ngày giữ đăng nhập, mặc định 30; học viên mở web từ Màn hình chính iPhone chỉ cần đăng nhập một lần).
 - Lịch nhắc chạy trong tiến trình web, kiểm tra mỗi phút theo giờ Việt Nam (`Asia/Ho_Chi_Minh`). Mỗi người có giờ nhắc riêng (mặc định 20:00, tức 8 giờ tối).
 
+## Âm thanh ở TOEIC Speaking & Writing
+
+- Nút "Nghe" ở mẫu câu (bài học, phòng luyện) và nút "Nghe thử loa" phát file mp3 có sẵn trong `public/audio/sw/` bằng thẻ `<audio>`, nên nghe được cả trên iPhone đang gạt im lặng. Giọng đọc có sẵn của máy (`speechSynthesis`) chỉ là phương án dự phòng, và nếu cả hai đều không phát được thì web hiện hướng dẫn thay vì im lặng. Mã dùng chung nằm ở `public/js/sw-speech.js`.
+- Sửa nội dung `src/data/sw/templates.js` thì tên file mp3 đổi theo (tên lấy từ nội dung câu). Tạo lại file bằng `node scripts/generate_sw_template_audio.js` (cần `GEMINI_API_KEY` trong `.env` và ffmpeg). Key Gemini miễn phí chỉ cho khoảng 10 lượt mỗi ngày cho mỗi model; hết hạn mức thì script dừng, chạy lại hôm sau để làm tiếp. `node scripts/generate_sw_template_audio.js --local` lấp chỗ thiếu bằng giọng có sẵn của Windows; `public/audio/sw/sources.json` ghi file nào đang dùng giọng tạm để lần chạy sau thay bằng giọng Gemini.
+- Câu hỏi nghe của đề Speaking là các file đề lưu trong database, phát qua `/toeic-sw/media/:id` (hỗ trợ HTTP Range cho Safari).
+
 ## Ghi chú
 
 - Social login chỉ hoạt động khi điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`

@@ -402,6 +402,7 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
   </div>
 </section>
 
+<script src="<%= typeof baseUrl !== 'undefined' ? baseUrl : '' %>/js/sw-speech.js?v=2"></script>
 <script>
   (() => {
     const root = document.getElementById('sw-result-review');
@@ -422,30 +423,28 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
     // Modal nằm trực tiếp trong body để header và khung của layout không cắt hay đè lên.
     document.body.appendChild(modal);
 
-    const canSpeak = 'speechSynthesis' in window;
+    // Đọc câu mẫu / bài mẫu bằng giọng đọc của máy (nội dung này tạo theo từng bài làm nên không có file sẵn).
+    // Dùng chung bộ chọn giọng và cách xử lý lỗi với các trang Speaking khác (public/js/sw-speech.js).
+    const canSpeak = Boolean(window.SwSpeech && SwSpeech.hasSpeech);
     let speaking = null;
     const hush = () => {
       if (!canSpeak) return;
-      speechSynthesis.cancel();
+      SwSpeech.stop();
       if (speaking) speaking.button.textContent = speaking.label;
       speaking = null;
     };
-    const readAloud = (button) => {
+    const readAloud = async (button) => {
       const again = speaking && speaking.button === button;
       hush();
       if (again) return;
-      const utterance = new SpeechSynthesisUtterance(button.dataset.swrrSpeak);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.95;
       const state = { button, label: button.textContent };
-      utterance.onend = utterance.onerror = () => {
-        if (speaking !== state) return;
-        button.textContent = state.label;
-        speaking = null;
-      };
       speaking = state;
       button.textContent = '⏹ Dừng';
-      speechSynthesis.speak(utterance);
+      const heard = await SwSpeech.say({ text: button.dataset.swrrSpeak, rate: 0.95 });
+      if (speaking !== state) return;
+      button.textContent = state.label;
+      speaking = null;
+      if (heard === false) SwSpeech.showNote(SwSpeech.hint, 6000);
     };
 
     // So bài gốc với bản đã sửa theo từng từ. "loose" dùng cho bản chép lời: bỏ qua hoa thường và dấu câu.
@@ -508,12 +507,11 @@ const feedbackLabel = review.autoGraded ? 'Nhận xét của AI' : 'Nhận xét 
       draw(diff.kept >= 0.4);
     };
 
-    const say = (text, rate) => {
+    const say = async (text, rate) => {
       hush();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = rate;
-      speechSynthesis.speak(utterance);
+      if (!canSpeak) return;
+      const heard = await SwSpeech.say({ text, rate });
+      if (heard === false) SwSpeech.showNote(SwSpeech.hint, 6000);
     };
 
     // Bản thu webm của Chrome không ghi độ dài: nhảy tới cuối một lần để trình duyệt tự tính, thanh phát mới tua được.

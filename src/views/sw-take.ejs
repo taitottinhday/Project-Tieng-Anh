@@ -82,7 +82,9 @@
     .tpl-label{font-size:.78rem;font-weight:700;color:#92400e}
     .tpl-en{font-weight:600;font-size:.93rem;line-height:1.55;overflow-wrap:anywhere}
     .tpl-vi{margin-top:3px;font-size:.82rem;line-height:1.55;color:var(--muted)}
-    .tpl-row .btn{min-height:36px;padding:0 13px;font-size:.82rem;background:#fff}
+    .tpl-ex{margin-top:6px;padding:7px 10px;border-radius:10px;background:#fff;font-size:.86rem;line-height:1.55;overflow-wrap:anywhere}
+    .tpl-ex b{margin-right:6px;font-size:.72rem;font-weight:800;color:#92400e;text-transform:uppercase;letter-spacing:.04em}
+    .tpl-row .btn{min-height:44px;min-width:92px;padding:0 14px;font-size:.84rem;background:#fff}
     @media (max-width:860px){
         .tpl-row{grid-template-columns:minmax(0,1fr);gap:6px}
         .tpl-row .btn{justify-self:start}
@@ -256,6 +258,7 @@
     <dialog class="dlg" id="dlg"></dialog>
     <dialog class="zoom" id="zoom"><img alt=""></dialog>
 
+    <script src="<%= exam.base %>/js/sw-speech.js?v=2"></script>
     <script type="application/json" id="exam-data"><%- JSON.stringify(exam).replace(/</g, '\\u003c') %></script>
     <script>
     (() => {
@@ -663,52 +666,21 @@
             return true;
         }
 
+        // Âm thanh dùng chung với bài học và xem lại bài (public/js/sw-speech.js): file thật phát bằng thẻ <audio>,
+        // giọng đọc của máy chỉ là phương án dự phòng. Trả về true nếu nghe được.
         function speak(text) {
-            return new Promise((resolve) => {
-                if (!('speechSynthesis' in window) || !text) return resolve(false);
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'en-US';
-                utterance.rate = 0.95;
-                let started = false;
-                let over = false;
-                const finish = () => {
-                    if (over) return;
-                    over = true;
-                    clearTimeout(noStart);
-                    clearTimeout(hardStop);
-                    resolve(started);
-                };
-                utterance.onstart = () => { started = true; clearTimeout(noStart); };
-                utterance.onend = finish;
-                utterance.onerror = finish;
-                const noStart = setTimeout(finish, 2500);
-                const hardStop = setTimeout(finish, 6000 + text.length * 110);
-                speechSynthesis.cancel();
-                speechSynthesis.speak(utterance);
-            });
+            return window.SwSpeech && text ? SwSpeech.speak(text, 0.95) : Promise.resolve(false);
         }
 
         function playFile(src) {
-            return new Promise((resolve) => {
-                const player = new Audio(src);
-                let over = false;
-                const finish = (heard) => {
-                    if (over) return;
-                    over = true;
-                    clearTimeout(noStart);
-                    player.pause();
-                    resolve(heard);
-                };
-                let noStart = setTimeout(() => finish(false), 8000);
-                player.onplaying = () => {
-                    clearTimeout(noStart);
-                    const seconds = Number.isFinite(player.duration) ? player.duration : 120;
-                    noStart = setTimeout(() => finish(true), seconds * 1000 + 5000);
-                };
-                player.onended = () => finish(true);
-                player.onerror = () => finish(false);
-                player.play().catch(() => finish(false));
-            });
+            return window.SwSpeech && src ? SwSpeech.playFile(src) : Promise.resolve(false);
+        }
+
+        // Bấm để nghe câu có sẵn; không nghe được thì báo lý do thay vì im lặng.
+        async function sayAloud(text, file) {
+            if (busy) { toast('Bạn đang thu âm. Dừng thu âm rồi hãy nghe.'); return; }
+            const heard = window.SwSpeech ? await SwSpeech.say({ src: file ? E.base + file : '', text, rate: 0.95 }) : false;
+            if (heard === false) toast(window.SwSpeech ? SwSpeech.hint : 'Trình duyệt này không đọc được tiếng Anh. Hãy đọc chữ trên màn hình.');
         }
 
         function watchMeter(bar) {
@@ -903,7 +875,7 @@
         function practicePrompt(q) {
             const box = h('div', { class: 'ask' });
             if (q.audio) box.append(h('audio', { controls: true, preload: 'none', src: q.audio }));
-            else if (q.prompt) box.append(h('button', { type: 'button', class: 'btn ghost', onclick: () => speak(q.prompt) }, '🔊 Nghe câu hỏi'));
+            else if (q.prompt) box.append(h('button', { type: 'button', class: 'btn ghost', onclick: () => sayAloud(q.prompt) }, '🔊 Nghe câu hỏi'));
             if (q.task.playTwice) box.append(h('p', { class: 'tip' }, 'Khi thi thật, câu này được đọc 2 lần.'));
             if (q.prompt) {
                 box.append(q.task.hidePrompt
@@ -1008,9 +980,20 @@
         function templatePanel(unit) {
             const data = E.templates && E.templates[unit.slug];
             if (!data) return null;
-            const listen = (text) => {
-                if (busy) { toast('Bạn đang thu âm. Dừng thu âm rồi hãy nghe mẫu.'); return; }
-                speak(text.replace(/_{2,}(ing)?/g, '...'));
+            const listenButton = (item) => {
+                if (!window.SwSpeech || !SwSpeech.canSpeak || !item.audio || !item.say) return null;
+                const button = h('button', { type: 'button', class: 'btn outline', 'aria-label': 'Nghe: ' + item.say }, '🔊 Nghe');
+                SwSpeech.bind(button, {
+                    src: E.base + item.audio,
+                    text: item.say,
+                    rate: 0.9,
+                    before: () => {
+                        if (!busy) return true;
+                        toast('Bạn đang thu âm. Dừng thu âm rồi hãy nghe mẫu.');
+                        return false;
+                    },
+                });
+                return button;
             };
             return h('details', { class: 'tpl' },
                 h('summary', null, '💡 ' + data.heading),
@@ -1019,10 +1002,9 @@
                     h('span', { class: 'tpl-label' }, item.label),
                     h('div', null,
                         h('div', { class: 'tpl-en', lang: 'en' }, item.en),
-                        h('div', { class: 'tpl-vi' }, item.vi)),
-                    'speechSynthesis' in window
-                        ? h('button', { type: 'button', class: 'btn outline', onclick: () => listen(item.en) }, '🔊 Nghe')
-                        : null)));
+                        h('div', { class: 'tpl-vi' }, item.vi),
+                        item.example ? h('div', { class: 'tpl-ex', lang: 'en' }, h('b', null, 'Ví dụ'), item.example) : null),
+                    listenButton(item))));
         }
 
         function buildPracticeUnit(unit) {
@@ -1122,7 +1104,7 @@
                 [h('div', { class: 'meter' }, bar),
                     h('div', { class: 'actions' },
                         tryButton,
-                        h('button', { type: 'button', class: 'btn ghost', onclick: () => speak('This is a sound check.') }, 'Nghe thử loa')),
+                        h('button', { type: 'button', class: 'btn ghost', onclick: () => sayAloud('This is a sound check. If you can hear this clearly, your speaker is working.', '/audio/sw/sound-check.mp3') }, 'Nghe thử loa')),
                     trial]);
             watchMeter(bar);
             await guard(ready);
