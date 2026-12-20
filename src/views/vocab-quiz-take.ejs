@@ -111,7 +111,7 @@
         const box = $('vtBox');
         box.value = answers[q.id] || '';
         box.lang = toVi ? 'vi' : 'en';
-        box.placeholder = toVi ? 'Gõ nghĩa tiếng Việt…' : 'Gõ từ tiếng Anh…';
+        box.placeholder = toVi ? 'Gõ nghĩa tiếng Việt (cùng nghĩa là được)…' : 'Gõ từ tiếng Anh…';
         $('vtPrev').disabled = index === 0;
         $('vtNext').textContent = index === total - 1 ? 'Xem lại và nộp bài →' : 'Từ sau →';
         dots($('vtDots'), (i2) => { store(); show(i2); }, index);

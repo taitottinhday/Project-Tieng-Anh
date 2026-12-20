@@ -40,7 +40,7 @@
    const minutes = Math.floor(session.seconds / 60), secs = session.seconds % 60;
    const took = session.seconds ? (minutes ? minutes + ' phút ' : '') + secs + ' giây' : '';
    const dirName = { mixed: 'Xen kẽ Anh ↔ Việt', en2vi: 'Anh → Việt', vi2en: 'Việt → Anh' }[session.direction] || '';
-   const noteText = { blank: 'Bỏ trống', accents: 'Đúng · thiếu dấu', typo: 'Đúng · sai một chữ', accepted: 'Bạn xác nhận đúng' };
+   const noteText = { blank: 'Bỏ trống', accents: 'Đúng · thiếu dấu', typo: 'Đúng · sai một chữ', meaning: 'Đúng · cùng nghĩa', accepted: 'Bạn xác nhận đúng' };
    const dayText = session.day.slice(8, 10) + '/' + session.day.slice(5, 7) + '/' + session.day.slice(0, 4);
    const delta = previous && previous.pct !== null ? pct - previous.pct : null; %>
 

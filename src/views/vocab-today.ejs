@@ -20,7 +20,7 @@
         <div class="sw-wrap">
             <p class="sw-eyebrow">Góc học tập · Từ vựng</p>
             <h1>Hôm nay học gì?</h1>
-            <p class="sw-lead vt-lead">Mỗi ngày học từ mới theo lộ trình, ngày hôm sau kiểm tra lại bằng cách gõ. Kết quả được lưu để bạn xem mình có tiến bộ hay không.</p>
+            <p class="sw-lead vt-lead">Mỗi ngày học từ mới theo lộ trình, ngày hôm sau kiểm tra lại bằng cách gõ. Mục tiêu mỗi ngày chỉ là gợi ý: học xong bạn vẫn học tiếp được bài kế ngay.</p>
         </div>
     </section>
 
@@ -114,8 +114,21 @@
                 <article class="vq-card is-done">
                     <h2>Từ mới hôm nay</h2>
                     <div class="vq-big vq-ok">✓ Đủ rồi</div>
-                    <p>Bạn đã học <%= m.freshToday %> từ mới, đạt mục tiêu <%= m.target %> từ của hôm nay. 🎉</p>
-                    <div class="sw-actions"><a class="sw-btn sw-btn-secondary" href="<%= root %>/new<%= currentName === null ? '' : '?group=' + encodeURIComponent(currentName) %>">Học thêm 10 từ nữa</a></div>
+                    <p>Bạn đã học <%= m.freshToday %> từ mới, đạt mục tiêu <%= m.target %> từ của hôm nay. 🎉 Muốn học nữa thì cứ học tiếp: từ mới vẫn được ghi nhận và hẹn kiểm tra vào ngày mai.</p>
+                    <% const upcoming = snap.path.groups.flatMap((group) => group.decks.filter((deck) => deck.left > 0).map((deck) => ({ ...deck, group }))).slice(0, 3); %>
+                    <% if (snap.path.left > 0) { %>
+                        <div class="sw-actions"><a class="sw-btn sw-btn-primary" href="<%= root %>/today/more?count=<%= Math.min(m.target, snap.path.left) %>">📚 Học tiếp <%= Math.min(m.target, snap.path.left) %> từ nữa</a><a class="sw-btn sw-btn-secondary" href="<%= root %>">Chọn bài khác</a></div>
+                        <% if (upcoming.length) { %>
+                            <ul class="vq-list">
+                                <% upcoming.forEach((deck) => { %>
+                                    <li class="vq-row">
+                                        <span class="grow"><b><%= deck.title %></b><br><small><%= deck.left %> từ chưa học<%= deck.group !== snap.path.current ? ' · ' + deck.group.label : '' %></small></span>
+                                        <a class="sw-btn sw-btn-secondary" href="<%= root %>/decks/<%= deck.id %>">Học bài này</a>
+                                    </li>
+                                <% }) %>
+                            </ul>
+                        <% } %>
+                    <% } %>
                 </article>
             <% } %>
         </section>

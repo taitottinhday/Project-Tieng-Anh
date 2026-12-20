@@ -9,7 +9,7 @@ const push = require("../services/pushService");
 const daily = require("../services/vocabDaily");
 const vocab = require("../services/vocabService");
 const audio = require("../services/vocabAudio");
-const { NEW_PER_DAY_CHOICES } = require("../services/vocabPlan");
+const { NEW_PER_DAY_CHOICES, describeMission, missionFor } = require("../services/vocabPlan");
 
 const router = express.Router();
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
@@ -55,10 +55,18 @@ router.get("/today", wrap(async (req, res) => {
   renderWithLayout(res, "vocab-today", { title: "Hôm nay - Từ vựng", snap });
 }));
 
+// Nút "Học tiếp" ở cuối lượt học: mục tiêu mỗi ngày chỉ là gợi ý, học xong vẫn học tiếp được ngay các từ kế theo lộ trình.
+// `after`: số từ còn lại của lộ trình sau lượt đang học. Số từ thật được tính lúc bấm, khi các thẻ vừa xem đã được ghi là đã học.
+function continueLink(res, after, perDay) {
+  const count = Math.min(perDay, after);
+  return count > 0 ? { href: url(res, `/today/more?count=${count}`), text: `Học tiếp ${count} từ nữa` } : null;
+}
+
 // Đúng những từ mới còn thiếu của hôm nay, hiện thành thẻ lật để học ngay trên điện thoại.
 router.get("/today/learn", wrap(async (req, res) => {
   const userId = userIdOf(req);
-  const { mission } = await daily.snapshot(userId);
+  const snap = await daily.snapshot(userId);
+  const { mission } = snap;
   if (mission.finishedPath || mission.need <= 0) return res.redirect(url(res, "/today"));
   const { words } = await vocab.newWords(userId, null, mission.need);
   if (!words.length) return res.redirect(url(res, "/today"));
@@ -71,6 +79,31 @@ router.get("/today/learn", wrap(async (req, res) => {
     startMode: "cards",
     backHref: url(res, "/today"),
     backText: "← Hôm nay",
+    next: continueLink(res, snap.path.left - words.length, snap.reminder.newPerDay),
+    words,
+  });
+}));
+
+// Học tiếp ngay sau khi đủ mục tiêu ngày (hoặc muốn học nhiều hơn): lấy các từ kế theo lộ trình, không bị chặn bởi mục tiêu.
+router.get("/today/more", wrap(async (req, res) => {
+  const userId = userIdOf(req);
+  const snap = await daily.snapshot(userId);
+  const asked = Number.parseInt(req.query.count, 10);
+  const count = Math.max(5, Math.min(60, Number.isFinite(asked) ? asked : snap.reminder.newPerDay));
+  const batch = missionFor(snap.path, { target: count, freshToday: 0 });
+  if (batch.finishedPath || batch.need <= 0) return res.redirect(url(res, "/today"));
+  const { words } = await vocab.newWords(userId, null, batch.need);
+  if (!words.length) return res.redirect(url(res, "/today"));
+  audio.warm(words.map((word) => word.term));
+  return renderWithLayout(res, "vocab-study", {
+    title: "Học tiếp từ mới - Từ vựng",
+    heading: `Học tiếp ${words.length} từ mới`,
+    eyebrow: describeMission(batch),
+    deckKey: "more",
+    startMode: "cards",
+    backHref: url(res, "/today"),
+    backText: "← Hôm nay",
+    next: continueLink(res, snap.path.left - words.length, snap.reminder.newPerDay),
     words,
   });
 }));

@@ -1,7 +1,10 @@
 /**
  * Chấm bài kiểm tra gõ từ vựng: Anh → Việt (hiện từ tiếng Anh, gõ nghĩa) và Việt → Anh (hiện nghĩa, gõ từ tiếng Anh).
  * Chỉ dùng chữ thuần, không đụng database, nên chạy và kiểm thử riêng được.
+ * Nghĩa tiếng Việt chấm theo nghĩa chứ không bắt đúng từng chữ: bỏ dấu, dấu kiểu cũ/mới (hòa/hoà), và các từ cùng nghĩa
+ * trong data/viSynonyms.js ("vứt đi" cho "ném đi"). Những câu còn lại do vocabJudge.js (AI) xét ở bước nộp bài.
  */
+const { GROUPS: SYNONYM_GROUPS } = require("../data/viSynonyms");
 
 const fold = (value) => String(value ?? "")
   .normalize("NFD")
@@ -29,6 +32,61 @@ function squash(text) {
 
 // Dạng so sánh: không phân biệt hoa thường, dấu câu; "to" ở đầu có hay không đều được.
 const norm = (text) => squash(text).replace(/^to /, "");
+
+/* ---------- Cùng nghĩa (tiếng Việt) ---------- */
+
+// Dấu thanh kiểu cũ và kiểu mới là một: hòa/hoà, thủy/thuỷ, khỏe/khoẻ. Áp cho cả hai vế nên "quý" vẫn khớp với "quý".
+const OLD_TONE = [["oà", "òa"], ["oá", "óa"], ["oả", "ỏa"], ["oã", "õa"], ["oạ", "ọa"], ["oè", "òe"], ["oé", "óe"], ["oẻ", "ỏe"], ["oẽ", "õe"], ["oẹ", "ọe"],
+  ["uý", "úy"], ["uỳ", "ùy"], ["uỷ", "ủy"], ["uỹ", "ũy"], ["uỵ", "ụy"]];
+const viTone = (text) => OLD_TONE.reduce((value, [from, to]) => value.split(from).join(to), String(text));
+
+// Cụm từ cùng nghĩa → dạng chuẩn. Một bản có dấu, một bản đã bỏ dấu (cho người học gõ không dấu).
+function synonymMaps() {
+  const accented = new Map();
+  const plain = new Map();
+  const plainClash = new Set();
+  for (const group of SYNONYM_GROUPS) {
+    const head = viTone(squash(group[0]));
+    for (const phrase of group) {
+      accented.set(viTone(squash(phrase)), head);
+      const key = fold(viTone(squash(phrase)));
+      if (plain.has(key) && plain.get(key) !== fold(head)) plainClash.add(key);
+      plain.set(key, fold(head));
+    }
+  }
+  for (const key of plainClash) plain.delete(key); // bỏ dấu mà trùng chữ với từ khác nhóm thì không tự gộp
+  return { accented, plain };
+}
+const SYNONYMS = synonymMaps();
+
+function canonical(text, map) {
+  const tokens = text.split(" ").filter(Boolean);
+  const out = [];
+  for (let i = 0; i < tokens.length;) {
+    let used = 0;
+    for (let len = Math.min(3, tokens.length - i); len >= 1; len -= 1) {
+      const phrase = tokens.slice(i, i + len).join(" ");
+      if (map.has(phrase)) {
+        out.push(map.get(phrase));
+        used = len;
+        break;
+      }
+    }
+    if (!used) {
+      out.push(tokens[i]);
+      used = 1;
+    }
+    i += used;
+  }
+  return out.join(" ");
+}
+
+const sameMeaning = (answer, target, plain) => {
+  const a = viTone(answer);
+  const b = viTone(target);
+  if (canonical(a, SYNONYMS.accented) === canonical(b, SYNONYMS.accented)) return true;
+  return plain && canonical(fold(a), SYNONYMS.plain) === canonical(fold(b), SYNONYMS.plain);
+};
 
 // Khoảng cách chỉnh sửa có hoán vị hai chữ kề nhau ("recieve" → "receive" tính một lỗi).
 function editDistance(a, b, limit = 2) {
@@ -151,13 +209,14 @@ function bestMatch(typed, variants, { allowTypos, english }) {
   const flat = fold(answer);
   const plain = answer === flat; // chỉ chấp nhận "thiếu dấu" khi người học không gõ dấu nào, gõ sai dấu vẫn là sai
   let best = null;
-  const rank = { exact: 3, accents: 2, typo: 1 };
+  const rank = { exact: 4, accents: 3, meaning: 2, typo: 1 };
   for (const variant of variants) {
     const target = prep(variant);
     if (!target) continue;
     let level = null;
-    if (answer === target) level = "exact";
+    if (answer === target || (!english && viTone(answer) === viTone(target))) level = "exact";
     else if (plain && flat === fold(target)) level = "accents";
+    else if (!english && sameMeaning(answer, target, plain)) level = "meaning";
     else if (allowTypos && flat.length >= 6 && editDistance(flat, fold(target), 1) <= 1) level = "typo";
     if (level && (!best || rank[level] > rank[best])) best = level;
   }
@@ -173,7 +232,7 @@ function typedPieces(text) {
 /**
  * dir: "en2vi" (hiện từ tiếng Anh, gõ nghĩa) hoặc "vi2en" (hiện nghĩa, gõ từ tiếng Anh).
  * Trả về { correct, note, expected }.
- *   note: "" | "blank" | "accents" (thiếu dấu, vẫn đúng) | "typo" (sai một chữ, vẫn đúng)
+ *   note: "" | "blank" | "accents" (thiếu dấu, vẫn đúng) | "typo" (sai một chữ, vẫn đúng) | "meaning" (từ cùng nghĩa, vẫn đúng)
  */
 function gradeTyped(dir, word, typed) {
   const text = String(typed ?? "").normalize("NFC").trim().slice(0, 300);
@@ -189,7 +248,7 @@ function gradeTyped(dir, word, typed) {
   else for (const piece of pieces) levels.push(bestMatch(piece, variants, options));
 
   if (!levels.length || levels.some((level) => !level)) return { correct: false, note: "", expected };
-  const note = levels.includes("typo") ? "typo" : levels.includes("accents") ? "accents" : "";
+  const note = levels.includes("meaning") ? "meaning" : levels.includes("typo") ? "typo" : levels.includes("accents") ? "accents" : "";
   return { correct: true, note, expected };
 }
 

@@ -5,6 +5,7 @@ const db = require("../config/db");
 const vocab = require("./vocabService");
 const { glossOf, gradeTyped, lengthHint, promptMeaning, termVariants } = require("./vocabGrade");
 const report = require("./vocabReport");
+const meaningJudge = require("./vocabJudge");
 
 const DIRECTIONS = ["mixed", "en2vi", "vi2en"];
 const QUIZ_SIZES = [10, 20, 30, 50];
@@ -14,6 +15,10 @@ const MAX_ANSWER_LENGTH = 300;
 const SCOPES = ["all", "due", "deck", "retry", "hard"];
 // Thẻ có "từ" dài cả câu (như câu hỏi trắc nghiệm) không hợp để gõ lại, nên không bốc ngẫu nhiên vào bài kiểm tra.
 const MAX_TERM_LENGTH = 60;
+// Đa dạng câu hỏi: từ nào vừa được hỏi gần đây thì nhường chỗ cho từ khác. Hỏi trong COOLDOWN_HOURS giờ qua thì nằm cuối hàng,
+// còn lại xếp theo số lần đã bị hỏi trong RECENT_DAYS ngày qua (ít nhất lên trước), cùng số lần thì chọn ngẫu nhiên.
+const RECENT_DAYS = 10;
+const COOLDOWN_HOURS = 4;
 const QUIZ_WORD = `w.dup_of IS NULL AND w.term <> '' AND w.meaning <> '' AND CHAR_LENGTH(w.term) <= ${MAX_TERM_LENGTH}`;
 
 class QuizInputError extends Error {}
@@ -125,17 +130,48 @@ async function quizDecks(userId) {
     .sort((a, b) => a.rank - b.rank || order.compare(a.group, b.group) || order.compare(a.title, b.title));
 }
 
+// Mỗi từ đã bị hỏi mấy lần trong mấy ngày qua và lần gần nhất là khi nào (kể cả bài làm dở, vì người học đã thấy từ đó).
+async function recentAsks(userId) {
+  const [rows] = await db.query(
+    `SELECT i.word_id AS id, COUNT(*) AS n, MAX(s.started_at) AS last
+       FROM vocab_quiz_items i JOIN vocab_quiz_sessions s ON s.id = i.session_id
+      WHERE s.user_id = ? AND s.started_at > ?
+      GROUP BY i.word_id`,
+    [userId, new Date(Date.now() - RECENT_DAYS * 86400000)]
+  );
+  return new Map(rows.map((row) => [Number(row.id), { n: Number(row.n), last: new Date(row.last).getTime() }]));
+}
+
+const cooledDown = (recent, word, now = Date.now()) => {
+  const seen = recent.get(word.id);
+  return Boolean(seen) && now - seen.last < COOLDOWN_HOURS * 3600000;
+};
+
+// Từ ít bị hỏi gần đây nhất lên trước, cùng mức thì ngẫu nhiên (trộn rồi sắp xếp ổn định).
+function freshFirst(words, recent, limit) {
+  const now = Date.now();
+  const score = (word) => (recent.get(word.id)?.n || 0) + (cooledDown(recent, word, now) ? 5 : 0);
+  return shuffle(words).sort((a, b) => score(a) - score(b)).slice(0, limit);
+}
+
 // Bốc ngẫu nhiên các từ chưa có trong bài, học rồi hay chưa đều được; ưu tiên cùng nhóm nếu cho `group`.
-async function randomWords(exclude, count, group = null) {
+// Từ ít bị hỏi gần đây nhất được chọn trước, nên các bài kiểm tra liên tiếp không lặp lại cùng một nhóm từ.
+async function randomWords(userId, exclude, count, group = null) {
   if (count <= 0) return [];
   const [picked] = await db.query(
     `SELECT w.id
        FROM vocab_words w
        JOIN vocab_decks d ON d.id = w.deck_id AND d.is_published = 1
+       LEFT JOIN (
+         SELECT i.word_id, COUNT(*) AS n
+           FROM vocab_quiz_items i JOIN vocab_quiz_sessions s ON s.id = i.session_id
+          WHERE s.user_id = ? AND s.started_at > ?
+          GROUP BY i.word_id
+       ) r ON r.word_id = w.id
       WHERE ${QUIZ_WORD} AND w.id NOT IN (?)${group ? " AND d.group_name = ?" : ""}
-      ORDER BY RAND()
+      ORDER BY COALESCE(r.n, 0), RAND()
       LIMIT ?`,
-    group ? [exclude.length ? exclude : [0], group, count] : [exclude.length ? exclude : [0], count]
+    [userId, new Date(Date.now() - RECENT_DAYS * 86400000), exclude.length ? exclude : [0], ...(group ? [group] : []), count]
   );
   if (!picked.length) return [];
   const [rows] = await db.query(
@@ -146,24 +182,28 @@ async function randomWords(exclude, count, group = null) {
 }
 
 // Cho đủ số từ người học đã chọn: thiếu thì bù thêm từ khác (cùng nhóm trước), không bắt phải học rồi mới được kiểm tra.
-async function fillUp(words, limit, group = null) {
+async function fillUp(userId, words, limit, group = null) {
   let list = words.slice(0, limit);
-  if (list.length < limit && group) list = list.concat(await randomWords(list.map((word) => word.id), limit - list.length, group));
-  if (list.length < limit) list = list.concat(await randomWords(list.map((word) => word.id), limit - list.length));
+  if (list.length < limit && group) list = list.concat(await randomWords(userId, list.map((word) => word.id), limit - list.length, group));
+  if (list.length < limit) list = list.concat(await randomWords(userId, list.map((word) => word.id), limit - list.length));
   return list;
 }
 
 // `fill`: người học đã chọn rõ số từ thì bù cho đủ; trang "Hôm nay" không chọn số từ nên chỉ hỏi đúng các từ đến hạn.
 async function pickWords(userId, { scope, deckId, from }, limit, fill = true) {
-  if (scope === "all") return { words: await randomWords([], limit), label: "Tất cả từ vựng" };
+  if (scope === "all") return { words: await randomWords(userId, [], limit), label: "Tất cả từ vựng" };
 
   if (scope === "due" || scope === "hard") {
-    const own = scope === "due"
-      ? await dueList(userId, limit)
-      : (await vocab.hardWords(userId, limit)).map((word) => ({ id: word.id, term: word.term, meaning: word.meaning, pos: word.pos || "", ipa: word.ipa || "" }));
+    // Lấy dư rồi chọn lại cho đa dạng: từ vừa bị hỏi (nhất là từ sai, đến hạn ngay) không lặp lại ở mọi bài kiểm tra.
+    const recent = await recentAsks(userId);
+    const pool = scope === "due"
+      ? await dueList(userId, Math.max(limit * 4, 80))
+      : (await vocab.hardWords(userId, Math.max(limit * 3, 60))).map((word) => ({ id: word.id, term: word.term, meaning: word.meaning, pos: word.pos || "", ipa: word.ipa || "" }));
+    // Người học chọn rõ số từ thì có từ khác bù vào, nên từ vừa hỏi được nghỉ hẳn; còn lại thì chỉ hỏi đúng các từ đến hạn.
+    const own = freshFirst(fill ? pool.filter((word) => !cooledDown(recent, word)) : pool, recent, limit);
     const base = scope === "due" ? "Bài cũ đến hạn kiểm tra" : "Từ hay sai";
     if (!fill || own.length >= limit) return { words: own, label: base };
-    const words = await fillUp(own, limit);
+    const words = await fillUp(userId, own, limit);
     return { words, label: words.length > own.length ? `${base} + từ khác` : base };
   }
 
@@ -174,9 +214,9 @@ async function pickWords(userId, { scope, deckId, from }, limit, fill = true) {
       `SELECT w.id, w.term, w.meaning, w.pos, ${IPA_OF} AS ipa FROM vocab_words w WHERE w.deck_id = ? AND ${QUIZ_WORD}`,
       [deck.id]
     );
-    const own = shuffle(rows.map(quizWord)).slice(0, limit);
+    const own = freshFirst(rows.map(quizWord), await recentAsks(userId), limit);
     if (!fill || own.length >= limit) return { words: own, label: deck.title };
-    const words = await fillUp(own, limit, deck.grp);
+    const words = await fillUp(userId, own, limit, deck.grp);
     return { words, label: words.length > own.length ? `${deck.title} + từ khác` : deck.title };
   }
 
@@ -341,6 +381,33 @@ async function studiedAmong(userId, wordIds) {
   return new Set(rows.map((row) => row.id));
 }
 
+/**
+ * Chấm cả bài: bộ chấm chữ trước, rồi những câu còn sai (không bỏ trống) được xét theo nghĩa.
+ * Ví dụ "throw away" đáp án "ném đi", người học gõ "vứt đi" vẫn đúng. Xét nghĩa lỗi thì giữ nguyên kết quả chấm chữ.
+ */
+async function gradeAll(items, given) {
+  const results = items.map((item) => {
+    const typed = given.get(item.id) ?? "";
+    const verdict = gradeTyped(item.dir, item, typed);
+    return { itemId: item.id, wordId: item.wordId, typed, correct: verdict.correct, note: verdict.note };
+  });
+  const doubtful = items
+    .map((item, index) => ({ item, result: results[index] }))
+    .filter(({ result }) => !result.correct && result.note !== "blank" && result.typed);
+  if (!doubtful.length) return results;
+  try {
+    const verdicts = await meaningJudge.judge(doubtful.map(({ item, result }) => ({
+      id: item.id, dir: item.dir, term: item.term, pos: item.pos || "", gloss: glossOf(item.meaning), typed: result.typed,
+    })));
+    for (const { item, result } of doubtful) {
+      if (verdicts.get(item.id) === true) Object.assign(result, { correct: true, note: "meaning" });
+    }
+  } catch (error) {
+    console.error("[vocab] Chấm theo nghĩa lỗi, giữ kết quả chấm chữ:", error.message);
+  }
+  return results;
+}
+
 /** Nộp bài: chấm từng từ, lưu kết quả và cập nhật tiến độ ghi nhớ của các từ đã học. */
 async function submitSession(userId, id, answers) {
   await ensureSchema();
@@ -349,8 +416,14 @@ async function submitSession(userId, id, answers) {
     if (Number.isInteger(answer?.id)) given.set(answer.id, String(answer.text ?? "").normalize("NFC").trim().slice(0, MAX_ANSWER_LENGTH));
   }
 
+  // Chấm xong (kể cả hỏi bộ chấm nghĩa, có thể mất vài giây) rồi mới mở giao dịch, để không giữ khoá dòng trong lúc chờ mạng.
+  const [[head]] = await db.query("SELECT id, status FROM vocab_quiz_sessions WHERE id = ? AND user_id = ?", [id, userId]);
+  if (!head) return { found: false };
+  if (head.status !== "open") return { found: true, already: true };
+  const [items] = await db.query("SELECT id, word_id AS wordId, dir, term, meaning, pos FROM vocab_quiz_items WHERE session_id = ? ORDER BY seq", [id]);
+  const results = await gradeAll(items, given);
+
   const connection = await db.getConnection();
-  let results;
   try {
     await connection.beginTransaction();
     const [[session]] = await connection.query("SELECT id, status, started_at FROM vocab_quiz_sessions WHERE id = ? AND user_id = ? FOR UPDATE", [id, userId]);
@@ -362,12 +435,6 @@ async function submitSession(userId, id, answers) {
       await connection.rollback();
       return { found: true, already: true };
     }
-    const [items] = await connection.query("SELECT id, word_id AS wordId, dir, term, meaning FROM vocab_quiz_items WHERE session_id = ? ORDER BY seq", [id]);
-    results = items.map((item) => {
-      const typed = given.get(item.id) ?? "";
-      const verdict = gradeTyped(item.dir, item, typed);
-      return { itemId: item.id, wordId: item.wordId, typed, correct: verdict.correct, note: verdict.note };
-    });
     for (const result of results) {
       await connection.query("UPDATE vocab_quiz_items SET typed = ?, correct = ?, note = ? WHERE id = ?", [result.typed, result.correct ? 1 : 0, result.note, result.itemId]);
     }

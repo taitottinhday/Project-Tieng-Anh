@@ -189,7 +189,7 @@
 </div>
 
 <% if (words.length) { %>
-<script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, back: locals.backHref || null, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="vsData"><%- JSON.stringify({ words, pool: locals.pool || [], deckKey, startMode, back: locals.backHref || null, next: locals.next || null, api: (baseUrl || '') + '/vocab/api' }).replace(/</g, '\\u003c') %></script>
 <script src="<%= (baseUrl || '') %>/js/vocab-meaning.js"></script>
 <script src="<%= (baseUrl || '') %>/js/vocab-speech.js"></script>
 <script>
@@ -430,7 +430,13 @@
             box.append(el('h2', '', 'Bạn đã xem hết các thẻ'));
             box.append(el('p', '', introduced ? `${introduced} từ mới đã được tính là đã học, web sẽ nhắc bạn ôn lại vào ngày mai.` : 'Chạm vào thẻ để lật, vuốt sang để chuyển thẻ.'));
             const actions = el('div', 'vs-under');
-            actions.append(button('sw-btn sw-btn-primary', 'Xem lại từ đầu', () => { order = words.slice(); index = 0; flipped = false; render(); }));
+            // Học xong là học tiếp được ngay, không phải chờ sang ngày khác.
+            if (data.next) {
+                const more = el('a', 'sw-btn sw-btn-primary', data.next.text);
+                more.href = data.next.href;
+                actions.append(more);
+            }
+            actions.append(button(data.next ? 'sw-btn sw-btn-secondary' : 'sw-btn sw-btn-primary', 'Xem lại từ đầu', () => { order = words.slice(); index = 0; flipped = false; render(); }));
             actions.append(button('sw-btn sw-btn-secondary', 'Chuyển sang Học', () => open('learn')));
             if (data.back) {
                 const home = el('a', 'sw-btn sw-btn-secondary', 'Về trang Hôm nay');

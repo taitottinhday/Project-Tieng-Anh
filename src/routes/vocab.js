@@ -74,6 +74,7 @@ router.get("/new", wrap(async (req, res) => {
     eyebrow: group || "Các từ kế tiếp bạn chưa học",
     deckKey: `new-${group ?? "all"}`,
     startMode: "cards",
+    next: { href: url(res, "/today/more"), text: "Học tiếp các từ kế tiếp" },
     words,
   });
 }));
@@ -102,6 +103,11 @@ router.get("/decks/:id", wrap(async (req, res) => {
   const all = await vocab.wordsOfDeck(deck.id, userIdOf(req));
   const repeated = all.filter((word) => word.seenIn);
   const showAll = req.query.all === "1" || repeated.length === all.length;
+  // Học xong bài này thì sang bài kế ngay (ưu tiên bài còn từ chưa học), không phải chờ sang ngày khác.
+  const order = await vocab.listDecks(userIdOf(req));
+  const at = order.findIndex((item) => item.id === deck.id);
+  const later = at < 0 ? [] : order.slice(at + 1).filter((item) => item.total > 0);
+  const following = later.find((item) => item.studied < item.total) || later[0] || null;
   return renderWithLayout(res, "vocab-study", {
     title: `${deck.title} - Từ vựng`,
     heading: deck.title,
@@ -112,6 +118,7 @@ router.get("/decks/:id", wrap(async (req, res) => {
     // Từ đang ẩn vẫn dùng làm phương án nhiễu cho câu trắc nghiệm, kẻo bài còn ít từ thì thiếu lựa chọn.
     pool: showAll ? [] : repeated.map(({ id, term, meaning }) => ({ id, term, meaning })),
     repeated: { count: repeated.length, total: all.length, showAll },
+    next: following ? { href: url(res, `/decks/${following.id}`), text: `Học tiếp bài kế: ${following.title}` } : null,
   });
 }));
 
