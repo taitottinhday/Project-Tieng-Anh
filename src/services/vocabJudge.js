@@ -10,7 +10,7 @@ const crypto = require("crypto");
 const db = require("../config/db");
 const { fold } = require("./vocabGrade");
 
-const DEFAULT_MODELS = "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.6-flash";
+const DEFAULT_MODELS = "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-2.5-flash-lite";
 const DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_ITEMS = 50;
 const MAX_TYPED = 80;
@@ -22,7 +22,8 @@ const ERROR_PAUSE_MS = 2 * 60 * 1000;
 const list = (value) => String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
 
 function config() {
-  const models = list(process.env.GEMINI_JUDGE_MODEL).length ? list(process.env.GEMINI_JUDGE_MODEL) : list(process.env.GEMINI_MODEL);
+  // Cố ý KHÔNG dùng GEMINI_MODEL: biến đó dành cho chấm bài Speaking/Writing (model lớn, chậm). Chấm nghĩa cần model nhẹ trả lời dưới 1 giây.
+  const models = list(process.env.GEMINI_JUDGE_MODEL);
   return {
     key: String(process.env.GEMINI_API_KEY || "").trim(),
     baseUrl: String(process.env.GEMINI_API_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, ""),
